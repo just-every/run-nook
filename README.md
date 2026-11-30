@@ -159,7 +159,8 @@ the dry run, require exclusive local state and refuse an active app with exit 4.
 Set `MAIL_PROVIDER=none` to run without a sender or mail key. Email sign-in,
 invitations and notifications are unavailable in this mode. The owner uses
 `rer signin` from the deployment checkout with its Cloudflare credentials.
-For a deployment with SendGrid, supply `MAIL_FROM` and `SENDGRID_API_KEY` instead.
+For a deployment with SendGrid, supply `MAIL_FROM` and `SENDGRID_API_KEY` instead
+(a SendGrid key given as `MAIL_API_KEY` also works).
 With a sender from a Run Edit Run Business (`rer business call mail.sender`),
 write its answer into your deploy env file as it is: `MAIL_PROVIDER=rer`,
 `MAIL_FROM`, `MAIL_RELAY_URL` and the private `MAIL_API_KEY`, then pass

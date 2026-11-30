@@ -27,7 +27,8 @@ export function mailSender(env){
   return createMailSender({provider:'development',mode:'development'});
  }
  const credentials={rer:'MAIL_API_KEY',sendgrid:'SENDGRID_API_KEY',resend:'RESEND_API_KEY',cloudflare:'CLOUDFLARE_EMAIL_API_TOKEN'};
- const key=credentials[env.MAIL_PROVIDER];
+ // A SendGrid key may come as the shared MAIL_API_KEY binding, which rer's deploy gate accepts for sendgrid.
+ const key=env.MAIL_PROVIDER==='sendgrid'&&!env.SENDGRID_API_KEY?'MAIL_API_KEY':credentials[env.MAIL_PROVIDER];
  if(!key||!env[key]||(env.MAIL_PROVIDER==='cloudflare'&&!env.CLOUDFLARE_EMAIL_ACCOUNT_ID))throw new AuthError('mail_configuration_required',503);
  try{return createMailSender({provider:env.MAIL_PROVIDER,mode:'production',apiKey:env[key],...(env.MAIL_PROVIDER==='rer'?{relayUrl:env.MAIL_RELAY_URL}:{}),...(env.MAIL_PROVIDER==='cloudflare'?{accountId:env.CLOUDFLARE_EMAIL_ACCOUNT_ID}:{})})}
  catch(error){if(error instanceof MailValidationError)throw new AuthError('invalid_mail_configuration',503);throw error}

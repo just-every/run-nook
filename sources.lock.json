@@ -1701,7 +1701,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "106f2f8027358224d977e9f29f4a82c27ee6356f64c49cb0824f92d78e730400",
+      "sha256": "41df31faa762dc580038ed3dc169e41e01aea1f61905ec15c3c1065b57f3790f",
       "executable": false
     },
     "release-history/0.4.0.json": {
@@ -7145,7 +7145,7 @@
       "executable": false
     },
     "src/platform/operator-auth-runtime.mjs": {
-      "sha256": "b78d01bba1f59bbbbe48fe3e3cbae9931280162b732fb063b3fc628e978406eb",
+      "sha256": "92d2437563cb093a6c18dff337fea5b14a1332dfb6791e07d46c29ec00fdc926",
       "executable": false
     },
     "src/platform/operator-auth.server.ts": {
@@ -8409,7 +8409,7 @@
       "executable": false
     },
     "tests/operator-auth.test.mjs": {
-      "sha256": "b61b190c401406ef2e3c1eaeb490a31f9cb9a8034c378405cdfd612e97af1193",
+      "sha256": "c90351d758125e315d143afa0a0862eb472a11bc826422647c1b54ffd8e99e8a",
       "executable": false
     },
     "tests/operator-recovery.test.mjs": {
