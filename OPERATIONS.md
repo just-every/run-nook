@@ -45,7 +45,10 @@ assets, migrations and `owner-deployment.json` locally. For a real deploy, suppl
 `CLOUDFLARE_ACCOUNT_ID` and a scoped `CLOUDFLARE_API_TOKEN`. Set
 `OWNER_EMAIL` to the hosted owner's address. Mail-off deployments need no sender
 or mail key. To deploy with SendGrid, supply a verified `MAIL_FROM` and
-`SENDGRID_API_KEY` instead of setting `MAIL_PROVIDER=none`. The deploy stages
+`SENDGRID_API_KEY` instead of setting `MAIL_PROVIDER=none`. For a Run Edit Run
+Business sender, put `mail.sender`'s answer (`MAIL_PROVIDER=rer`, `MAIL_FROM`,
+`MAIL_RELAY_URL`, private `MAIL_API_KEY`) in the `--env-file` as it is; the
+declaration takes each from there. The deploy stages
 the build and migrations under `.rer/deploy/product`
 and runs rer's deploy-kit owner controller: find-or-create the D1 database and
 Worker named after the project, apply pending migrations, upload, set secrets and
@@ -75,9 +78,9 @@ C14 in CONTRACT.md is the delivery contract. What an operator needs to know:
 
 - **Sender.** Notification email uses the same sender as sign-in mail:
   `MAIL_PROVIDER`, `MAIL_FROM` and the provider key in the owner deployment
-  (`SENDGRID_API_KEY` for the SendGrid default). The owner-deploy declaration
-  also maps this same input to the shared `MAIL_API_KEY` binding that rer 0.2.25
-  validates before deploying. RER Managed assigns `MAIL_PROVIDER=rer`,
+  (`SENDGRID_API_KEY` for the SendGrid default, `MAIL_API_KEY` for `rer`). The
+  owner-deploy declaration reads `MAIL_PROVIDER`, `MAIL_FROM` and
+  `MAIL_RELAY_URL` from the deploy env file as public settings. RER Managed assigns `MAIL_PROVIDER=rer`,
   `MAIL_FROM`, `MAIL_RELAY_URL` and a private `MAIL_API_KEY` automatically for
   sign-in and notifications; no provider account or typed key is needed.
   Local development sends and stores no mail. Without a hosted provider, owners

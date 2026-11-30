@@ -51,25 +51,33 @@
     },
     {
       "binding": "MAIL_API_KEY",
-      "environment": "SENDGRID_API_KEY",
+      "environment": "MAIL_API_KEY",
       "optional": true
     },
     {
       "binding": "MAIL_PROVIDER",
       "environment": "MAIL_PROVIDER",
       "optional": true
+    },
+    {
+      "binding": "MAIL_RELAY_URL",
+      "environment": "MAIL_RELAY_URL",
+      "optional": true
     }
   ],
   "originVar": "AUTH_ORIGIN",
   "vars": {
     "AUTH_LOCAL": "false",
-    "MAIL_PROVIDER": "sendgrid"
+    "MAIL_PROVIDER": "sendgrid",
+    "MAIL_RELAY_URL": ""
   },
   "platforms": [
     "workers",
     "container"
   ],
   "publicSettings": [
-    "MAIL_PROVIDER"
+    "MAIL_PROVIDER",
+    "MAIL_FROM",
+    "MAIL_RELAY_URL"
   ]
 }

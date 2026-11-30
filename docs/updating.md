@@ -64,7 +64,7 @@ OWNER_EMAIL=you@example.com \
   rer deploy
 ```
 
-The deploy command stages the Worker and migrations, creates or reuses the project's D1 database and Worker, applies pending migrations, uploads the build and checks health. It generates the production session secret. With `MAIL_PROVIDER=none`, email sign-in, invitations and notifications are unavailable. The owner can still sign in with `rer signin`. To enable SendGrid on a new deployment, leave out `MAIL_PROVIDER=none` and supply a verified `MAIL_FROM` and `SENDGRID_API_KEY`.
+The deploy command stages the Worker and migrations, creates or reuses the project's D1 database and Worker, applies pending migrations, uploads the build and checks health. It generates the production session secret. With `MAIL_PROVIDER=none`, email sign-in, invitations and notifications are unavailable. The owner can still sign in with `rer signin`. To enable SendGrid on a new deployment, leave out `MAIL_PROVIDER=none` and supply a verified `MAIL_FROM` and `SENDGRID_API_KEY`. To use a sender from a Run Edit Run Business, put its answer (`MAIL_PROVIDER=rer`, `MAIL_FROM`, `MAIL_RELAY_URL` and the private `MAIL_API_KEY`) in a private `--env-file` as it is; nothing in the checkout changes.
 
 A dry run checks the build and settings only. It does not deploy anything, so run the real deploy before you tell your team the workspace is live.
 

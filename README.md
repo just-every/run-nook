@@ -160,6 +160,11 @@ Set `MAIL_PROVIDER=none` to run without a sender or mail key. Email sign-in,
 invitations and notifications are unavailable in this mode. The owner uses
 `rer signin` from the deployment checkout with its Cloudflare credentials.
 For a deployment with SendGrid, supply `MAIL_FROM` and `SENDGRID_API_KEY` instead.
+With a sender from a Run Edit Run Business (`rer business call mail.sender`),
+write its answer into your deploy env file as it is: `MAIL_PROVIDER=rer`,
+`MAIL_FROM`, `MAIL_RELAY_URL` and the private `MAIL_API_KEY`, then pass
+`--env-file`. Nook sends no texts, so the answer's `TEXT_RELAY_URL` may stay in
+the file; rer leaves it unbound. Nothing in the checkout changes.
 After `rer reset` and `rer import`, the local installer answers are gone. Append
 `--owner-name "Your name"` to the dry run and real deploy commands below so the
 hosted owner has your name; `OWNER_EMAIL` supplies the mailbox only.
