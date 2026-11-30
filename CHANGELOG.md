@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.6.1 — 2026-11-30
+
+Nook 0.6.1 takes its mail provider and relay settings from the deploy env file. It pins rer 0.2.143.
+
+A sender from a Run Edit Run Business (`MAIL_PROVIDER=rer`, `MAIL_FROM`, `MAIL_RELAY_URL` and the private `MAIL_API_KEY`) goes into the private `--env-file` as it is; nothing in the checkout changes. SendGrid stays available with `MAIL_PROVIDER=sendgrid` and the key as `SENDGRID_API_KEY` (a SendGrid key given as `MAIL_API_KEY` also works).
+
+There are no migrations. A redeploy keeps the Worker's held key and sender. To move an existing Worker to the relay, run `rer deploy --env-file <file> --set-secret MAIL_PROVIDER,MAIL_FROM,MAIL_RELAY_URL,MAIL_API_KEY` once.
+
 ## 0.6.0 — 2026-11-27
 
 Nook 0.6.0 packages the work on main since 0.5.0 with rer 0.2.143.
