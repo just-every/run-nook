@@ -1712,6 +1712,10 @@
       "sha256": "f8b79e5b507bb61b777012590f5546d9d33b5f974fb8f3616a117321546fac67",
       "executable": false
     },
+    "release-history/0.6.0.json": {
+      "sha256": "a29e90996e5f08e734c66fa865ef22d4719de23394c07bb79efc20b99862f7e3",
+      "executable": false
+    },
     "RELEASE.json": {
       "sha256": "b49671c80be8384ea1e7e9dd4de2979975ab5ce71beba77f8f99fb8462de9cfb",
       "executable": false
