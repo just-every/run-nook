@@ -165,7 +165,9 @@ With a sender from a Run Edit Run Business (`rer business call mail.sender`),
 write its answer into your deploy env file as it is: `MAIL_PROVIDER=rer`,
 `MAIL_FROM`, `MAIL_RELAY_URL` and the private `MAIL_API_KEY`, then pass
 `--env-file`. Nook sends no texts, so the answer's `TEXT_RELAY_URL` may stay in
-the file; rer leaves it unbound. Nothing in the checkout changes.
+the file; rer leaves it unbound. Nothing in the checkout changes. To move an
+existing Worker to the relay, add `--set-secret MAIL_API_KEY,MAIL_FROM` to the
+deploy: a Worker keeps its held key and sender otherwise.
 After `rer reset` and `rer import`, the local installer answers are gone. Append
 `--owner-name "Your name"` to the dry run and real deploy commands below so the
 hosted owner has your name; `OWNER_EMAIL` supplies the mailbox only.
