@@ -181,16 +181,21 @@ async function publicChannelJourney(h,manager,member,outsider){
   const root=await send('Synthetic root',null,[file.id]);await send('Synthetic reply',root.id)
   const erased=await send('Synthetic erased history',null);await patch(`/api/messages/${erased.id}`,{version:1,delete:true},manager.cookie)
   const preview=async()=>(await get(path+'/public-preview',manager.cookie)).data
-  let p=await preview();assert.equal(p.messages,2);assert.equal(p.files,1);assert.equal(p.earliest,root.created);assert.ok(p.audience>=3);assert.ok(p.gainingAccess>=1)
+  let p=await preview();assert.equal(p.messages,2);assert.equal(p.files,1);assert.equal(p.earliest,root.created);assert.ok(p.audience>=3);assert.ok(p.gainingAccess>=1);assert.equal(p.category,null)
   await get(path+'/public-preview',member.cookie,403);await get(path+'/public-preview',outsider.cookie,403)
   const dm=(await post('/api/conversations',{name:'Synthetic conversion DM',kind:'dm',participants:[member.user.id]},manager.cookie)).data;await get(`/api/channels/${dm.id}/public-preview`,manager.cookie,403)
   const facts=async()=>(await sql(`SELECT kind,version,seq,(SELECT count(*) FROM nook_audit WHERE kind='channel.public' AND scope='${room.id}') AS audits FROM nook_conversations WHERE id='${room.id}'`))[0]
   const before=await facts();await post(path+'/make-public',{preview:p.version},manager.cookie,400);await post(path+'/make-public',{preview:p.version,confirmed:false},manager.cookie,400);await post(path+'/make-public',{preview:p.version,confirmed:true},member.cookie,403);assert.deepEqual(await facts(),before)
+  // A category restored into a seed without a profile is still disclosed before publication.
+  await sql(`INSERT INTO nook_channel_categories VALUES('${room.id}','Synthetic confidential practice area')`)
+  await post(path+'/make-public',{preview:p.version,confirmed:true},manager.cookie,409)
+  assert.deepEqual(await facts(),before)
+  p=await preview();assert.equal(p.category,'Synthetic confidential practice area')
   await send('Synthetic new history',null);await post(path+'/make-public',{preview:p.version,confirmed:true},manager.cookie,409)
   p=await preview();await post(`/api/conversations/${room.id}/members`,{user:outsider.user.id},manager.cookie);await post(path+'/make-public',{preview:p.version,confirmed:true},manager.cookie,409)
   await sql(`INSERT INTO nook_retained_message_bodies VALUES('${erased.id}','Synthetic retained custody','synthetic retained custody')`);await get(path+'/public-preview',manager.cookie,409);assert.equal((await sql(`SELECT body FROM nook_retained_message_bodies WHERE id='${erased.id}'`))[0].body,'Synthetic retained custody');await sql(`DELETE FROM nook_retained_message_bodies WHERE id='${erased.id}'`)
   const erasureBefore=await sql(`SELECT * FROM nook_erased_messages WHERE id='${erased.id}'`),members=await sql(`SELECT user FROM nook_members WHERE conversation='${room.id}' ORDER BY user`)
-  p=await preview();assert.equal(p.messages,3);const converted=(await post(path+'/make-public',{preview:p.version,confirmed:true},manager.cookie)).data;assert.equal(converted.kind,'channel')
+  p=await preview();assert.equal(p.messages,3);const converted=(await post(path+'/make-public',{preview:p.version,confirmed:true},manager.cookie)).data;assert.equal(converted.kind,'channel');assert.equal(converted.category,p.category)
   assert.deepEqual(await sql(`SELECT user FROM nook_members WHERE conversation='${room.id}' ORDER BY user`),members);assert.deepEqual(await sql(`SELECT * FROM nook_erased_messages WHERE id='${erased.id}'`),erasureBefore)
   const history=(await get(`/api/conversations/${room.id}/messages`,manager.cookie)).data;assert.equal(history.filter(m=>!m.deleted).length,p.messages+1);assert.equal(history.filter(m=>m.body.startsWith('System notice: This channel is now public.')).length,1);assert.equal(history.filter(m=>!m.deleted).flatMap(m=>m.attachments).length,p.files);assert.equal((await facts()).audits,1)
   await post(path+'/make-public',{preview:p.version,confirmed:true},manager.cookie,403)

@@ -5,7 +5,9 @@ Open a channel’s **Details** to edit its settings. Its current manager can sav
 If your installation configures a channel category, choose it at creation or
 change it in **Details** as a current channel manager, owner or admin with
 access. Find it in the Channels list, **Jump to…** and the public directory
-search. Readable exports and operational backups preserve the selected value.
+search. The **Make public** preview shows the selected value that will become
+visible in the public directory. Readable exports and operational backups
+preserve the selected value.
 
 ## Workspace policy
 

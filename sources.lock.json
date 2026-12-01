@@ -686,7 +686,7 @@
       "executable": false
     },
     "docs/channel-policy.md": {
-      "sha256": "b42281daf387991bd12d36d083df95a6011b349fc18d27c94393c0a4e97e65f5",
+      "sha256": "18d4e49e7f8acdfc2662d5eb73742798fb629cb8af89641fc94e63905ae6aa19",
       "executable": false
     },
     "docs/CLAIMS.md": {
@@ -770,7 +770,7 @@
       "executable": false
     },
     "docs/readable-export.md": {
-      "sha256": "59c000113a997fb48c110e79069ce6c31ab681aed12ecc5af8234bb54f4a6055",
+      "sha256": "f085fa0d8e73080f89e9f8ab565983a653f7be1b8a00e28a33839f80e8caec49",
       "executable": false
     },
     "docs/reports.md": {
@@ -7722,7 +7722,7 @@
       "executable": false
     },
     "src/team/channel-public.server.ts": {
-      "sha256": "b64b0c63aaadb13d0656a4be3a8e061170c1019fe12cb3ed0567b8d782dc46d5",
+      "sha256": "fc3756e8291b65dd60d728e517363c2f032f81865b27b61742d9846380694197",
       "executable": false
     },
     "src/team/channel-settings.css": {
@@ -7734,11 +7734,11 @@
       "executable": false
     },
     "src/team/ChannelCategorySelect.tsx": {
-      "sha256": "bceda00e7ecd9e79ffebf69435c75ea688438f14eb7b6523b0c55be8b47e7bba",
+      "sha256": "191f1340e9c87fcc7558338dc9a2ad0e56be59776fa4954029a3d6e492c81730",
       "executable": false
     },
     "src/team/ChannelPublic.tsx": {
-      "sha256": "563cbba84230da5f080738aa4e110f44d24419d56a174b6884a29d8773d129f9",
+      "sha256": "7ab5d431d0929645e3e118308656493d1845bc1a746ee5f5a6b272121fac62ba",
       "executable": false
     },
     "src/team/channels.server.ts": {
@@ -8202,7 +8202,7 @@
       "executable": false
     },
     "tests/channel-lifecycle.mjs": {
-      "sha256": "c9c5ff70ecefe84096f0915025b6e23a0703357ce9281d8ca28aa07d935f392a",
+      "sha256": "1e808b2935e6b75627dd16151c1fd7f19a5e29583ff3281c602eb2222d348fef",
       "executable": false
     },
     "tests/cloudflare-account.mjs": {

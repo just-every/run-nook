@@ -8,7 +8,7 @@ export function ChannelCategorySelect({value = '', disabled = false, onChange}: 
   <select name="category" {...(onChange ? {value, onChange: event => onChange(event.target.value)} : {defaultValue: value})} disabled={disabled}>
    <option value="">None</option>
    {value && !workspaceCategory.options.includes(value) && <option value={value}>{value}</option>}
-   {workspaceCategory.options.map(option => <option key={option}>{option}</option>)}
+   {workspaceCategory.options.map(option => <option key={option} value={option}>{option}</option>)}
   </select>
  </label>
 }
