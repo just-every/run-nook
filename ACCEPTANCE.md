@@ -169,7 +169,7 @@ Core · published · **partial** · Cites BASE-ROLE-001 · Rules D-1
 
 Core · published · **partial** · Cites BASE-INPUT-003, BASE-DATA-001, BASE-DATA-003 · Rules D-1
 
-**Requirement.** Private attachments keep uploader-only staging, ordered same-conversation binding, exact retry identity and private byte custody. Admission is 1 byte to 25 MiB, five files per message and 50 staged uploads per uploader, without an aggregate workspace quota. Staging is eligible for 24 hours and creates no Attention; unused bytes await explicit removal. Signature-checked PNG/JPEG and bounded opt-in text previews stay private; downloads are forced attachments, with no PDF inline or scanning claim. Deleting a file or its message erases live bytes, names and checksums. Archive compatibility preserves the same custody; NOOK-061 widens file admission without reducing it. [Attachment formats](docs/contract/mechanism.md#nook-012) define validation and legacy recovery.
+**Requirement.** Private attachments keep uploader-only staging, ordered same-conversation binding, exact retry identity and private byte custody. Admission is 1 byte to 25 MiB, five files per message and 50 staged uploads per uploader, without an aggregate workspace quota. Staging is eligible for 24 hours and creates no Attention; unused bytes await explicit removal. Signature-checked PNG/JPEG and bounded opt-in text previews stay private; downloads are forced attachments, with no inline PDF preview. NOOK-111 defines malware scanning for new uploads. Deleting a file or its message erases live bytes, names and checksums. Archive compatibility preserves the same custody; NOOK-061 widens file admission without reducing it. [Attachment formats](docs/contract/mechanism.md#nook-012) define validation and legacy recovery.
 
 **Acceptance.**
 1. Upload and bind ordered private files through the app, preview genuine PNG/JPEG and download exact bytes as an authorized participant.
@@ -1091,7 +1091,7 @@ Core · target · **partial** · From NOOK-061 · Cites BASE-INPUT-003
 2. Stop the scanner and see new files held as scanning.
 
 **Evidence.** `tests/files.mjs`; `tests/files-browser.mjs`; `src/files/scanner.server.ts`; `scripts/attachment-scanner.mjs`; `migrations/0109_attachment_scanning.sql`; `OPERATIONS.md`
-**Gap.** Both native upload routes scan through an installation-owned ClamAV bridge. Scanning, failed and quarantined files stay inaccessible; current participants see status and only a clean verdict unlocks new bytes. Pending scans have durable retries. The tests exercised clean and EICAR verdicts with the local daemon. The operator runs the daily signature updater; live hosted scanner and ongoing update workflow proof, an audited security-admin retrieval door and scanning embedded history imports remain open.
+**Gap.** Both native upload routes scan through an installation-owned ClamAV bridge. Scanning, failed and quarantined files stay inaccessible; current participants see status and only a clean verdict unlocks new bytes. Pending scans retry in the background and update draft and posted status. Local ClamAV and browser tests exercised clean and EICAR verdicts, a scanner outage and recovery. The operator runs the daily signature updater; live hosted scanner and ongoing update workflow proof, an audited security-admin retrieval door and scanning embedded history imports remain open.
 
 #### NOOK-062 — Private notification preview levels
 

@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "449c1140e0000a64b3aef25890811f94e5306637ef4e391048f4c01b79435625",
+      "sha256": "1161928aa617274ce7490b06323b1cda33f9adc4365dea8fbc604ca3717ed8ef",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "6ee2a0cbe193e2e971e3c44b5f7ed491ef0b5f14f5228059b012578c4aedd5e4",
+      "sha256": "51e689a8eb1c4aabfa8df5eafd84055b756deedebaa52e449860c3c973acd49d",
       "executable": false
     },
     "DEMO.md": {
@@ -713,7 +713,7 @@
       "executable": false
     },
     "docs/contract/mechanism.md": {
-      "sha256": "c6cff965e4b003b6b33d791b5c1a30a422ebf8eef6d1a96bd93a595c5053260e",
+      "sha256": "35ab7346e6a92176c4423566dea605722523e5a4863466e8bdf49896ec7a0386",
       "executable": false
     },
     "docs/conversations.md": {
@@ -1273,7 +1273,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "09c9550c9009236bd817448a26146afbce72635c26da8ae20566de292c623eb9",
+      "sha256": "7cbe3f84e7cc79cddcb989de07f6342142df5682b51a6d30db68919f49b12950",
       "executable": false
     },
     "migrations/0001_workspace.sql": {
@@ -1633,7 +1633,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "33ac73de3aa3e3bd3323d62ac2218679b6891e339f4b14b5b746728b4a2f2c0e",
+      "sha256": "2f10668224db326e2ac93b58c2fd1ecb04295e399b9ee1b50358c48a70a8419d",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1705,7 +1705,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "cce272ea2904a9f9ebef74c17377e7683fdb62fecc66ee32a83f14fcd5f01898",
+      "sha256": "908ef1f062e783d52e9369a60a31e4a9346fe862cff99368c1e5086fdda1d759",
       "executable": false
     },
     "release-history/0.4.0.json": {
@@ -7185,7 +7185,7 @@
       "executable": false
     },
     "src/platform/portability.server.ts": {
-      "sha256": "abd72648b55d44c3435600a63710a0bab9118e2c1ed3e2f6a1f5fddd58fd02a0",
+      "sha256": "a6126289056ec9495b6ccc9e64de44cff1f06b3d2609509e2a0e295d824552dc",
       "executable": false
     },
     "src/platform/repository.server.ts": {
@@ -7205,7 +7205,7 @@
       "executable": false
     },
     "src/platform/storage/archive-validation.mjs": {
-      "sha256": "5349f83c2c898b5347e35e590c8210d2fbfb7c2208f7739c2e6fdbe88f071b6a",
+      "sha256": "57715f5389f16f9970bfaba86268171f08b80f07eab340cc04d621ed5109cd84",
       "executable": false
     },
     "src/platform/storage/commands.ts": {
@@ -8653,7 +8653,7 @@
       "executable": false
     },
     "tests/readable-export.test.mjs": {
-      "sha256": "f0669224f23117ed39fac1d0f2940065fae5da7465c4cadcb3cb3da9cca4c9d1",
+      "sha256": "16937bf68ea6d48f0cc4a8a1df8502303b25f6536c6267a2b8d653867b68f762",
       "executable": false
     },
     "tests/readme-journey.mjs": {
@@ -8845,7 +8845,7 @@
       "executable": false
     },
     "tests/team-portability.test.mjs": {
-      "sha256": "5e110510e14c55a8ca874000fadcb546dfb43ee3b4923b690d11605f9cad5fcb",
+      "sha256": "7a13978478355ae578c1f1da810363a3a014b684aa7216449dde78d16e48ab1b",
       "executable": false
     },
     "tests/team-runtime.mjs": {

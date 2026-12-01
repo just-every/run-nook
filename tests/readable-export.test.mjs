@@ -44,6 +44,32 @@ async function fixture(){
  return {...f,objects,context,person,signIn,door,json,finish,bundle}
 }
 const denied=(promise,status)=>assert.rejects(promise,error=>error.status===status)
+test('NOOK-047 scan retries preserve a readable export and held files carry an omission',async()=>{
+ const f=await fixture();try{
+  const c=f.context(f.owner)
+  const file=await code.upload(c,'launch',{name:'pending.txt',mime:'text/plain',bytes:new TextEncoder().encode('Private file'),intent:'scan-export'})
+  await code.write(c,'messages','launch',{body:'Pending attachment',attachments:[file.id],intent:'scan-message'})
+  f.db.prepare("UPDATE nook_attachments SET scan_status='scanning' WHERE id=?").run(file.id)
+
+  let job=await f.json(f.owner,'',{scope:'conversation',conversationId:'launch',custodyAccepted:true})
+  f.db.prepare('UPDATE nook_attachments SET scan_after=? WHERE id=?').run(Date.now()+120_000,file.id)
+  job=await f.finish(f.owner,job)
+  const bundle=await f.bundle(f.owner,job)
+  const record=bundle.records.find(record=>record.type==='files'&&record.data.id===file.id).data
+  assert.equal(record.scan_status,'scanning')
+  assert.equal(record.link,null)
+  assert.match(record.omission,/held by malware scanning/)
+  assert.deepEqual(bundle.files,[])
+  await denied(f.door(f.owner,`/${job.id}/files/${file.id}`),404)
+
+  f.db.prepare("UPDATE nook_attachments SET scan_status='clean',scan_after=0 WHERE id=?").run(file.id)
+  await denied(f.door(f.owner,`/${job.id}/files/${file.id}`),409)
+  const current=await f.finish(f.owner,await f.json(f.owner,'',{scope:'conversation',conversationId:'launch',custodyAccepted:true}))
+  const refreshed=await f.bundle(f.owner,current)
+  assert.equal(Buffer.from(refreshed.files.find(entry=>entry.id===file.id).base64,'base64').toString(),'Private file')
+ }finally{f.close()}
+})
+
 async function imported(f){
  const bytes=Buffer.from('Imported exact bytes\n'),first='1700000000.000001',reply='1700000001.000002'
  const {door}=await attachImportDoor(f,f.context(f.owner).env.FILES)

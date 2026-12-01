@@ -14,6 +14,22 @@ import {slackPortabilityFlow} from './slack-import/portability.mjs';
 import {normalizedPortability} from '../src/platform/storage/portability.mjs';
 const policy={product:'team-chat/team-workspace',replaceableTables:['schema_migrations','nook_storage'],...normalizedPortability};
 const emptyBucket={async list(){return {objects:[],truncated:false}},async get(){return null}};
+test('archive validation rejects live held files while accepting clean and legacy attachments',async()=>{
+ const f=await teamFixture();try{
+  const read=async table=>f.db.prepare('SELECT * FROM '+table).all();
+  f.db.prepare(`INSERT INTO nook_attachments(id,conversation,author,name,mime,size,sha256,expires,state,created,object_key,intent,scan_status)
+   VALUES('scan-fixture','launch',?,'scan.txt','text/plain',1,?,?,'staged',?,'private/scan-fixture','scan-fixture','legacy')`)
+   .run(f.owner.operatorId,'a'.repeat(64),Date.now()+86400000,new Date().toISOString());
+  await normalizedPortability.validateStaged({read});
+  const status=f.db.prepare("UPDATE nook_attachments SET scan_status=? WHERE id='scan-fixture'");
+  status.run('clean');
+  await normalizedPortability.validateStaged({read});
+  for(const held of ['scanning','quarantined','failed']){
+   status.run(held);
+   await assert.rejects(normalizedPortability.validateStaged({read}),/invalid_attachment_scan_state/);
+  }
+ }finally{f.close()}
+});
 test('recovery validates current guest scope and fixed DM attribution while preserving deactivated and regranted history',async()=>{
  const f=await teamFixture();try{
   await f.accept(await f.invite('recover@example.test',{mode:'guest',scopes:['review']}));

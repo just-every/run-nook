@@ -98,8 +98,9 @@ on the scanner host. The file needs `CLAMD_SOCKET` and a private random
 `NOOK_SCANNER_TOKEN` of at least 32 characters. The bridge binds loopback
 port 3311 by default (`NOOK_SCANNER_PORT` overrides it). Front `/scan` with
 your HTTPS reverse proxy for a hosted Worker. Let the proxy stream requests up
-to your upload limit and wait for the scan response. Keep the clamd socket
-private and exclude request headers and bodies from proxy logs.
+to your upload limit, wait for the scan response and pass through the
+`X-Nook-Scan-Result` response header. Keep the clamd socket private and exclude
+request headers and bodies from proxy logs.
 
 Set `NOOK_SCANNER_URL` to the bridge's full `/scan` URL and provide the same
 `NOOK_SCANNER_TOKEN` in the Worker's owner-only deploy environment file.

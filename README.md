@@ -106,6 +106,10 @@ Local development sends and stores no email and has no mail viewer; no mail
 provider account is needed. `rer dev --login` uses the same automatic owner
 entry as `rer dev`.
 
+Use the [attachment scanner setup](OPERATIONS.md#attachment-scanning) to test
+downloads and previews of new chat uploads. New uploads stay pending until
+the installation's ClamAV scanner returns a verdict.
+
 ```sh
 rer dev --stop
 rer verify             # the complete test suite
