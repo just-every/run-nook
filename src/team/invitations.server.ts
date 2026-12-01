@@ -65,21 +65,22 @@ const linkOwner=`EXISTS(SELECT 1 FROM oa_operators WHERE id=? AND status='active
 const invalidLink='This invitation link is unavailable. Ask a workspace owner for a new one.'
 async function requireLinkOwner(c:Context){
  if(c.session.operator.role!=='owner'||!await c.one(`SELECT 1 WHERE ${linkOwner}`,[c.uid,c.uid]))fail(403,'Only workspace owners can manage invitation links')
- if(!invitationLinksAvailable(c.env))fail(409,'Invitation links require workspace email delivery')
 }
 
 type LinkRow={id:string;expiresAt:number;useLimit:number;uses:number;status:'active'|'expired'|'exhausted'|'revoked'|'unavailable'}
 export async function invitationLinks(c:Context){
  await requireLinkOwner(c)
+ const available=invitationLinksAvailable(c.env)
  const rows=await c.rows<LinkRow>(`SELECT l.id,l.expires_at AS expiresAt,l.use_limit AS useLimit,l.uses,
   CASE WHEN l.revoked_at IS NOT NULL THEN 'revoked' WHEN l.expires_at<=CAST(unixepoch('subsec')*1000 AS INTEGER) THEN 'expired'
-   WHEN l.uses>=l.use_limit THEN 'exhausted' WHEN live.id IS NOT NULL THEN 'active' ELSE 'unavailable' END AS status
+   WHEN l.uses>=l.use_limit THEN 'exhausted' WHEN ?=1 AND live.id IS NOT NULL THEN 'active' ELSE 'unavailable' END AS status
   FROM nook_invitation_links l LEFT JOIN nook_live_invitation_links live ON live.id=l.id
-  WHERE ${linkOwner} ORDER BY l.created_at DESC,l.id`,[c.uid,c.uid])
+  WHERE ${linkOwner} ORDER BY l.created_at DESC,l.id`,[Number(available),c.uid,c.uid])
  return Promise.all(rows.map(async row=>({...row,path:row.status==='active'?`/join?id=${row.id}&code=${await invitationLinkCode(c.env,row.id)}`:null})))
 }
 export async function createInvitationLink(c:Context,input:Record<string,any>){
  await requireLinkOwner(c)
+ if(!invitationLinksAvailable(c.env))fail(409,'Invitation links require workspace email delivery')
  const {days,useLimit}=input
  if(!Number.isSafeInteger(days)||days<1||days>30||!Number.isSafeInteger(useLimit)||useLimit<1||useLimit>400)fail(400,'Choose 1 to 30 days and 1 to 400 uses')
  const id=crypto.randomUUID(),now=Date.now()

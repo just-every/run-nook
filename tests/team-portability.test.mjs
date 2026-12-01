@@ -14,6 +14,42 @@ import {slackPortabilityFlow} from './slack-import/portability.mjs';
 import {normalizedPortability} from '../src/platform/storage/portability.mjs';
 const policy={product:'team-chat/team-workspace',replaceableTables:['schema_migrations','nook_storage'],...normalizedPortability};
 const emptyBucket={async list(){return {objects:[],truncated:false}},async get(){return null}};
+
+test('invitation-link restore keeps confirmed access and audit while excluding live shares and mailbox proofs',async()=>{
+ const f=await teamFixture();try{
+  const link=crypto.randomUUID(),now=Date.now();
+  f.db.prepare('INSERT INTO nook_invitation_links(id,creator,creator_version,created_at,expires_at,use_limit) VALUES(?,?,?,?,?,2)').run(link,f.owner.operatorId,f.owner.operator.version,now,now+86400000);
+  async function addPending(email){
+   const proof=await f.invite(email);
+   f.db.prepare("UPDATE nook_invite_plans SET state='cancelled' WHERE email=?").run(email);
+   const {operator,token}=f.db.prepare("SELECT o.id AS operator,t.id AS token FROM oa_operators o JOIN oa_tokens t ON t.operator_id=o.id WHERE o.email=? AND t.kind='invite'").get(email);
+   f.db.prepare('INSERT INTO nook_invitation_link_pending VALUES(?,?,?)').run(operator,link,token);
+   return {operator,proof};
+  }
+  const confirmed=await addPending('confirmed-share@example.test');
+  assert.equal((await f.accept(confirmed.proof)).status,303);
+  const pending=await addPending('pending-share@example.test');
+  assert.equal(f.db.prepare('SELECT 1 FROM nook_actors WHERE id=?').get(pending.operator),undefined);
+  const grant=f.db.prepare('SELECT * FROM nook_access WHERE user=?').get(confirmed.operator);
+  assert.equal(grant.mode,'member');assert.equal(grant.active,1);
+  const audit=f.db.prepare("SELECT * FROM nook_audit WHERE kind='invitation-link.used' AND actor=?").get(confirmed.operator);
+  assert.equal(audit.reason,`Invitation link ${link}`);
+  const archive=await exportedArchive(f);
+  const excluded=['nook_invitation_links','nook_invitation_link_pending','oa_tokens'];
+  for(const table of excluded){
+   assert.ok(archive[0].excludedTables.includes(table));
+   assert.ok(!archive[0].tables.some(entry=>entry.name===table));
+  }
+  await restoredArchive(archive,{inspect:async target=>{
+   for(const table of excluded)assert.equal(target.db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n,0);
+   assert.deepEqual(target.db.prepare('SELECT * FROM nook_access WHERE user=?').get(confirmed.operator),grant);
+   assert.deepEqual(target.db.prepare('SELECT * FROM nook_audit WHERE id=?').get(audit.id),audit);
+   assert.equal(target.db.prepare('SELECT 1 FROM nook_actors WHERE id=?').get(pending.operator),undefined);
+   assert.equal((await target.call('/auth/confirm',{token:pending.proof})).status,400);
+  }});
+ }finally{f.close()}
+});
+
 test('recovery validates current guest scope and fixed DM attribution while preserving deactivated and regranted history',async()=>{
  const f=await teamFixture();try{
   await f.accept(await f.invite('recover@example.test',{mode:'guest',scopes:['review']}));

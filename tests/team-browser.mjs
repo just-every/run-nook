@@ -118,6 +118,10 @@ async function invitationLinkJourney({browser,owner,memberContext,origin,channel
   await openConfirmation(signedOut,lateEmail);
   await requestJoin(joiner,limited,joinEmail);
   await openConfirmation(joiner,joinEmail);
+  const delivered=deliveredMail(origin).length;
+  const repeated=await joiner.request.post(origin+'/join',{headers:{Origin:origin},data:{id:limited.id,code:limited.url.searchParams.get('code'),email:joinEmail,name:'Link invitee'}});
+  assert.equal(repeated.status(),202);
+  assert.equal(deliveredMail(origin).length,delivered,'resubmitting leaves the original confirmation usable');
   await joiner.getByRole('button',{name:'Confirm',exact:true}).click();
   await joiner.waitForURL(url=>url.pathname==='/app');
   const account=await (await joiner.request.get(origin+'/auth/session')).json();
@@ -128,9 +132,9 @@ async function invitationLinkJourney({browser,owner,memberContext,origin,channel
   assert.equal((await joiner.request.get(origin+'/api/channels')).status(),200,'joiner has full member access');
   await rejectAfterChange(signedOut,limited,'exhausted');
 
-  const revoked=await createLink(2);
-  await requestJoin(signedOut,revoked,`link-revoked-${stamp}@example.test`);
-  await openConfirmation(signedOut,`link-revoked-${stamp}@example.test`);
+  const revoked=await createLink(2),revokedEmail=`link-revoked-${stamp}@example.test`;
+  await requestJoin(signedOut,revoked,revokedEmail);
+  await openConfirmation(signedOut,revokedEmail);
   await revoked.row.getByRole('button',{name:'Revoke link',exact:true}).click();
   await section.getByText('Invitation link revoked.',{exact:true}).waitFor();
   await rejectAfterChange(signedOut,revoked,'revoked');
@@ -152,6 +156,14 @@ async function invitationLinkJourney({browser,owner,memberContext,origin,channel
   assert.equal(used.length,1);
   assert.equal(used[0].actor,account.operator.id);
   assert.ok(!audit.items.some(row=>[revoked,expired].some(link=>row.reason===`Invitation link ${link.id}`)));
+  const replacement=await createLink(1);
+  await requestJoin(signedOut,replacement,revokedEmail);
+  await openConfirmation(signedOut,revokedEmail);
+  await signedOut.getByRole('button',{name:'Confirm',exact:true}).click();
+  await signedOut.waitForURL(url=>url.pathname==='/app');
+  const retried=await (await signedOut.request.get(origin+'/auth/session')).json();
+  assert.equal(retried.operator.email,revokedEmail,'a fresh link can replace a closed invitation');
+  assert.equal(retried.operator.role,'member');
  }finally{
   await Promise.all([visitor.close(),winner.close()]);
   const {version}=await (await owner.request.get(defaultsPath)).json();

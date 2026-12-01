@@ -49,8 +49,8 @@ export function InvitationLinks({request}:{request:TeamRequest}){
     <small>{link.uses} of {link.useLimit} uses · Expires {new Date(link.expiresAt).toLocaleString()}</small>
     {link.path&&<label className="field">Invitation URL<input value={window.location.origin+link.path} readOnly onFocus={event=>event.currentTarget.select()}/></label>}
    </div>
-   {link.path&&<div className="team-actions">
-    <button type="button" className="soft-button" onClick={event=>{const input=event.currentTarget.closest('li')?.querySelector('input');if(input)void copy(input)}}>Copy link</button>
+   {(link.path||link.status==='unavailable')&&<div className="team-actions">
+    {link.path&&<button type="button" className="soft-button" onClick={event=>{const input=event.currentTarget.closest('li')?.querySelector('input');if(input)void copy(input)}}>Copy link</button>}
     <button type="button" className="soft-button" disabled={busy} onClick={()=>void change(`${route}/${link.id}/revoke`,{method:'POST',body:'{}'},'Invitation link revoked.')}>Revoke link</button>
    </div>}
   </li>)}</ul>}

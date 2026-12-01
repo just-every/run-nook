@@ -16,6 +16,14 @@ CREATE TABLE nook_invitation_link_pending (
  -- Keep the admission fence even if Base prunes the associated email token.
  token_id TEXT NOT NULL UNIQUE
 );
+-- Base creates a mirror even for an invited operator. A public request has no
+-- durable product identity until mailbox confirmation provisions it.
+CREATE TRIGGER nook_invitation_link_pending_actor AFTER INSERT ON nook_invitation_link_pending
+WHEN EXISTS(SELECT 1 FROM oa_operators WHERE id=NEW.operator_id AND status='invited')
+BEGIN
+ DELETE FROM nook_actors WHERE id=NEW.operator_id AND active=0
+  AND NOT EXISTS(SELECT 1 FROM nook_access WHERE user=NEW.operator_id);
+END;
 CREATE VIEW nook_live_invitation_links AS
  SELECT l.* FROM nook_invitation_links l
  JOIN oa_operators o ON o.id=l.creator AND o.version=l.creator_version
@@ -38,6 +46,7 @@ BEGIN
   JOIN oa_tokens t ON t.id=p.token_id AND t.kind='invite' AND t.operator_id=p.operator_id
   WHERE p.operator_id=NEW.id AND s.kind='native' AND s.operator_version=OLD.version+1
   AND t.issuer_id=l.creator AND t.issuer_version=l.creator_version
+  AND NOT EXISTS(SELECT 1 FROM oa_domain_rules WHERE domain=substr(NEW.email,instr(NEW.email,'@')+1))
   AND NOT EXISTS(SELECT 1 FROM nook_invite_plans WHERE email=NEW.email AND state='prepared')
  ) THEN RAISE(ABORT,'nook_invitation_link_unavailable') END;
 END;

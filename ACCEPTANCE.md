@@ -354,7 +354,7 @@ Core · target · **partial** · From NOOK-018 · Cites BASE-SIGNIN-001, BASE-RO
 1. Create a 7-day invitation link limited to 10 uses: the 11th use is refused, revoking the link stops further joins, and each use appears in the audit log.
 2. With member invitations restricted to admins, a member's invitation request reaches an admin, who approves it, and the invitee joins.
 
-**Evidence.** `src/team/InvitationLinks.tsx`; `src/team/invitations.server.ts`; `src/team/join.server.ts`; `migrations/0105_team_invitation_links.sql`; `tests/team-browser.mjs`
+**Evidence.** `src/team/InvitationLinks.tsx`; `src/team/invitations.server.ts`; `src/team/join.server.ts`; `migrations/0109_team_invitation_links.sql`; `tests/team-browser.mjs`; `tests/team-portability.test.mjs`
 **Gap.** Owners can create and revoke 1–30 day, 1–400 use links in Team. Mailbox confirmation grants member access and default channels, records the link ID in audit, and refuses expired, exhausted and revoked links including outstanding confirmations. Delegated admin creation, a workspace-wide link switch, SSO enforcement integration and invitation requests remain open.
 
 #### NOOK-096 — Verified-domain joining
