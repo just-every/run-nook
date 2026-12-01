@@ -76,7 +76,7 @@ export async function setAppDmBlocked(c:Context,conversation:string,input:Record
  if(!await c.one('SELECT 1 FROM nook_notification_dms WHERE conversation=? AND user=?',[conversation,c.uid]))fail(404,'Conversation unavailable')
  await c.batch([
   c.sql('UPDATE nook_notification_dms SET blocked=? WHERE conversation=? AND user=?',+input.blocked,conversation,c.uid),
-  ...(input.blocked?[c.sql("UPDATE nook_notify_queue SET state='cancelled',error='app-blocked',updated=? WHERE conversation=? AND user=? AND state IN ('pending','retrying')",Date.now(),conversation,c.uid)]:[]),
+  ...(input.blocked?[c.sql("UPDATE nook_notify_queue SET state=CASE WHEN state='sending' THEN state ELSE 'cancelled' END,error='app-blocked',updated=? WHERE conversation=? AND user=? AND state IN ('pending','retrying','sending')",Date.now(),conversation,c.uid)]:[]),
  ],conversation,'EXISTS(SELECT 1 FROM nook_notification_dms WHERE conversation=? AND user=?)',[conversation,c.uid])
  await c.hint()
  return {blocked:input.blocked}

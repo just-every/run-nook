@@ -19,6 +19,7 @@ const cancelReason=`CASE ${recipientCancellation}
  ${attentionCancellation('q.dedupe','(SELECT event_seq FROM nook_attention WHERE id=q.dedupe)')}
  WHEN q.reason='broadcast' AND ${broadcastSuppressed('q.user','q.conversation')} THEN 'broadcast-suppressed'
  WHEN q.reason='broadcast' AND ${emailBroadcastChoice('q.user')}<>1 THEN 'turned-off'
+ WHEN q.reason='direct-message' AND EXISTS(SELECT 1 FROM nook_preferences p WHERE p.user=q.user AND p.conversation=q.conversation AND p.muted=1) THEN 'muted'
  WHEN q.reason='keyword' AND EXISTS(SELECT 1 FROM nook_preferences p WHERE p.user=q.user AND p.conversation=q.conversation AND p.muted=1) AND COALESCE((SELECT keywords_in_muted FROM nook_notify_preferences WHERE user=q.user),0)=0 THEN 'muted'
  WHEN q.reason<>'broadcast' AND NOT EXISTS(SELECT 1 FROM nook_notify_preferences p WHERE p.user=q.user AND CASE WHEN q.reason IN ('direct-message') THEN p.away_email WHEN q.reason='urgent-request' THEN p.urgent WHEN q.reason='keyword' THEN p.keywords ELSE p.mentions END=1) THEN 'turned-off' END`
 /** One pass of the delivery run loop. Returns when it next needs to run, or null. */
@@ -46,18 +47,26 @@ export async function drainNotifications(env:any,send:Send,now=Date.now(),limit=
   const awayUntil=lastAway?.at==null?0:lastAway.at+(person?.away_interval??15)*60000
   const heldUntil=(row:Row)=>Math.max(['direct-message'].includes(row.reason)?Math.max(row.due,row.created+GATHER_MS+(person?.away_interval??15)*60000,(activity?.until??0)>now?(activity?.until??0)+60000:0):0,row.snooze??0,row.reason==='urgent-request'&&person?.urgent_quiet===1?0:quiet??0,foldedUntil(lastByConversation.get(row.conversation)??null,now)??0,awayUntil)
   const ready=live.filter(row=>heldUntil(row)<=now),waiting=live.filter(row=>heldUntil(row)>now)
-  if(waiting.length)await db.batch(waiting.map(row=>sql('UPDATE nook_notify_queue SET due=?,updated=? WHERE id=?',heldUntil(row),now,row.id)))
+  if(waiting.length)await db.batch(waiting.map(row=>sql("UPDATE nook_notify_queue SET due=?,updated=? WHERE id=? AND state IN ('pending','retrying')",heldUntil(row),now,row.id)))
   if(!ready.length||!ready.some(r=>r.due<=now))continue
   const lead=ready[0],token=hex(crypto.getRandomValues(new Uint8Array(32)).buffer),hash=await tokenHash(token)
-  const claims=await db.batch(ready.map(r=>sql("UPDATE nook_notify_queue SET state='sending',attempts=attempts+1,due=?,email=?,token_hash=?,updated=? WHERE id=? AND state IN ('pending','retrying') RETURNING id",now+LEASE_MS,lead.id,hash,now,r.id)))
+  const claims=await db.batch(ready.map(r=>sql(`UPDATE nook_notify_queue AS q SET state='sending',attempts=attempts+1,due=?,email=?,token_hash=?,updated=? WHERE id=? AND state IN ('pending','retrying') AND (${cancelReason}) IS NULL RETURNING id`,now+LEASE_MS,lead.id,hash,now,r.id)))
   const claimed=ready.filter((_,index)=>claims[index].results.length)
   if(!claimed.length)continue
   const first=claimed[0]
-  const context=await sql('SELECT c.name,c.kind,(SELECT display_name FROM oa_operators WHERE id=?) AS actor FROM nook_conversations c WHERE c.id=?',first.actor,first.conversation).first<{name:string;kind:string;actor:string|null}>()
-  const email=composeEmail({workspace:branding.name,origin:authBindings(env).AUTH_ORIGIN,actor:context?.actor??'Someone',conversation:{id:first.conversation,name:context?.name??'',kind:context?.kind??'channel'},reason:first.reason,message:first.message,count:claimed.length,conversationCount:new Set(claimed.map(row=>row.conversation)).size,token})
+  const context=await sql(`SELECT c.name,c.kind,COALESCE((SELECT display_name FROM oa_operators WHERE id=?),(SELECT name FROM nook_notification_apps WHERE id=?)) AS actor FROM nook_conversations c WHERE c.id=? AND (
+   SELECT count(*) FROM nook_notify_queue q WHERE q.channel='email' AND q.token_hash=? AND q.state='sending' AND (${cancelReason}) IS NULL
+  )=?`,first.actor,first.actor,first.conversation,hash,claimed.length).first<{name:string;kind:string;actor:string|null}>()
+  if(!context){
+   // The provider has not been called. Release the still-eligible rows for a
+   // fresh bundle and cancel the rows that lost permission while claimed.
+   await db.batch(claimed.map(r=>sql(`UPDATE nook_notify_queue AS q SET state=CASE WHEN (${cancelReason}) IS NULL THEN ? ELSE 'cancelled' END,error=COALESCE((${cancelReason}),error),attempts=attempts-1,due=?,email=NULL,token_hash=NULL,updated=? WHERE id=? AND token_hash=? AND state='sending'`,r.state,r.due,now,r.id,hash)))
+   continue
+  }
+  const email=composeEmail({workspace:branding.name,origin:authBindings(env).AUTH_ORIGIN,actor:context.actor??'Someone',conversation:{id:first.conversation,name:context.name,kind:context.kind},reason:first.reason,message:first.message,count:claimed.length,conversationCount:new Set(claimed.map(row=>row.conversation)).size,token})
   const result=await send({deliveryId:first.id,to:person!.email,...email})
-  if(result.ok){await db.batch([sql("UPDATE nook_notify_queue SET state='sent',error=NULL,updated=? WHERE id=?",now,first.id),...claimed.slice(1).map(r=>sql("UPDATE nook_notify_queue SET state='folded',error=NULL,updated=? WHERE id=?",now,r.id))]);continue}
-  await db.batch(claimed.map(r=>{const next=afterFailure(r.attempts+1,result.retryable,now);return sql('UPDATE nook_notify_queue SET state=?,due=?,error=?,email=NULL,updated=? WHERE id=?',next.state,next.due,result.error,now,r.id)}))
+  if(result.ok){await db.batch(claimed.map(r=>sql("UPDATE nook_notify_queue SET state=?,error=NULL,updated=? WHERE id=? AND token_hash=? AND state='sending'",r.id===first.id?'sent':'folded',now,r.id,hash)));continue}
+  await db.batch(claimed.map(r=>{const next=afterFailure(r.attempts+1,result.retryable,now);return sql(`UPDATE nook_notify_queue SET state=CASE WHEN error='app-blocked' AND ?='retrying' THEN 'cancelled' ELSE ? END,due=?,error=CASE WHEN error='app-blocked' AND ?='retrying' THEN error ELSE ? END,email=NULL,updated=? WHERE id=? AND token_hash=? AND state='sending'`,next.state,next.state,next.due,next.state,result.error,now,r.id,hash)}))
  }
  const next=await sql("SELECT min(due) AS due FROM nook_notify_queue WHERE channel='email' AND state IN ('pending','retrying','sending')").first<{due:number|null}>()
  return next?.due??null

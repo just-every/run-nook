@@ -6,6 +6,7 @@ import {productPolicy} from '../src/platform/portability-policy.mjs';
 import {browserWidths,evidenceDirectory} from './browser-support.mjs';
 import {migrationHistory} from './migration-history.mjs';
 import {installation} from './push/fixture.mjs';
+import {subscriber} from './push/packet.mjs';
 
 test('NOOK-099 installed app direct messages stay private and obey recipient controls',{timeout:120_000},async()=>{
  const app=await installation(undefined,{workerOptions:{assets:{directory:process.cwd()+'/dist/client',binding:'ASSETS',run_worker_first:true}}});
@@ -50,8 +51,16 @@ test('NOOK-099 installed app direct messages stay private and obey recipient con
   await call(control,'PATCH',{blocked:true},other.cookie,404);
   await call(control,'PATCH',{blocked:true},ownerCookie,404);
 
+  await call('/api/notify','PATCH',{push:{direct:true}},member.cookie);
+  await call('/api/devices','POST',{transport:'webpush',subscription:subscriber('app-dm-review').subscription},member.cookie);
+  await call('/api/settings','PATCH',{dndUntil:Date.now()+3600_000},member.cookie);
   const sent=await post(installed,dm,'Build 42 is ready for review.');
   assert.equal(sent.ok,true);
+  const alert=()=>db.prepare("SELECT state,error FROM nook_notify_queue WHERE channel='push' AND user=? AND message=?").bind(member.user.id,sent.ts).first();
+  assert.deepEqual(await alert(),{state:'pending',error:null});
+  await call(control,'PATCH',{blocked:true},member.cookie);
+  await call(control,'PATCH',{blocked:false},member.cookie);
+  assert.deepEqual(await alert(),{state:'cancelled',error:'app-blocked'});
   const [native]=await call(conversation+'/messages','GET',undefined,member.cookie);
   assert.deepEqual([native.id,native.author,native.authorName,native.app],[sent.ts,installed.id,approval.name,1]);
   const audit=(await call('/api/team/audit?kind=notification-app.write','GET',undefined,ownerCookie)).items;
@@ -91,6 +100,21 @@ test('NOOK-099 installed app direct messages stay private and obey recipient con
    const setup=await fetch(origin+'/setup',{method:'POST',redirect:'manual',headers:{cookie:ownerCookie,origin,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'});
    assert.equal(setup.status,303);
    await browserWidths(async(width,launch)=>{
+    if(width===1440){
+     const owner=await launch({cookie:ownerCookie,origin});
+     try{
+      await owner.page.goto(origin+'/app?view=team');
+      const panel=owner.page.getByRole('region',{name:'Notification apps',exact:true});
+      await panel.getByLabel('App name',{exact:true}).fill('Browser Approved App');
+      await panel.getByRole('checkbox',{name:'#'+room.name,exact:true}).check();
+      await panel.getByRole('checkbox',{name:'Open and send direct messages (im:write)',exact:true}).check();
+      await expect(panel.getByRole('button',{name:'Approve app',exact:true})).toBeDisabled();
+      await panel.getByLabel('App publisher',{exact:true}).fill('Local Browser Publisher');
+      await panel.getByRole('checkbox',{name:/Read messages in approved channels and in the app/}).check();
+      await panel.getByRole('button',{name:'Approve app',exact:true}).click();
+      await expect(panel.getByText('Local Browser Publisher · Direct messages (im:write)',{exact:true})).toBeVisible();
+     }finally{await owner.close()}
+    }
     const {page,close}=await launch({...member,origin});
     try{
      await page.goto(origin+'/app');
@@ -157,7 +181,7 @@ test('NOOK-099 installed app direct messages stay private and obey recipient con
   await importer.imports.finalize(importId,{contentHash:archive.at(-1).contentHash,archiveHash:archive.at(-1).archiveHash});
   for(const [table,key,value] of [['nook_notification_dms','conversation',dm],['nook_messages','id',native.id],['nook_preferences','conversation',dm],['nook_notification_apps','id',replacement.id]]){
    const query=`SELECT * FROM ${table} WHERE ${key}=?`;
-   assert.deepEqual(await restored.db.prepare(query).bind(value).all(),await db.prepare(query).bind(value).all(),table+' restores every field');
+   assert.deepEqual((await restored.db.prepare(query).bind(value).all()).results,(await db.prepare(query).bind(value).all()).results,table+' restores every field');
   }
   assert.equal((await restored.db.prepare('SELECT state FROM nook_notification_apps WHERE id=?').bind(delegated.id).first()).state,'reissue');
   assert.ok(!archive[0].tables.some(table=>['nook_notification_capabilities','nook_notification_secrets'].includes(table.name)));

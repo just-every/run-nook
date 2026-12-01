@@ -10,8 +10,18 @@ import {teamFixture} from './team-sql-support.mjs';
 const require=createRequire(import.meta.url),{build}=createRequire(require.resolve('wrangler'))('esbuild');
 const dir=await mkdtemp(join(tmpdir(),'nook-notify-'));after(()=>rm(dir,{recursive:true,force:true}));
 const outfile=join(dir,'notify.mjs');
-await build({stdin:{contents:"export {Context} from './src/platform/storage/context';export {send} from './src/platform/storage/messages';export {write} from './src/platform/storage/commands';export {drainNotifications} from './src/notify/run';export {updateNotifySettings,notifySettings} from './src/notify/preferences';export {RETRY_MS,FOLD_MS,GATHER_MS} from './src/notify/queue'",resolveDir:process.cwd()},bundle:true,platform:'node',format:'esm',outfile,logLevel:'silent'});
-const {Context,send,write,drainNotifications,updateNotifySettings,notifySettings,RETRY_MS,FOLD_MS,GATHER_MS}=await import(outfile);
+await build({stdin:{contents:`
+ export {Context} from './src/platform/storage/context';
+ export {send} from './src/platform/storage/messages';
+ export {write} from './src/platform/storage/commands';
+ export {drainNotifications} from './src/notify/run';
+ export {updateNotifySettings,notifySettings} from './src/notify/preferences';
+ export {RETRY_MS,FOLD_MS,GATHER_MS} from './src/notify/queue';
+ export {manageApps} from './src/notification-apps/manage';
+ export {AppContext} from './src/notification-apps/context';
+ export {openAppDm,appDmContext,setAppDmBlocked} from './src/notification-apps/direct';
+`,resolveDir:process.cwd()},bundle:true,platform:'node',format:'esm',outfile,logLevel:'silent'});
+const {Context,send,write,drainNotifications,updateNotifySettings,notifySettings,RETRY_MS,FOLD_MS,GATHER_MS,manageApps,AppContext,openAppDm,appDmContext,setAppDmBlocked}=await import(outfile);
 
 async function fixture(){
  const f=await teamFixture();
@@ -86,6 +96,52 @@ test('quiet time holds routine items until it ends; urgent goes through only whe
   assert.ok(t.rows().find(r=>r.reason==='mention').due<=Date.now(),'ending quiet time releases the held mention');
   await updateNotifySettings(t.rowan,{mentions:false});await t.drain(at+FOLD_MS);
   assert.deepEqual(t.rows().map(r=>[r.reason,r.state,r.error]),[['mention','cancelled','turned-off'],['urgent-request','sent',null]],'opting out stops the next email');
+  assert.equal(t.sent.length,1);
+ }finally{t.f.close()}
+});
+
+test('app DM blocking cancels a claimed email even when the recipient unblocks before delivery',async()=>{
+ const t=await fixture();try{
+  t.env.SESSION_SECRET=crypto.randomUUID()+crypto.randomUUID();
+  await updateNotifySettings(t.rowan,{awayEmail:true,awayInterval:15});
+  async function appDm(name){
+   const {approvals:[{id}]}=await manageApps(t.sam,'POST',['api','notification-apps'],{name,publisher:'Local Tools',directMessages:true,channels:['launch']});
+   const approval=await t.f.adapter.prepare('SELECT app.*,secret.hash FROM nook_notification_apps app JOIN nook_notification_secrets secret ON secret.app=app.id WHERE app.id=?').bind(id).first();
+   const dm=await openAppDm(new AppContext(t.env,approval),t.rowan.uid);
+   const sendDm=async intent=>send(await appDmContext(t.env,approval,dm),dm,{body:'Private update',intent});
+   return {dm,sendDm};
+  }
+  const target=await appDm('Build app'),other=await appDm('Review app');
+  const sent=await target.sendDm('before-block');
+  await other.sendDm('still-eligible');
+  let raced=false;
+  const db=t.env.DB;
+  t.env.DB={...db,prepare(query){
+   const statement=db.prepare(query);
+   if(raced||!query.startsWith('SELECT c.name,c.kind,'))return statement;
+   return {bind(...args){return {async first(){
+    raced=true;
+    await setAppDmBlocked(t.rowan,target.dm,{blocked:true});
+    await setAppDmBlocked(t.rowan,target.dm,{blocked:false});
+    return statement.bind(...args).first();
+   }}}};
+  }};
+  const now=Date.parse(sent.created)+GATHER_MS+15*60_000+10_000;
+  await t.drain(now);
+  assert.equal(raced,true);
+  assert.equal(t.sent.length,0,'the stale bundle never reached the provider');
+  const state=conversation=>t.f.db.prepare("SELECT state,error,attempts FROM nook_notify_queue WHERE channel='email' AND conversation=?").get(conversation);
+  assert.deepEqual({...state(target.dm)},{state:'cancelled',error:'app-blocked',attempts:0});
+  assert.deepEqual({...state(other.dm)},{state:'pending',error:null,attempts:0});
+  await t.drain(now+1);
+  assert.equal(t.sent.length,1);
+  assert.match(t.sent[0].subject,/^Review app sent you a message/);
+  assert.doesNotMatch(t.sent[0].text,/Private update/);
+  const muted=await target.sendDm('before-mute');
+  await write(t.rowan,'preferences',target.dm,{muted:true});
+  await t.drain(now+15*60_000+1000);
+  const suppressed=t.f.db.prepare("SELECT state,error FROM nook_notify_queue WHERE channel='email' AND message=?").get(muted.id);
+  assert.deepEqual({...suppressed},{state:'cancelled',error:'muted'});
   assert.equal(t.sent.length,1);
  }finally{t.f.close()}
 });
