@@ -99,7 +99,7 @@ To compare an export with its reexport immediately after a stopped restore,
 before starting the app or changing data, run:
 
 ```sh
-node scripts/local/archive-content.mjs exports/nook.rer exports/after-import.rer
+rer run --script scripts/local/archive-content.mjs /absolute/private/path/nook.rer exports/after-import.rer
 ```
 
 The command first verifies each complete archive's manifest binding, all part

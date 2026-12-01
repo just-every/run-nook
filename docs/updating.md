@@ -66,9 +66,19 @@ Resolve `CONTRACT.md` first if it conflicts, then regenerate its views using
 the commands in [AGENTS.md](../AGENTS.md#contract-regeneration). Regenerate
 `sources.lock.json` after resolving source and migrations. For each generated
 file in conflict, take one side as a starting point, run its generator, then
-stage the new output. Check the pinned runtime and dependencies from the merged
-tree with `rer install`, `pnpm test:base` and `pnpm integration:check`. Run the
-company's focused checks and `rer verify` before committing the trial merge.
+stage the new output. Regenerate the source lock even when Git reports a clean
+merge. Use the merged tree's pinned tools to check the result:
+
+```sh
+rer install
+rer run test:base
+rer run build:app
+rer run integration:check
+```
+
+Build before checking integration because that check reads generated Worker
+configuration. Run the company's focused checks and `rer verify` before
+committing the trial merge.
 Use `git merge --abort` in the trial worktree if you need to start again.
 
 For a data rehearsal, use a separate empty checkout at the backup's exact

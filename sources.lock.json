@@ -677,7 +677,7 @@
       "executable": false
     },
     "docs/backups.md": {
-      "sha256": "224bb53116416b85565347248a3ff1f98c1c6c7aa41b5fa4cf31d538cbc61b9c",
+      "sha256": "e9ddeead73e4678e7f7d4759ace1885d862a8efdf74df80c4a28d896db276aa4",
       "executable": false
     },
     "docs/campfire-import.md": {
@@ -781,7 +781,7 @@
       "executable": false
     },
     "docs/updating.md": {
-      "sha256": "69f6bb3e5db7aede7c153f2fe5df6ed83f809fe8f895816a4b3448ad68c33f6a",
+      "sha256": "f6e57ec21ce9525aabd7551fe69a2c20754e496578ffdb35bea7ed74bb487439",
       "executable": false
     },
     "docs/verify.md": {
@@ -1261,7 +1261,7 @@
       "executable": false
     },
     "examples/atlas-robotics/README.md": {
-      "sha256": "a4d1c2fc457fba387ba8b667f9a72be532c61da45f708208c945835f37433ffc",
+      "sha256": "e62c2c3d48e24034e4e955affda81ae9320ad3568caa92111715981ccd2d425b",
       "executable": false
     },
     "IMPORT-APPLY.md": {
@@ -8221,7 +8221,7 @@
       "executable": false
     },
     "tests/exit-export.test.mjs": {
-      "sha256": "8fb0ca1b2770d6e42331bb0284c2518f189920a5f5378b4ad7f05ad4ef7f3202",
+      "sha256": "fae080039b567965a4c5064223c57f5dac7f1b4adb598573647fc15925fc9f63",
       "executable": false
     },
     "tests/fake-account.mjs": {

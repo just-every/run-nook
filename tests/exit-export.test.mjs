@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test,{after,before} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {mkdtemp,mkdir,writeFile,readFile,readdir,symlink,rm,cp,copyFile,rename} from 'node:fs/promises';
@@ -20,29 +20,36 @@ import {freePort} from './worker-ports.mjs';
 import {devKey} from './dev-key.mjs';
 import {recoverNormalized} from '../scripts/storage/recover-identities.mjs';
 
-// One public hosted-export -> offline import journey. D1 and R2 are real local
-// Cloudflare bindings. No application, archive, search or file implementation is replaced.
-test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:360_000},async t=>{
- const directory=await mkdtemp(join(tmpdir(),'nook-exit-')),execute=promisify(execFile),root=process.cwd();
+const root=process.cwd(),execute=promisify(execFile);
+let directory,empty;
+async function installation(name,{local=false}={}){
+ const path=join(directory,name);await mkdir(path);
+ if(!local){
+  await symlink(join(root,'migrations'),join(path,'migrations'));
+  await writeFile(join(path,'wrangler.jsonc'),JSON.stringify({name:'nook-exit',compatibility_date:'2026-09-08',d1_databases:[{binding:'DB',database_name:'nook-exit',database_id:'00000000-0000-0000-0000-000000000001',migrations_dir:'migrations'}],r2_buckets:[{binding:'FILES',bucket_name:'nook-exit-files'}]}));
+ }
+ if(empty)await cp(join(empty,'.wrangler/state'),join(path,'.wrangler/state'),{recursive:true,errorOnExist:true,force:false});
+ return path;
+}
+async function open(path){
+ return getPlatformProxy({configPath:join(path,'wrangler.jsonc'),persist:{path:join(path,'.wrangler/state/v3')},remoteBindings:false});
+}
+before(async()=>{
+ directory=await mkdtemp(join(tmpdir(),'nook-exit-'));
+ empty=await installation('empty');
+ // Each journey gets its own copy of this stopped, still-empty state.
+ await execute(process.execPath,[resolve('node_modules/wrangler/bin/wrangler.js'),'d1','migrations','apply','DB','--local','--config',join(empty,'wrangler.jsonc'),'--persist-to',join(empty,'.wrangler/state')],{env:{...process.env,CI:'true',WRANGLER_SEND_METRICS:'false'},maxBuffer:4*1024*1024});
+});
+after(async()=>{if(directory)await rm(directory,{recursive:true,force:true})});
+
+// D1 and R2 use real local Cloudflare bindings; the hosted owner door is live.
+test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:360_000},async()=>{
  let proxy,server;
  try{
   const require=createRequire(import.meta.url),{build}=createRequire(require.resolve('wrangler'))('esbuild'),bundle=join(directory,'routes.mjs');
   await build({stdin:{contents:"export {portabilityRoute} from './src/platform/portability.server';export {authRoute} from './src/platform/operator-auth.server';export {context} from './src/platform/storage/context';export {write} from './src/platform/storage/commands';export {read} from './src/platform/storage/read';export {upload,download} from './src/platform/storage/files';export {createSchedule} from './src/scheduled/service';export {createReminder,reminderPreview} from './src/reminders/service'",resolveDir:root},bundle:true,platform:'node',format:'esm',outfile:bundle,logLevel:'silent'});
   const app=await import(bundle);
-  async function installation(name,migrate=true){
-   const path=join(directory,name);await mkdir(path);await symlink(join(root,'migrations'),join(path,'migrations'));
-   await writeFile(join(path,'wrangler.jsonc'),JSON.stringify({name:'nook-exit',compatibility_date:'2026-09-08',d1_databases:[{binding:'DB',database_name:'nook-exit',database_id:'00000000-0000-0000-0000-000000000001',migrations_dir:'migrations'}],r2_buckets:[{binding:'FILES',bucket_name:'nook-exit-files'}]}));
-   if(migrate)await execute(process.execPath,[resolve('node_modules/wrangler/bin/wrangler.js'),'d1','migrations','apply','DB','--local','--config',join(path,'wrangler.jsonc'),'--persist-to',join(path,'.wrangler/state')],{env:{...process.env,CI:'true',WRANGLER_SEND_METRICS:'false'},maxBuffer:4*1024*1024});return path;
-  }
-  async function open(path){return getPlatformProxy({configPath:join(path,'wrangler.jsonc'),persist:{path:join(path,'.wrangler/state/v3')},remoteBindings:false})}
-  // Apply the real migration CLI once, then copy its stopped, still-empty
-  // state (including any WAL) before starting either binding or creating data.
-  // Both installations have real migrated D1 databases and independent state;
-  // repeating every migration is not part of this hosted export/restore proof.
-  const source=await installation('source'),fresh=await installation('fresh',false);
-  await cp(join(source,'.wrangler/state'),join(fresh,'.wrangler/state'),{recursive:true,errorOnExist:true,force:false});
-  const local=join(directory,'local');await mkdir(local);
-  await cp(join(source,'.wrangler/state'),join(local,'.wrangler/state'),{recursive:true,errorOnExist:true,force:false});
+  const source=await installation('source'),fresh=await installation('fresh');
   proxy=await open(source);
   // The remote hint transport carries no product data; the restored replay is checked below.
   const hub={idFromName:()=> 'workspace',get:()=>({fetch:async()=>new Response(null,{status:204})})};
@@ -90,15 +97,14 @@ test('an owner can export a hosted workspace and restore messages, files, search
   const restoredTemplate=await env.DB.prepare('SELECT object_key FROM nook_schedule_files WHERE schedule=? AND attachment=?').bind(schedule.id,scheduleFile.id).first();assert.ok(restoredTemplate);assert.deepEqual(Buffer.from(await (await env.FILES.get(restoredTemplate.object_key)).arrayBuffer()),bytes);
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM nook_schedule_occurrences').first()).n,0,'restore sends no old scheduled occurrence');
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM oa_sessions').first()).n,1,'old sessions do not travel');
-  await proxy.dispose();proxy=null;
-  await localPersonaRestore({root,local,execute,t});
- }finally{if(server)await new Promise(ok=>server.close(ok));await proxy?.dispose();await rm(directory,{recursive:true,force:true})}
+ }finally{if(server)await new Promise(ok=>server.close(ok));await proxy?.dispose()}
 });
 
 // The stopped local exporter is a different door from hosted download. Exercise
 // the actual dev entry: local personas must keep their durable audience through
 // credential exclusion, without allowing entry to undo an intentional revocation.
-async function localPersonaRestore({root,local,execute,t}){
+test('a local backup restores member access only after explicit identity recovery',{timeout:360_000},async t=>{
+ const local=await installation('local',{local:true});
  const files=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
  for(const file of files){const target=join(local,file);await mkdir(resolve(target,'..'),{recursive:true});await copyFile(join(root,file),target)}
  await symlink(join(root,'node_modules'),join(local,'node_modules'),'dir');
@@ -203,4 +209,4 @@ async function localPersonaRestore({root,local,execute,t}){
   t.diagnostic('RESTORE witnesses '+JSON.stringify(phases));
   t.diagnostic('RESTORE local personas: 2 actors; member memberships 3 -> 3, Attention 2 -> 2 and DM roster 2 -> 2 through export/import/explicit mapping; source unchanged; credentials/sessions excluded; unmapped/old-session/unauthenticated 401, premature claim/entry 409, nonmember/revoked membership 403, inactive dev entry 403; intentional deactivation and inactive re-export/recovery retained.');
  }finally{await stop()}
-}
+});

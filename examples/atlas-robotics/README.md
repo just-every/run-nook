@@ -60,3 +60,8 @@ Follow [Upgrade a company adaptation](../../docs/updating.md#upgrade-a-company-a
 for a release merge. Keep Atlas answers in this directory and reapply them when
 setting up the recovered installation. The topic, profile field, posting policy
 and audience live in the workspace and travel in the operational archive.
+
+In the source rehearsal from Nook 0.6.1 to 0.6.2, the Atlas answers and an
+Atlas addition to the team guide merged without manual edits. Git merged the
+source lock too, but the lock check failed until it was regenerated. These
+releases share a migration set, so this rehearsal covers the source merge.
