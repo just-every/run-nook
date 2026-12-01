@@ -29,13 +29,13 @@ export async function offlineOutboxBrowser({browser,origin,owner}){
   const visiblePost=(page,body)=>page.locator('.message-body').getByText(body,{exact:true})
   const storedText=(page,body)=>page.evaluate(body=>Object.keys(localStorage).some(key=>(key.startsWith('nook:message-outbox:')||key.startsWith('nook:drafts:'))&&localStorage.getItem(key)?.includes(body)),body)
   const attempts=[]
-  let incompleteReceipt=false,allowOnlineReplay=false
+  let incompleteReceipts=0,allowOnlineReplay=false
   await memberContext.route(url=>url.pathname===messages,async route=>{
    if(route.request().method()!=='POST')return route.continue()
    const payload=route.request().postDataJSON()
    const firstAttempt=!attempts.some(item=>item.payload.body===payload.body)
    if(payload.body===bodies.online&&!firstAttempt&&!allowOnlineReplay){
-    incompleteReceipt=true
+    incompleteReceipts++
     return route.fulfill({json:{}})
    }
    if(payload.body===bodies.signedOut)return route.fulfill({status:503,json:{error:'Temporarily unavailable'}})
@@ -78,7 +78,7 @@ export async function offlineOutboxBrowser({browser,origin,owner}){
   await message().fill(bodies.online)
   await message().press('Enter')
   await expect(message()).toHaveValue('')
-  await expect.poll(()=>incompleteReceipt).toBe(true)
+  await expect.poll(()=>incompleteReceipts).toBeGreaterThanOrEqual(2)
   await expect(sender.getByText('1 message queued. Nook sends them when connected.',{exact:true})).toBeVisible()
   assert.equal(await storedText(sender,bodies.online),true)
   await sender.close()
@@ -94,7 +94,8 @@ export async function offlineOutboxBrowser({browser,origin,owner}){
   await expect(visiblePost(observer,bodies.online)).toHaveCount(1)
 
   // An account switch in another tab must never post this member's saved text as the owner.
-  await post(messages,{...lost.payload,body:'Wrong-account replay',intent:crypto.randomUUID()},403)
+  const mismatch=await post(messages,{...lost.payload,body:'Wrong-account replay',intent:crypto.randomUUID()},403)
+  assert.match(mismatch.error,/different signed-in account/)
   await memberContext.setOffline(true)
   await message().fill(bodies.revoked)
   await message().press('Enter')
