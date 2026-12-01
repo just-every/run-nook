@@ -1,3 +1,4 @@
+import {messageAuthor} from '../platform/storage/message-attribution'
 import {activeDesktopUntil} from '../push/activity';
 import {syncQuiet} from './quiet'
 import {broadcastSuppressed,emailBroadcastChoice} from '../broadcast/policy'
@@ -50,7 +51,7 @@ export async function drainNotifications(env:any,send:Send,now=Date.now(),limit=
   if(!ready.length||!ready.some(r=>r.due<=now))continue
   const lead=ready[0],token=hex(crypto.getRandomValues(new Uint8Array(32)).buffer),hash=await tokenHash(token)
   await db.batch(ready.map(r=>sql("UPDATE nook_notify_queue SET state='sending',attempts=attempts+1,due=?,email=?,token_hash=?,updated=? WHERE id=?",now+LEASE_MS,lead.id,hash,now,r.id)))
-  const context=await sql('SELECT c.name,c.kind,(SELECT display_name FROM oa_operators WHERE id=?) AS actor FROM nook_conversations c WHERE c.id=?',lead.actor,lead.conversation).first<{name:string;kind:string;actor:string|null}>()
+  const context=await sql(`SELECT c.name,c.kind,${messageAuthor('?', '(SELECT display_name FROM oa_operators WHERE id=?)')} AS actor FROM nook_conversations c WHERE c.id=?`,lead.message,lead.actor,lead.conversation).first<{name:string;kind:string;actor:string|null}>()
   const email=composeEmail({workspace:branding.name,origin:authBindings(env).AUTH_ORIGIN,actor:context?.actor??'Someone',conversation:{id:lead.conversation,name:context?.name??'',kind:context?.kind??'channel'},reason:lead.reason,message:lead.message,count:ready.length,conversationCount:new Set(ready.map(row=>row.conversation)).size,token})
   const result=await send({deliveryId:lead.id,to:person!.email,...email})
   if(result.ok){await db.batch([sql("UPDATE nook_notify_queue SET state='sent',error=NULL,updated=? WHERE id=?",now,lead.id),...ready.slice(1).map(r=>sql("UPDATE nook_notify_queue SET state='folded',error=NULL,updated=? WHERE id=?",now,r.id))]);continue}

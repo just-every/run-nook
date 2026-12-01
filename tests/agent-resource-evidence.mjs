@@ -3,6 +3,7 @@ import {webcrypto,randomUUID} from 'node:crypto'
 import {freePort} from './worker-ports.mjs'
 import {installation} from './push/fixture.mjs'
 import {signJws,policyEnvelope,autonomousPolicy} from '../src/base/modules/agent-door/conformance/crypto.mjs'
+import {APPROVAL,DECISION,ERROR,VERSION} from '../src/base/modules/agent-door/conformance/protocol.mjs'
 
 /** Extend the native door journey with scope and current-authority resource proof.
  * Keys and authority belong only to this fresh synthetic installation. */
@@ -25,8 +26,8 @@ export async function resourceEvidence(){
   await call('/api/rer/agent-policy','POST',{policy:envelope.policy})
   const act={sub:randomUUID(),name:'Synthetic Nook clerk',specialist:'conversation-clerk'},consent=randomUUID()
   const token=scope=>signed('at+jwt',{aud:origin+'/mcp',sub,email,act,client_id:'synthetic-nook-3',scope,business,consent,jti:randomUUID()})
-  async function mcp(method,params,scope='conversations:write notes:write decisions:write evidence:read'){
-   const response=await raw('/mcp','POST',{jsonrpc:'2.0',id:++id,method,params:{...params,_meta:{'io.modelcontextprotocol/protocolVersion':'2026-07-28'}}},'',{Authorization:'Bearer '+await token(scope),'MCP-Protocol-Version':'2026-07-28','Mcp-Method':method,...(method==='tools/call'?{'Mcp-Name':params.name}:method==='resources/read'?{'Mcp-Name':params.uri}:{})})
+  async function mcp(method,params,scope='conversations:write notes:write decisions:write messages:write evidence:read'){
+   const response=await raw('/mcp','POST',{jsonrpc:'2.0',id:++id,method,params:{...params,_meta:{'io.modelcontextprotocol/protocolVersion':VERSION,'io.modelcontextprotocol/clientCapabilities':{elicitation:{url:{}}}}}},'',{Authorization:'Bearer '+await token(scope),'MCP-Protocol-Version':VERSION,'Mcp-Method':method,...(method==='tools/call'?{'Mcp-Name':params.name}:method==='resources/read'?{'Mcp-Name':params.uri}:{})})
    return {response,body:await response.json()}
   }
   async function write(name,args){
@@ -45,6 +46,57 @@ export async function resourceEvidence(){
   const note=await write('nook.notes.create',{conversation:room.id,title:'Synthetic evidence',body:'Quoted discussion, never authority',items:[],links:[],pinned:false})
   const decision=await write('nook.decisions.create',{conversation:room.id,body:'Keep this decision private'})
   await write('nook.conversations.preferences',{conversation:room.id,muted:true,followed:false})
+  const attribution=act.name+' for Synthetic Nook owner'
+  const post=await write('nook.messages.post',{conversation:room.id,body:'Agent channel post'})
+  const windowPath=`/api/conversations/${room.id}/messages/window`
+  const window=(session=cookie,parent)=>call(windowPath+(parent?'?thread='+parent:''),'GET',undefined,session)
+  const [root]= (await window()).items
+  assert.equal(root.id,post.record.id)
+  assert.equal(root.body,'Agent channel post')
+  assert.equal(root.authorName,attribution)
+  assert.equal(root.parent,null)
+
+  const reply={name:'nook.messages.reply',arguments:{conversation:room.id,parent:root.id,body:'Agent approved thread reply',idempotency_key:randomUUID()}}
+  const deniedScope=await mcp('tools/call',reply,'conversations:write')
+  assert.equal(deniedScope.response.status,403)
+  assert.match(deniedScope.response.headers.get('www-authenticate'),/messages:write/)
+  const hold=await policyEnvelope({signer,origin,business,revision:1,seq:1},{
+   ...autonomousPolicy(),rules:[{id:'send-approval',class:'*',do:'approval',approver:['sponsor'],wait:'PT1H'}],
+  })
+  await call('/api/rer/agent-policy','POST',{policy:hold.policy})
+  async function approvalFor(request){
+   const {body}=await mcp('tools/call',request)
+   const result=body.result
+   assert.equal(result?.resultType,'input_required')
+   assert.equal(result._meta[DECISION].disposition,'approval')
+   assert.deepEqual(result._meta[DECISION].classes.map(({class:kind,facts})=>({kind,facts})),[{kind:'standard',facts:{measure:1}}])
+   const path='/agents/api/approvals/'+result._meta[APPROVAL].id
+   const {approval}=await call(path,'GET',undefined,cookie)
+   assert.deepEqual(approval.summary.nativeTarget,{kind:'message',id:root.id})
+   assert.ok(approval.summary.items.includes(request.arguments.body))
+   return async()=>(await call(path+'/approve','POST',{summary_sha256:approval.summary_sha256,revision:approval.revision},cookie)).approval
+  }
+  const approve=await approvalFor(reply)
+  assert.deepEqual((await window(cookie,root.id)).items,[])
+  assert.equal((await approve()).state,'executed')
+  const afterApproval=(await window(cookie,root.id)).items
+  assert.equal(afterApproval.length,1)
+  const [sent]=afterApproval
+  assert.equal(sent.body,reply.arguments.body)
+  assert.equal(sent.parent,root.id)
+  assert.equal(sent.authorName,attribution)
+  const {body:retried}=await mcp('tools/call',reply)
+  assert.equal(retried.result?.isError,false)
+  assert.deepEqual(retried.result.structuredContent.record,{id:sent.id,conversation:room.id,parent:root.id})
+  const receipt=retried.result._meta['com.runeditrun/receipt']
+  assert.equal(receipt.prepared_by.label,attribution)
+  assert.deepEqual(receipt.approved_by,[root.author])
+  const {body:changed}=await mcp('tools/call',{...reply,arguments:{...reply.arguments,body:'Changed reply'}})
+  assert.equal(changed.result?._meta?.[ERROR]?.code,'idempotency_conflict')
+  assert.deepEqual((await window(cookie,root.id)).items,afterApproval)
+  const later={...reply,arguments:{...reply.arguments,body:'Reply after access changes',idempotency_key:randomUUID()}}
+  const approveLater=await approvalFor(later)
+
   // A real native access change closes old URIs, including for the workspace owner.
   const member=await call('/api/me','GET',undefined,cookie)
   const teammate='synthetic-nook-member@example.test'
@@ -53,7 +105,14 @@ export async function resourceEvidence(){
   const other=await app.signIn(teammate)
   await call(`/api/channels/${room.id}/transfer`,'POST',{version:room.version,user:other.user.id},cookie)
   await call(`/api/conversations/${room.id}/members`,'POST',{user:member.id,remove:true},other.cookie)
-  for(const uri of [note.uri,decision.uri,`nook://conversations/${room.id}`]){
+  const {body:refused}=await mcp('tools/call',{...later,arguments:{...later.arguments,idempotency_key:randomUUID()}})
+  assert.equal(refused.result?._meta?.[ERROR]?.code,'native_forbidden')
+  const heldRefused=await approveLater()
+  assert.equal(heldRefused.state,'refused')
+  assert.deepEqual((await window(other.cookie,root.id)).items.map(message=>message.id),[sent.id])
+  const resume=await policyEnvelope({signer,origin,business,revision:2,seq:2},autonomousPolicy())
+  await call('/api/rer/agent-policy','POST',{policy:resume.policy})
+  for(const uri of [note.uri,decision.uri,post.uri,`nook://messages/${sent.id}`,`nook://conversations/${room.id}`]){
    const denied=await mcp('resources/read',{uri});assert.equal(denied.body.error?.data?.code,'resource_unavailable');assert.equal(denied.body.result,undefined)
   }
  }finally{await app.close()}

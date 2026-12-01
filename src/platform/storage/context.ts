@@ -19,6 +19,7 @@ export class Context {
  get memberBroadcasts(){return true}
  get db(){return this.env.DB}
  get uid(){return this.session.operatorId}
+ get agentMessageKey():{agent:string;key:string}|null{return null}
  get credentials(){return [this.session.id,this.uid,this.session.operator.version]}
  // The caller's authority, bound to `credentials`: a live session here, an integration token in IntegrationContext.
  get fence(){return authFence}

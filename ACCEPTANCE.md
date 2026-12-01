@@ -1886,8 +1886,8 @@ Core · push-further · **partial** · Cites BASE-AGENT-001, BASE-AGENT-002, BAS
 2. Deny access to a second private channel, an unlisted tool and a malicious source instruction; revoke membership/grants mid-run and verify no cached context or further tool write escapes.
 3. Run the official MCP Inspector against Nook's MCP server and pass its tool-listing and tool-call checks; connect two independent standard MCP clients, one authorized as a member and one as an agent, and see each return only its own permitted messages; a call to an MCP server outside the sponsor's permitted scope is refused.
 
-**Evidence.** `src/agent-door/index.server.ts`; `agent-surface.json`; production-door conformance 1249/1249
-**Gap.** Declared internal subset: fourteen tools and four resource templates; broader native jobs and stranger-client receipts remain incomplete.
+**Evidence.** `src/agent-door/index.server.ts`; `agent-surface.json`; `tests/agent-resource-evidence.mjs`
+**Gap.** The internal subset includes sixteen tools and four resource templates. Broader native jobs and stranger-client receipts remain incomplete.
 
 #### NOOK-055 — Accountable commitment assistant
 
@@ -1990,8 +1990,8 @@ Agent surface · target · **partial**
 5. The UI action and its tool, on the same fixture, give the same record state and the same audit event type.
 6. The seed's embedded agents appear in the audit as calls to the same tools.
 
-**Evidence.** `agent-surface.json`; `tests/agent-phase-fixtures.mjs`; production-door conformance 1332/1332 on rer 0.2.94 (30 October 2026)
-**Gap.** Fourteen native tools are declared; message sends, assignee commitments, access/security, erasure, forwarding, reminders, provider and other native jobs are not agent tools yet.
+**Evidence.** `agent-surface.json`; `tests/agent-native-journey.mjs`; `tests/agent-resource-evidence.mjs`
+**Gap.** Sixteen native tools are declared, including internal channel posts and thread replies. Assignee commitments, access/security, erasure, forwarding, reminders, provider and other native jobs still need adapters.
 
 #### BASE-AGENT-003 — Records are resources
 
@@ -2095,8 +2095,8 @@ Agent surface · target · **partial**
 6. Activity and exports at 1440 and 390 show `"<agent> for <person>"` for every agent act.
 7. Mail an agent sends to an outside address names `"<agent> for <person>"` as its sender.
 
-**Evidence.** `agent-surface.json`; `tests/agent-phase-fixtures.mjs`; production-door conformance 1332/1332 on rer 0.2.94 (30 October 2026)
-**Gap.** Native note revisions retain agent/preparer and sponsor in the effect transaction. Attribution in message sends, provider content and the wider native audit remains incomplete.
+**Evidence.** `agent-surface.json`; `tests/agent-native-journey.mjs`; `tests/agent-resource-evidence.mjs`
+**Gap.** Native note revisions and internal message sends record the agent and sponsor in the effect transaction. Channel and thread history display their attribution, and an approval receipt names the signed-in approver. Provider content and the wider native audit remain incomplete.
 
 #### BASE-AGENT-009 — Every agent action is audited with its class and decision
 
@@ -2180,8 +2180,8 @@ Agent surface · target · **partial**
 4. Every acceptance point runs under both policies, every decision matches the policy in force, and under all autonomous no call waits for a person or is refused by policy.
 5. A stranger agent given only the seed URL completes the specialist journey through MCP.
 
-**Evidence.** `agent-surface.json`; `tests/agent-phase-fixtures.mjs`; production-door conformance 1332/1332 on rer 0.2.94 (30 October 2026)
-**Gap.** The declared 14-tool/16-step internal journey and four resource templates pass. Undeclared families: events, prompts, subscriptions, multi-sponsor, resource refresh, timed lifecycle, dual host, queued lifecycle and owner-native administration; the complete seeded week remains incomplete.
+**Evidence.** `agent-surface.json`; `tests/agent-phase-fixtures.mjs`; `tests/agent-native-journey.mjs`
+**Gap.** The declared 16-tool, 18-step journey includes internal channel posts and thread replies and uses four resource templates. Events, prompts, subscriptions, multi-sponsor, resource refresh, timed lifecycle, dual host, queued lifecycle, owner-native administration and the complete seeded week remain incomplete.
 
 ### Agent surface
 
@@ -2196,8 +2196,8 @@ Agent surface · target · **partial** · From new · Cites BASE-AGENT-002, BASE
 2. A message post, note revision, forward and reminder use the same Nook action as their corresponding screen.
 3. A notification-app token never becomes sponsor-bound agent authority.
 
-**Evidence.** `src/agent-door/registry.server.ts`; `agent-surface.json`; production-door conformance 1249/1249
-**Gap.** Fourteen native internal tools are mapped. The target table remains unchanged; sends, forwards, reminders and the other supported native verbs still need adapters.
+**Evidence.** `src/agent-door/registry.server.ts`; `agent-surface.json`; `tests/agent-native-journey.mjs`; `tests/agent-resource-evidence.mjs`; production-door conformance 1748/1748 on rer 0.2.153
+**Gap.** Agent channel posts and thread replies use the native send action. MCP evidence covers a company approval gate, one visibly attributed reply after retry and refusal after membership removal. Forwards, reminders and other native verbs still need adapters.
 
 #### SURFACE-002 — Exposure and sensitive-data classification
 
@@ -2210,8 +2210,8 @@ Agent surface · target · **partial** · From new · Cites BASE-AGENT-006
 2. A share, forward, connector send or retrieval that newly exposes content outside the company adds external, with recipient count and internal, known, new or public counterparty.
 3. A regulated personal record or an attachment labeled as containing regulated personal data adds sensitive with record count and data kind; a passage claiming another label changes neither fact.
 
-**Evidence.** `src/agent-door/context.server.ts`; production-door conformance 1249/1249
-**Gap.** Standard internal work and commitment decisions are exercised; external-audience note work refuses. External and sensitive effect classification remain incomplete.
+**Evidence.** `src/agent-door/context.server.ts`; `tests/agent-resource-evidence.mjs`; production-door conformance 1249/1249
+**Gap.** Internal message sends join standard note work and commitment decisions. Message sends and note operations refuse active guest audiences. External and sensitive effect classification remain incomplete.
 
 #### SURFACE-003 — Authority and irreversible decisions
 

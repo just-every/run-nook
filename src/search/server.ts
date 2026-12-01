@@ -1,3 +1,4 @@
+import {messageAuthor} from '../platform/storage/message-attribution'
 import {fail} from '../family/team-chat/domain'
 import {allowedGrant,visibleIdentity} from '../team/access'
 import type {Context} from '../platform/storage/context'
@@ -85,7 +86,7 @@ function pageSql(useFts:boolean){
 async function candidateMessages(c:Context,positions:any[]){
  if(!positions.length)return []
  const ids=JSON.stringify(positions.map(row=>row.id))
- const native=await c.rows(`SELECT 0 AS source_class,m.id,m.conversation,m.body AS native_body,m.parent AS native_parent,m.version AS native_version,m.retained_body AS native_retained,m.author AS native_author,m.created AS native_created,CASE WHEN m.retained_body=1 THEN 'Former member' ELSE person.name END AS native_name FROM nook_message_history m LEFT JOIN nook_actor_history person ON person.id=m.author WHERE m.id IN (SELECT value FROM json_each(?))`,[ids])
+ const native=await c.rows(`SELECT 0 AS source_class,m.id,m.conversation,m.body AS native_body,m.parent AS native_parent,m.version AS native_version,m.retained_body AS native_retained,m.author AS native_author,m.created AS native_created,CASE WHEN m.retained_body=1 THEN 'Former member' ELSE ${messageAuthor('m.id','person.name')} END AS native_name FROM nook_message_history m LEFT JOIN nook_actor_history person ON person.id=m.author WHERE m.id IN (SELECT value FROM json_each(?))`,[ids])
  const imported=await c.rows(`SELECT 1 AS source_class,r.id,r.conversation,r.body AS import_body,r.parent AS import_parent,r.retained_body AS import_retained,r.erased AS import_erased,r.source_actor,r.source_timestamp,r.key,r.job AS import_job,r.source_record AS message_source_record,actor.source_record AS actor_record,actor.association,j.namespace FROM nook_import_history r JOIN nook_imports j ON j.id=r.job LEFT JOIN nook_import_actors actor ON actor.job=r.job AND actor.source_id=r.source_actor WHERE r.id IN (SELECT value FROM json_each(?))`,[ids])
  const byId=new Map([...native,...imported].map(row=>[row.source_class+':'+row.id,row]))
  return positions.flatMap(position=>{const item=byId.get(position.source_class+':'+position.id);return item?[item]:[]})

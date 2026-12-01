@@ -131,6 +131,20 @@
       ]
     },
     {
+      "name": "nook.messages.post",
+      "scope": "messages:write",
+      "readOnly": false,
+      "classes": ["standard"],
+      "clauses": ["NOOK-002", "NOOK-054", "SURFACE-001", "SURFACE-002"]
+    },
+    {
+      "name": "nook.messages.reply",
+      "scope": "messages:write",
+      "readOnly": false,
+      "classes": ["standard"],
+      "clauses": ["NOOK-002", "NOOK-054", "SURFACE-001", "SURFACE-002"]
+    },
+    {
       "name": "nook.messages.read",
       "scope": "conversations:read",
       "readOnly": true,
@@ -321,6 +335,33 @@
           }
         }
       ]
+    },
+    {
+      "id": "post-message",
+      "tool": "nook.messages.post",
+      "args": {
+        "conversation": { "$from": "create", "pointer": "/record/id" },
+        "body": "The launch checklist is ready for the channel to review."
+      },
+      "expect": [{ "class": "standard", "facts": { "measure": 1 } }],
+      "resource": {
+        "uriTemplate": "nook://messages/{id}",
+        "state": { "body": "The launch checklist is ready for the channel to review.", "parent": null }
+      }
+    },
+    {
+      "id": "reply-message",
+      "tool": "nook.messages.reply",
+      "args": {
+        "conversation": { "$from": "create", "pointer": "/record/id" },
+        "parent": { "$from": "post-message", "pointer": "/record/id" },
+        "body": "The thread is open for the team's follow-up."
+      },
+      "expect": [{ "class": "standard", "facts": { "measure": 1 } }],
+      "resource": {
+        "uriTemplate": "nook://messages/{id}",
+        "state": { "body": "The thread is open for the team's follow-up." }
+      }
     },
     {
       "id": "note",

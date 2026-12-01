@@ -6,7 +6,11 @@ import {Fault} from '../family/team-chat/domain'
 
 /** A native service principal, like IntegrationContext, never a browser session. */
 class AgentContext extends Context {
- constructor(env:StorageBindings,session:Session,readonly invocation:ToolContext){super(env,session)}
+ constructor(env:StorageBindings,session:Session,readonly invocation:ToolContext,readonly channelOnly:boolean){super(env,session)}
+ override get agentMessageKey(){
+  const {agent,idempotencyKey}=this.invocation
+  return idempotencyKey===null?null:{agent:agent.id,key:idempotencyKey}
+ }
  override get credentials(){return [this.uid,this.session.operator.version]}
  override get fence(){return `EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=? AND o.version=? AND o.status='active' AND ${productAccess('o.id')})`}
  override async batch(statements:D1PreparedStatement[],conversation?:string,condition='1',values:any[]=[]){
@@ -17,7 +21,13 @@ class AgentContext extends Context {
    AND NOT EXISTS(SELECT 1 FROM json_each(s.envelope,'$.revoked.agents') WHERE value=?)
    AND NOT EXISTS(SELECT 1 FROM json_each(s.envelope,'$.revoked.consents') WHERE value=?)`:`s.local_document IS NOT NULL AND s.local_revision=?`
   const guard=`EXISTS(SELECT 1 FROM agent_door_state s WHERE s.id=1 AND s.local_paused=0 AND ${policyFence}) AND EXISTS(SELECT 1 FROM agent_door_agents a WHERE a.id=? AND a.sponsor=? AND a.revoked=0)`
-  await super.batch(statements,conversation,`(${condition}) AND ${guard}`,[...values,...(paired?[state?.envelope??'',who.agent.id,who.consent??'']:[state?.local_revision??-1]),who.agent.id,who.person.id])
+  // The send must commit under the policy revision that admitted it and the current channel audience.
+  const channelGuard=this.channelOnly?` AND EXISTS(SELECT 1 FROM agent_door_audit a JOIN agent_door_state s ON s.id=1
+   WHERE a.id=? AND json_extract(a.row,'$.revision')=${paired?"json_extract(s.envelope,'$.revision')":'s.local_revision'})
+   ${paired?'AND EXISTS(SELECT 1 FROM bs_settings WHERE singleton=1 AND stopped=0)':''}
+   AND EXISTS(SELECT 1 FROM nook_conversations WHERE id=? AND kind IN ('channel','private'))
+   AND NOT EXISTS(${externalAudience})`:''
+  await super.batch(statements,conversation,`(${condition}) AND ${guard}${channelGuard}`,[...values,...(paired?[state?.envelope??'',who.agent.id,who.consent??'']:[state?.local_revision??-1]),who.agent.id,who.person.id,...(this.channelOnly?[who.operationId,conversation,conversation]:[])])
  }
  override attribution(resource:string){
   const who=this.invocation
@@ -26,10 +36,10 @@ class AgentContext extends Context {
    ON CONFLICT(operation,resource) DO UPDATE SET version=excluded.version`,who.operationId,who.agent.id,who.agent.name,who.person.id,who.person.name,JSON.stringify(who.approvers),resource,resource,resource,new Date().toISOString())]
  }
 }
-export async function nativeContext(env:StorageBindings,ctx:ToolContext){
+export async function nativeContext(env:StorageBindings,ctx:ToolContext,channelOnly=false){
  const operator=await env.DB.prepare('SELECT id,email,display_name AS displayName,role,status,version FROM oa_operators WHERE id=?').bind(ctx.person.id).first<Session['operator']>()
  if(!operator||operator.status!=='active')throw new ToolRefusal('unauthenticated')
- const c=new AgentContext(env,{id:ctx.operationId,operatorId:operator.id,operator} as Session,ctx)
+ const c=new AgentContext(env,{id:ctx.operationId,operatorId:operator.id,operator} as Session,ctx,channelOnly)
  await c.check()
  return c
 }
@@ -38,10 +48,11 @@ export async function nativeCall<T>(run:()=>Promise<T>):Promise<T>{
 }
 /** This first declared subset handles internal work. External audiences need the
  * provider/queued-consent lifecycle before their write tools can be exposed. */
-export async function internalConversation(c:Context,id:string){
+const externalAudience="SELECT 1 FROM nook_members m JOIN nook_access a ON a.user=m.user WHERE m.conversation=? AND a.mode='guest' AND a.active=1"
+export async function internalConversation(c:Context,id:string,channelOnly=false){
  const record=await c.one('SELECT id,name,kind,seq,version FROM nook_conversations WHERE id=?',[id],id)
- if(!record)throw new ToolRefusal('resource_unavailable')
- const external=await c.one("SELECT 1 FROM nook_members m JOIN nook_access a ON a.user=m.user WHERE m.conversation=? AND a.mode='guest' AND a.active=1 LIMIT 1",[id],id)
+ if(!record||channelOnly&&!['channel','private'].includes(record.kind))throw new ToolRefusal('resource_unavailable')
+ const external=await c.one(externalAudience+' LIMIT 1',[id],id)
  if(external)throw new ToolRefusal('external_audience_not_supported')
  return record
 }

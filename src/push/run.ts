@@ -1,3 +1,4 @@
+import {messageAuthor} from '../platform/storage/message-attribution'
 import {syncQuiet} from '../notify/quiet'
 import {activeDesktopUntil,mobileRouting,mobileDelay} from './activity'
 import {KEEP_MS,LEASE_MS,MAX_ATTEMPTS,RETRY_MS} from '../notify/queue'
@@ -23,7 +24,7 @@ const previewSql=`WITH settings AS (
  WHEN choice='sender' OR cap='sender' THEN 'sender' ELSE 'full' END AS level FROM settings
 )
 SELECT json_object('level',level,
- 'actor',CASE WHEN level<>'generic' THEN COALESCE((SELECT display_name FROM oa_operators WHERE id=?),'Someone') END,
+ 'actor',CASE WHEN level<>'generic' THEN COALESCE(${messageAuthor('?', '(SELECT display_name FROM oa_operators WHERE id=?)')},'Someone') END,
  'place',CASE WHEN level<>'generic' THEN CASE kind WHEN 'dm' THEN COALESCE((
   SELECT 'DM with '||substr(group_concat(a.name, ', ' ORDER BY a.id),1,80)
   FROM nook_dm_roster r JOIN nook_actor_history a ON a.id=r.user
@@ -83,7 +84,7 @@ export async function drainPush(bindings:any,now=Date.now(),network:typeof fetch
     (SELECT s.expires_at FROM nook_push_devices d JOIN oa_sessions s ON s.id=d.session WHERE d.id=?) AS expires,
     CASE WHEN count(*)=? THEN (${previewSql}) END AS preview FROM candidates WHERE email=? AND cancel IS NULL AND held<=?
     AND EXISTS(SELECT 1 FROM nook_push_devices WHERE id=? AND user=? AND subscription=?)`,
-    group.device,count,group.device,group.user,group.conversation,lead.actor,lead.message,claim,current,group.device,group.user,device.subscription
+    group.device,count,group.device,group.user,group.conversation,lead.message,lead.actor,lead.message,claim,current,group.device,group.user,device.subscription
    ).first<{n:number;expires:number;preview:string|null}>()
   }
   const current=await currentDelivery()

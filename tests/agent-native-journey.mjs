@@ -1,5 +1,17 @@
 /** Conformance-only native read witnesses; every mutation remains in the real service. */
-export async function afterStep({phase,step,result,request,origin,cookie,database}){
+export async function afterStep({phase,step,args,result,request,origin,cookie,database}){
+ if(['post-message','reply-message'].includes(step.id)){
+  const {id,conversation,parent}=result.record
+  const url=new URL(`/api/conversations/${conversation}/messages/window`,origin)
+  if(parent)url.searchParams.set('thread',parent)
+  const response=await request(url.href,{headers:{Cookie:cookie}})
+  if(!response.ok)throw Error('Native message window unavailable')
+  const {items}=await response.json(),matches=items.filter(message=>message.id===id)
+  const db=await database('DB')
+  const activity=await db.prepare('SELECT agent_name,sponsor_name FROM nook_agent_activity WHERE resource=? AND version=1').bind(id).first()
+  if(!activity||matches.length!==1||matches[0].parent!==(args.parent??null)||matches[0].body!==args.body||matches[0].authorName!==`${activity.agent_name} for ${activity.sponsor_name}`)throw Error('Native message window or attribution differs')
+  return
+ }
  if(['decision','revise-decision'].includes(step.id)){
   const record=result.record,db=await database('DB')
   const activity=await db.prepare('SELECT agent_name,sponsor_name,approvers FROM nook_agent_activity WHERE resource=? AND version=? ORDER BY at DESC LIMIT 1').bind(record.id,record.version).first()

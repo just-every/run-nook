@@ -1,3 +1,4 @@
+import {messageAuthor} from '../platform/storage/message-attribution'
 import {fail} from '../family/team-chat/domain'
 import {publishedImport,sourceCreated} from '../imports/projection'
 import {allowedGrant} from './access'
@@ -65,7 +66,7 @@ export function savedTargetValues(item:SavedTarget){return item.kind==='link'?[i
 export function savedProjection(pageSql:string){return `WITH page AS MATERIALIZED (${pageSql}),
  visible AS MATERIALIZED (SELECT p.*,cv.name AS conversation_name,cv.kind AS conversation_kind FROM page p JOIN nook_conversations cv ON cv.id=p.conversation WHERE ${savedAccess('p.conversation','?')}),
  live AS (
- SELECT w.id AS item_id,m.id,m.body,m.parent,m.created,m.author,a.name AS author_name,'native' AS source
+ SELECT w.id AS item_id,m.id,m.body,m.parent,m.created,m.author,${messageAuthor('m.id','a.name')} AS author_name,'native' AS source
  FROM visible w JOIN nook_messages m ON m.id=w.target AND m.conversation=w.conversation LEFT JOIN nook_actors a ON a.id=m.author WHERE w.kind='message' AND m.deleted=0
  UNION ALL
  SELECT w.id,r.id,r.body,r.parent,r.source_timestamp,NULL,COALESCE(json_extract(a.source_record,'$.real_name'),json_extract(a.source_record,'$.name'),r.source_actor),'imported'
