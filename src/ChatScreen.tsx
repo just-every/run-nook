@@ -29,6 +29,7 @@ import {IntegrationTokens} from './integrations/IntegrationTokens'
 import {ChannelBrowser} from './team/ChannelBrowser'
 import {PushControl} from './team/PushControl'
 import {usePush} from './push/client'
+import {PushOffer} from './notify/PushOffer'
 import {clearPushNotices} from './push/notices'
 import {EmailControl} from './team/EmailControl'
 import {useTitleBadge} from './team/useTitleBadge'
@@ -124,6 +125,7 @@ function Workspace({initial}:{initial:InitialWorkspace}) {
     <div className="header-actions"><QuickNavigation markAll={unreadActions.mark} user={w.user} users={w.users} conversations={w.conversations} route={route} request={request} signal={w.privateSignal} modalOpen={Boolean(dialog)} select={select} nav={nav} open={open} refresh={w.refresh} error={w.onError} search={()=>navigate({view:'search',q:c?'in:#'+c.id:'',thread:null,focus:null,panel:null,before:null,threadBefore:null})}/>
      {route.view==='chat'&&c&&<ChatActions onRecap={()=>setRecapOpened(true)} onPoll={!c.archived&&!c.convertedTo&&c.canPost!==false&&c.canPost!==0?()=>setDialog({kind:'poll'}):undefined} onUnread={()=>{void request('/api/conversations/'+c.id+'/mark-unread',{method:'POST',body:'{}'}).then(()=>{nav('channels');void w.refresh()})}} onSchedule={!c.archived&&!c.convertedTo?()=>setDialog({kind:'schedule'}):undefined} user={w.user} data={w.data} route={route} navigate={navigate} onDetails={()=>setDialog({kind:'details'})} onNotifications={()=>setDialog({kind:'notifications'})} onPins={c.kind!=='dm'?()=>setDialog({kind:'pins'}):undefined} onBookmarks={c.kind!=='dm'?()=>setDialog({kind:'bookmarks'}):undefined} onPreference={input=>void w.mutate(`conversations/${c.id}/preferences`,input,'PATCH').catch(()=>{})}/>}
     </div></header>
+    {route.view!=='you'&&w.snapshot?.notify?.pushOffer&&<PushOffer key={w.user.id+':'+w.accessEpoch} push={push} onSaved={()=>void w.refresh()}/>}
     {w.snapshot?.notify?.emailOffer&&<EmailOffer visible={w.snapshot.notify.emailOffer} onSaved={()=>void w.refresh()}/>}
     {route.view==='chat'&&c&&<nav className="conversation-files-tabs" aria-label="Conversation content"><button className="soft-button" aria-pressed={route.view==='chat'&&route.panel!=='notes'&&route.panel!=='files'} onClick={()=>navigate({view:'chat',thread:null,focus:null,panel:null,before:null,threadBefore:null})}>Messages</button><button className="soft-button" aria-pressed={route.panel==='files'} onClick={()=>navigate({view:'chat',thread:null,focus:null,panel:'files',before:null,threadBefore:null})}>Files</button><button className="soft-button" aria-pressed={route.panel==='notes'} onClick={()=>navigate({view:'chat',panel:'notes',focus:null})}>{route.thread?'Thread notes':'Notes'}</button></nav>}
     {unreadActions.notice}{commands.notice}

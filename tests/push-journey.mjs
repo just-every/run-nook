@@ -2,6 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {installation,until} from './push/fixture.mjs';
 import {subscriber,packet} from './push/packet.mjs';
+import {firstSignIn} from './push/first-sign-in.mjs';
+
+test('NOOK-102 first-sign-in Web Push shows one alert each for a DM, mention and keyword hit',{timeout:90_000},firstSignIn);
 
 test('push core flow: normal auth, owned subscription, alarm sends encrypted alert, read cancels the next event',async()=>{
  const received=[],recipient=subscriber('core-flow');let publicKey,edgeFailure;

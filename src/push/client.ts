@@ -96,8 +96,19 @@ export function usePush(user:string,request:TeamRequest,snapshot:WorkspaceSnapsh
  const enable=useCallback(async()=>{
   if(!supported())return
   setBusy(true);setError('')
-  try{const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;setPermission(permission);if(permission!=='granted')return;localStorage.setItem('nook.push.'+user,'on');await reconcile();await loadSettings()}catch(e){if(!privateSignal.aborted)setError(e instanceof Error?e.message:'Push unavailable; try enabling again')}finally{if(!privateSignal.aborted)setBusy(false)}
- },[user,reconcile,post,loadSettings,privateSignal])
+  try{
+   const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission
+   if(privateSignal.aborted||current.current!==user)return
+   setPermission(permission)
+   if(permission!=='granted')return
+   // A foreground reconciliation may already be working with the old opt-in value.
+   await inflight.current?.catch(()=>{})
+   if(privateSignal.aborted||current.current!==user)return
+   localStorage.setItem('nook.push.'+user,'on')
+   await reconcile()
+   await loadSettings()
+  }catch(e){if(!privateSignal.aborted)setError(e instanceof Error?e.message:'Push unavailable; try enabling again')}finally{if(!privateSignal.aborted)setBusy(false)}
+ },[user,reconcile,loadSettings,privateSignal])
  const disable=useCallback(async()=>{
   setBusy(true);setError('')
   try{await clearPushNotices();localStorage.removeItem('nook.push.'+user);let stored;try{stored=JSON.parse(localStorage.getItem(STORE)??'null')}catch{}
