@@ -31,7 +31,8 @@ Save once. This is Juniper's policy for creating and archiving channels. The
 separate **Make public** action still uses its own history-disclosure checks.
 
 In the same browser, go to `/auth/dev/enter?as=member`. Try creating a new public
-channel and check that the server refuses. A new private channel should succeed.
+channel and check that the form explains the workspace policy refusal. Switch
+the visibility to **Private channel** and submit again.
 The member may not see `MAT-2026-014` until an existing manager adds them.
 
 ## Verify the matter type

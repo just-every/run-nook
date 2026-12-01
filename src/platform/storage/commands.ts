@@ -1,5 +1,5 @@
 import {channelCategoryInput} from '../../team/channel-category'
-import {creationAllowed} from '../../team/workspace-policy.server'
+import {ChannelCreationDenied,creationAllowed} from '../../team/workspace-policy.server'
 import {actOnSavedReminder} from '../../team/saved-reminders.server'
 import {changeChannelMember} from '../../team/channel-membership.server'
 import {fullMember} from '../../team/access'
@@ -21,7 +21,7 @@ export async function write(c:Context,action:string,id:string,input:Record<strin
   const members=[...new Set<string>([c.uid,...(input.participants??[])])]
   if(members.length>(kind==='dm'?50:1000)||kind==='dm'&&members.length<2)fail(400,'Invalid participants')
   const category=channelCategoryInput(input.category,kind)
-  if(!await c.one(`SELECT 1 WHERE ${creationAllowed('?',kind)}`,[c.uid]))fail(403,'Workspace channel policy does not allow you to create this channel type')
+  if(!await c.one(`SELECT 1 WHERE ${creationAllowed('?',kind)}`,[c.uid]))throw new ChannelCreationDenied()
   const cid=crypto.randomUUID()
   await c.batch([
    c.sql('INSERT INTO nook_conversations(id,name,kind,owner) VALUES(?,?,?,?)',cid,name,kind,c.uid),
