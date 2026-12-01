@@ -14,6 +14,47 @@ import {slackPortabilityFlow} from './slack-import/portability.mjs';
 import {normalizedPortability} from '../src/platform/storage/portability.mjs';
 const policy={product:'team-chat/team-workspace',replaceableTables:['schema_migrations','nook_storage'],...normalizedPortability};
 const emptyBucket={async list(){return {objects:[],truncated:false}},async get(){return null}};
+
+test('request citations survive backup and restore, and an erased reply loses its link',async()=>{
+ const source=await teamFixture();
+ try{
+  const owner=source.owner.operatorId;
+  await source.accept(await source.invite('draft-assignee@example.test'));
+  const assignee=source.db.prepare("SELECT user FROM nook_members WHERE conversation='launch' AND user<>?").get(owner).user;
+  const now=new Date().toISOString();
+  const message=source.db.prepare("INSERT INTO nook_messages VALUES(?,'launch',?,?,?, ?,1,0,?,?,?, ?,?,1)");
+  const revision=source.db.prepare("INSERT INTO nook_revisions VALUES(?,1,?,?)");
+  const event=source.db.prepare("INSERT INTO nook_events VALUES('launch',?,?,?,?)");
+  for(const [id,author,body,parent,sequence] of [
+   ['ask',owner,'draft-assignee, could you book the room?',null,1],
+   ['reply',assignee,'Yes, I will.', 'ask',2],
+  ]){
+   const payload=JSON.stringify({body,parent,attachments:[],mentions:[],urgent:false,urgentReason:null});
+   message.run(id,author,body,body.toLowerCase(),parent,now,id,payload,sequence,sequence);
+   revision.run(id,body,now);
+   event.run(sequence,'message',id,author);
+   source.db.prepare("INSERT INTO nook_author_counts VALUES('launch',?,1)").run(author);
+  }
+  source.db.prepare("UPDATE nook_conversations SET seq=3,message_count=2 WHERE id='launch'").run();
+  source.db.prepare(`INSERT INTO nook_outcomes(id,conversation,author,assignee,kind,body,source,source_version,version,status,deadline,agreement,agreement_version)
+   VALUES('draft-work','launch',?,?,'commitment','Book the room','ask',1,1,'proposed','2026-12-07','reply',1)`).run(owner,assignee);
+  source.db.prepare("INSERT INTO nook_outcome_versions VALUES('draft-work',1,?,'Book the room','proposed','2026-12-07')").run(owner);
+  event.run(3,'outcome','draft-work',owner);
+  const readOutcome=db=>({...db.prepare("SELECT * FROM nook_outcomes WHERE id='draft-work'").get()});
+  const expected=readOutcome(source.db);
+  await restoredArchive(await exportedArchive(source),{inspect:target=>assert.deepEqual(readOutcome(target.db),expected)});
+  source.db.prepare("UPDATE nook_outcomes SET agreement='ask' WHERE id='draft-work'").run();
+  await restoredArchive(await exportedArchive(source),{rejection:/invalid_agreement_reply/,label:'a forged agreement citation'});
+  source.db.prepare("UPDATE nook_outcomes SET agreement='reply' WHERE id='draft-work'").run();
+  source.db.prepare("INSERT INTO nook_erased_messages SELECT id,conversation,author,parent,version+1,created,sequence,ordinal,author_ordinal,? FROM nook_messages WHERE id='reply'").run('0'.repeat(64));
+  source.db.prepare("DELETE FROM nook_revisions WHERE message='reply'").run();
+  source.db.prepare("UPDATE nook_events SET kind='erasure',object=?,actor=NULL WHERE object='reply'").run('0'.repeat(32));
+  source.db.prepare("DELETE FROM nook_messages WHERE id='reply'").run();
+  assert.equal(readOutcome(source.db).agreement,null);
+  await restoredArchive(await exportedArchive(source),{inspect:target=>assert.deepEqual(readOutcome(target.db),{...expected,agreement:null})});
+ }finally{source.close()}
+});
+
 test('recovery validates current guest scope and fixed DM attribution while preserving deactivated and regranted history',async()=>{
  const f=await teamFixture();try{
   await f.accept(await f.invite('recover@example.test',{mode:'guest',scopes:['review']}));

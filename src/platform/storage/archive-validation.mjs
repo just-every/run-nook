@@ -117,11 +117,11 @@ export async function validateNormalizedArchive({read,manifest,db,tables:stagedT
   check(o.kind==='decision'?o.assignee===null&&['recorded','cancelled'].includes(o.status):(o.assigneeErased?o.assignee===null:participant(o.conversation,o.assignee))&&['proposed','accepted','reported-complete','cancelled'].includes(o.status),'invalid_outcome_status');
   if(o.source){const m=msg.get(o.source);check(m&&!m.deleted&&m.conversation===o.conversation&&integer(o.source_version,1)&&o.source_version<=m.version,'invalid_source_version')}
   if(o.agreement_version!=null||o.agreement!=null){
-   check(o.kind==='commitment'&&integer(o.agreement_version,1),'invalid_agreement_version');
+   check(o.kind==='commitment'&&integer(o.source_version,1)&&integer(o.agreement_version,1),'invalid_agreement_version');
    if(o.agreement!=null){
     const reply=msg.get(o.agreement),ask=msg.get(o.source);
-    check(reply&&!reply.erased&&reply.conversation===o.conversation&&reply.parent&&o.agreement_version<=reply.version&&
-     (o.assigneeErased||reply.author===o.assignee)&&(!ask||(ask.parent??ask.id)===reply.parent&&ask.sequence<reply.sequence),'invalid_agreement_reply');
+    check(reply&&!reply.deleted&&!reply.erased&&reply.conversation===o.conversation&&reply.parent&&o.agreement_version<=reply.version&&
+     reply.author===o.assignee&&(!ask||(ask.parent??ask.id)===reply.parent&&ask.sequence<reply.sequence),'invalid_agreement_reply');
    }
   }
   const vs=(versions.get(o.id)??[]).sort((a,b)=>a.version-b.version);check(vs.length===o.version&&vs.every((v,i)=>v.version===i+1),'invalid_outcome_history');const last=vs.at(-1);check(last.body===o.body&&last.status===o.status&&last.deadline===o.deadline,'outcome_history_mismatch');

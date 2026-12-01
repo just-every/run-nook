@@ -4,7 +4,7 @@ import {fail,text} from '../../family/team-chat/domain'
 import {Context} from './context'
 import {outcome} from './read'
 import {enqueueOutcome} from '../../notify/queue'
-import {threadRequestDraft} from './request-draft'
+import {requestDraftRoster,threadRequestDraft} from './request-draft'
 const deadline=(value:any)=>value==null||value===''?null:typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))?value:fail(400,'Invalid deadline')
 // One current card per commitment: a newer notice for the same outcome closes the recipient's earlier open or snoozed ones.
 function closeSuperseded(id:string){return `UPDATE nook_attention SET state='done',snooze_until=NULL WHERE outcome=? AND user=(SELECT CASE WHEN o.status='proposed' THEN o.assignee ELSE o.author END FROM nook_outcomes o WHERE o.id=?) AND state<>'done' AND event_seq<(SELECT max(n.event_seq) FROM nook_attention n WHERE n.outcome=nook_attention.outcome AND n.user=nook_attention.user)`}
@@ -30,10 +30,9 @@ export async function createOutcome(c:Context,conversation:string,input:Record<s
    current.draft.assignee!==assignee)fail(409,'The thread changed. Review the current request draft.')
   agreement=current.draft.agreement
   agreementVersion=current.draft.agreementVersion
-  // Fence the complete thread snapshot, including later replies and prior
-  // submissions, in the same transaction as the new outcome.
-  conditions.push(`${fullMember('?')} AND EXISTS(SELECT 1 FROM nook_conversations WHERE id=? AND seq=?)`)
-  values.push(c.uid,conversation,current.sequence)
+  // Conversation events and roster changes can both invalidate the evidence.
+  conditions.push(`${fullMember('?')} AND EXISTS(SELECT 1 FROM nook_conversations WHERE id=? AND seq=?) AND (${requestDraftRoster('?')})=?`)
+  values.push(c.uid,conversation,current.sequence,conversation,current.roster)
  }
  await c.writeBatch([
   ...c.event(conversation,'outcome',id),

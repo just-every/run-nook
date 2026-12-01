@@ -27,12 +27,30 @@ export async function requestDraftsBrowser({origin,owner,member,outsider,registe
     [name+', could you do me a favor?', 'Yes, I’ll do it.',member],
     [name+', could you book the room?', 'No, I can’t do it.',member],
     [name+', could you book the room?', 'Yes, but only if Jo is there.',member],
+    [name+', could you book the room?', 'I can do it.',member],
     [name+', could you book the room?', 'Yes, I’ll do it.',bystander],
    ]){
     const ask=await send(owner,askText),reply=await send(replier,replyText,ask.id)
     await openThread(ask,reply)
     await expect(review).toHaveCount(0)
    }
+
+   const changedAsk=await send(owner,name+', could you book the room?')
+   const earlierReply=await send(member,'Yes, I’ll do it.',changedAsk.id)
+   const editedAsk=await call(owner,'messages/'+changedAsk.id,{
+    body:name+', could you pay the room deposit?',version:changedAsk.version,
+   },200,'PATCH')
+   await openThread(editedAsk,earlierReply)
+   await expect(review).toHaveCount(0)
+   await call(owner,base+'/outcomes',{kind:'commitment',body:'pay the room deposit',assignee:member.user.id,source:changedAsk.id,
+    draft:{thread:changedAsk.id,sourceVersion:editedAsk.version,agreement:earlierReply.id,agreementVersion:earlierReply.version}},409)
+
+   const interrupted=await send(owner,name+', could you book the room?')
+   const intervening=await send(bystander,'Could we move this to next week?',interrupted.id)
+   const replyToInterruption=await send(member,'Yes, I’ll do it.',interrupted.id)
+   await call(bystander,'messages/'+intervening.id,{delete:true,version:intervening.version},200,'PATCH')
+   await openThread(interrupted,replyToInterruption)
+   await expect(review).toHaveCount(0)
 
    const dismissed=await send(owner,'@'+name+' could you print the agenda?')
    await send(member,'I’ll print the agenda.',dismissed.id)
@@ -79,6 +97,7 @@ export async function requestDraftsBrowser({origin,owner,member,outsider,registe
    assert.equal(saved.agreement,reply.id)
    await call(owner,base+'/outcomes',draftInput,409)
    await call(owner,'outcomes/'+saved.id,{action:'accept',version:saved.version},403,'PATCH')
+   await call(member,'outcomes/'+saved.id,{action:'accept',version:saved.version-1},409,'PATCH')
 
    const outcomeUrl='/app?'+new URLSearchParams({view:'chat',conversation:channel.id,panel:'outcomes',focus:saved.id})
    await author.page.goto(origin+outcomeUrl)

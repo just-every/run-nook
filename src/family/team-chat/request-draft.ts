@@ -29,7 +29,7 @@ export function namedAsk(body:string) {
 export function explicitlyAgrees(body:string,task:string,scope:string) {
  const normalize=(value:string)=>value.trim().replaceAll('’',"'").replace(/[.!]+$/u,'').toLowerCase()
  const reply=normalize(body).replace(/^(?:yes|sure),?\s+/u,'')
- if(/^(?:yes|sure|i (?:will|can)|i(?:'ll| will| can) (?:do (?:it|that)|take care of (?:it|that)))$/u.test(reply))return true
+ if(/^(?:yes|sure|i will|i(?:'ll| will) (?:do (?:it|that)|take care of (?:it|that)))$/u.test(reply))return true
  return [task,scope].some(work=>["i'll "+normalize(work),'i will '+normalize(work)].includes(reply))
 }
 

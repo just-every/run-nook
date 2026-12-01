@@ -1897,8 +1897,8 @@ Core · push-further · **partial** · Cites BASE-AGENT-007, BASE-AGENT-008 · R
 2. The assistant produces a cited candidate; deny impersonation of the assignee; an accountable agent's own acceptance carries commitment under the company's policy.
 3. Accept, revise a due date and close linked work: under the held company policy require renewed agreement and the assignee's completion, then pause the agent and verify no further chase or external write.
 
-**Evidence.** `src/family/team-chat/request-draft.ts`; `src/platform/storage/outcomes.ts`; `tests/request-drafts-browser.mjs`; `tests/storage-flows.mjs`
-**Gap.** The local thread assistant drafts clearly addressed, explicitly agreed requests with citations. Members can edit or dismiss drafts, and only the assignee can accept the submitted version. Linked evidence tracking, agent policy decisions and follow-through controls remain open.
+**Evidence.** `src/family/team-chat/request-draft.ts`; `src/platform/storage/outcomes.ts`; `tests/request-drafts-browser.mjs`; `tests/storage-flows.mjs`; `tests/team-portability.test.mjs`
+**Gap.** The local assistant drafts directly addressed asks with explicit agreement in the next message of a native thread. Members can edit or dismiss drafts, and only the assignee can accept the submitted version. Backup and restore preserve citation IDs and versions. Linked evidence tracking, agent policy decisions and follow-through controls remain open.
 
 #### NOOK-056 — Decisions that stay current
 

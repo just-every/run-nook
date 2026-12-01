@@ -16,6 +16,6 @@ Changing an unfinished commitment creates a new version and sends a fresh attent
 
 ### Draft a request from a thread
 
-Address a teammate directly with a specific task, such as “Sam, could you book the conference room by 2026-12-07?” When Sam answers in the next thread message with an explicit reply such as “Yes, I’ll do it,” the thread offers **Review request draft**. Use their full display name when teammates share a first name.
+Address a teammate directly with a specific task, such as “Sam, could you book the conference room by 2026-12-07?” When Sam answers in the next thread message with an explicit reply such as “Yes, I’ll do it,” the thread offers **Review request draft**. Use their full display name when teammates share a first name. For a changed task, post a new ask so the teammate can reply to the new wording.
 
 Review the links to the ask and the reply, edit the task or date, then choose **Send request** or **Dismiss draft**. Dismissal applies to the current draft in your browser tab. The submitted request keeps both links and waits for the named teammate to accept that version.
