@@ -1,3 +1,4 @@
+import {isGroupHandle,validGroupMentions} from '../../family/team-chat/user-group-handles.mjs';
 import {validateDigests} from '../../digests/archive.mjs';
 import {validateClipsArchive} from '../../clips/archive.mjs';
 import {validateForwards} from '../../forwards/archive.mjs';
@@ -63,6 +64,12 @@ export async function validateNormalizedArchive({read,manifest,db,tables:stagedT
  const actors=index(rows('actors'),a=>a.id,'duplicate_actor'),conv=index(rows('conversations'),c=>c.id,'duplicate_conversation'),msg=index(rows('messages'),m=>m.id,'duplicate_message'),out=index(rows('outcomes'),o=>o.id,'duplicate_outcome'),files=index(rows('attachments'),a=>a.id,'duplicate_attachment');
  await validateReadableExportArchive(readTable,manifest,actors,conv);
  index(rows('actors').filter(a=>!a.erased&&a.role!=='app'),a=>a.email,'duplicate_actor_email');for(const a of actors.values())check(a.erased ? string(a.id)&&a.email===null&&a.role===null&&a.active===0 : a.role==='app' ? string(a.id)&&string(a.name)&&a.email===null&&a.active===0 : string(a.id)&&string(a.name)&&a.name.trim()===a.name&&typeof a.email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)&&a.email===a.email.toLowerCase()&&['owner','admin','member'].includes(a.role)&&[0,1].includes(a.active),'invalid_product_actor');
+ if(!manifest||manifest.tables?.some(table=>table.name==='nook_user_groups'||table.name==='nook_user_group_members')){
+  const groupHandles=index(await readTable('nook_user_groups'),group=>group.handle,'duplicate_user_group');
+  for(const handle of groupHandles.keys())check(isGroupHandle(handle),'invalid_user_group');
+  const groupMembers=index(await readTable('nook_user_group_members'),member=>tuple(member.handle,member.user),'duplicate_user_group_member');
+  for(const {handle,user} of groupMembers.values())check(groupHandles.has(handle)&&actors.has(user)&&!actors.get(user).erased&&actors.get(user).role!=='app','invalid_user_group_member');
+ }
  await validateNotificationApps(readTable,manifest,actors,conv);
  await validateDigests(readTable,manifest,actors,conv,msg,files);
  await validatePersonalWorkspace(readTable,manifest,actors,conv);
@@ -111,7 +118,10 @@ export async function validateNormalizedArchive({read,manifest,db,tables:stagedT
   if(m.parent){const parent=msg.get(m.parent)??imported.get(m.parent);check(parent?.conversation===m.conversation&&parent.parent===null,'invalid_thread');}
   const rs=(revisions.get(m.id)??[]).sort((a,b)=>a.version-b.version);check(m.erased?rs.length===0:rs.length>0&&rs.at(-1).version===m.version&&rs.at(-1).body===m.body,'message_revision_mismatch');
   if(m.deleted)check(m.body===''&&m.payload==='[erased]'&&rs.every(r=>r.body===''),'deleted_message_retained');else{
-   check(rs.length===m.version&&rs.every((r,i)=>r.version===i+1),'missing_message_revision');let p;try{p=JSON.parse(m.payload)}catch{}check(p&&(Object.keys(p).filter(k=>!['adminOverride','channelBroadcast'].includes(k)).sort().join()==='attachments,body,mentions,parent,urgent,urgentReason'&&(p.adminOverride===undefined||p.adminOverride===true)&&(p.channelBroadcast===undefined||p.channelBroadcast===true&&m.parent!==null))&&typeof p.body==='string'&&p.body===rs[0].body&&p.parent===m.parent&&Array.isArray(p.attachments)&&p.attachments.length<=5&&new Set(p.attachments).size===p.attachments.length,'invalid_intent');
+   check(rs.length===m.version&&rs.every((r,i)=>r.version===i+1),'missing_message_revision');let p;try{p=JSON.parse(m.payload)}catch{}check(p&&(Object.keys(p).filter(k=>!['adminOverride','channelBroadcast','groupMentions','confirmBroadcast'].includes(k)).sort().join()==='attachments,body,mentions,parent,urgent,urgentReason'&&(p.adminOverride===undefined||p.adminOverride===true)&&(p.channelBroadcast===undefined||p.channelBroadcast===true&&m.parent!==null))&&typeof p.body==='string'&&p.body===rs[0].body&&p.parent===m.parent&&Array.isArray(p.attachments)&&p.attachments.length<=5&&new Set(p.attachments).size===p.attachments.length,'invalid_intent');
+   // Earlier scheduler builds included confirmation in the stored message payload.
+   check(p.confirmBroadcast===undefined||m.intent.startsWith('scheduled:')&&typeof p.confirmBroadcast==='boolean','invalid_scheduled_confirmation');
+   check(p.groupMentions===undefined||conv.get(m.conversation).kind!=='dm'&&validGroupMentions(p.groupMentions,p.body),'invalid_group_mentions');
    check(Array.isArray(p.mentions)&&p.mentions.length<=50&&new Set(p.mentions).size===p.mentions.length&&p.mentions.every(id=>participant(m.conversation,id))&&typeof p.urgent==='boolean'&&(p.urgent?p.mentions.length&&string(p.urgentReason)&&p.urgentReason.length<=240:p.urgentReason===null),'invalid_intent_attention');
    for(let position=0;position<p.attachments.length;position++){const a=files.get(p.attachments[position]);check(a&&a.message===m.id&&a.conversation===m.conversation&&a.author===m.author&&a.position===position&&['attached','deleted'].includes(a.state),'invalid_ordered_attachment')}
   }

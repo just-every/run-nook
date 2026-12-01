@@ -81,7 +81,8 @@ export function useCompositionDelivery(o:Options){
   const current=o.getDraft(),plan=current.plan
   if(!plan||current.delivery!=='failed'||busy)return
   const files=plan.kind==='snippet'&&plan.snippet?.file?[...current.files,plan.snippet.file]:plan.next===0?current.files:[]
-  o.save({...current,body:plan.kind==='split'?plan.parts.slice(plan.next).map(p=>p.body).join(''):current.body,files,plan:null,pending:null,delivery:'draft',failure:''});o.focus()
+  const remaining=plan.parts.slice(plan.next)
+  o.save({...current,body:plan.kind==='split'?remaining.map(p=>p.body).join(''):current.body,groupMentions:remaining.flatMap(p=>p.groupMentions??[]),files,plan:null,pending:null,delivery:'draft',failure:''});o.focus()
  }
  return {busy,confirmation,send,startLong,cancelConfirmation,editUnsent}
 }

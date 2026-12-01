@@ -27,14 +27,14 @@ async function root(c:Context,id:string,live=true,conversation?:string){
 // Run between the new message row and attention/push routing in the same batch.
 // Explicit/authored choices retain their source; participation restores an unfollow,
 // while mentions and DM defaults must respect a sticky unfollow.
-export function automaticFollows(c:Pick<Context,'uid'|'sql'>,conversation:string,message:string,parent:string|null,mentions:string[]){
+export function automaticFollows(c:Pick<Context,'uid'|'sql'>,conversation:string,message:string,parent:string|null,mentions:string[],groupMember='0'){
  const thread=parent??message,source=parent?'replied':'authored'
  return [
   c.sql('DELETE FROM nook_thread_unfollows WHERE user=? AND message=?',c.uid,thread),
   c.sql(`INSERT INTO nook_thread_follows(user,message,source) VALUES(?,?,?) ON CONFLICT(user,message) DO UPDATE SET source=excluded.source WHERE nook_thread_follows.source NOT IN ('explicit','authored')`,c.uid,thread,source),
   c.sql(`INSERT OR IGNORE INTO nook_thread_follows(user,message,source)
    SELECT m.user,?,'mentioned' FROM nook_members m
-   WHERE (m.user IN (SELECT value FROM json_each(?)) OR ${broadcastRecipient(literal(message),'m.user')}) AND m.conversation=? AND m.user<>? AND ${allowedGrant('m.user','m.conversation')}
+   WHERE (m.user IN (SELECT value FROM json_each(?)) OR ${groupMember} OR ${broadcastRecipient(literal(message),'m.user')}) AND m.conversation=? AND m.user<>? AND ${allowedGrant('m.user','m.conversation')}
    AND NOT EXISTS(SELECT 1 FROM nook_thread_unfollows u WHERE u.user=m.user AND u.message=?)`,thread,JSON.stringify(mentions),conversation,c.uid,thread),
   c.sql(`INSERT OR IGNORE INTO nook_thread_follows(user,message,source)
    SELECT m.user,?,'dm' FROM nook_members m JOIN nook_conversations v ON v.id=m.conversation

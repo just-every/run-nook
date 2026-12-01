@@ -16,7 +16,7 @@ import {mailEdge} from './mail-edge.mjs'
 
 const withoutBrowser=process.argv.includes('--without-browser');
 const suite=process.argv.find(arg=>arg.startsWith('--suite='))?.slice('--suite='.length)??'all';
-const focusedSuites=['unreads','scheduled','reaction-workflows','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','teams-imports','integrations'];
+const focusedSuites=['unreads','scheduled','reaction-workflows','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','teams-imports','integrations','user-groups'];
 assert.ok(['all','core','core-api','core-api-storage','core-api-product','core-browser','installer',...focusedSuites].includes(suite),'unknown runtime suite');
 const root = process.cwd();let state = await mkdtemp(resolve(tmpdir(),'team-chat-d1-'));const states=[state]
 const env = {...process.env,WRANGLER_LOG_PATH:resolve(state,'wrangler.log'),WRANGLER_SEND_METRICS:'false',X_LOCAL_EXPLORER:'false',CI:'true'}
@@ -118,7 +118,12 @@ try {
  assert.ok(fnId,'private generated transport must exist in emitted artifact')
  if(focusedSuites.includes(suite)&&suite!=='reaction-workflows'){
  const post=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get=(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status});
- if(suite==='integrations'){const fixture=await(await import('./integration-tokens.mjs')).integrationTokensJourney({post,get,request,owner,member,check,sql,origin:()=>origin});if(!withoutBrowser)await check('NOOK-079 an owner creates, rotates and revokes an integration token at 1440 and 390',()=>import('./integration-tokens-browser.mjs').then(m=>m.integrationTokensBrowser({origin,owner,alerts:fixture.alerts})))}
+ if(suite==='user-groups'){
+  const {userGroupsJourney,userGroupsBrowser}=await import('./user-groups.mjs')
+  await userGroupsJourney({post,get,owner,member,outsider,registered,check})
+  if(!withoutBrowser)await userGroupsBrowser({post,origin,owner,member,outsider,check})
+ }
+ else if(suite==='integrations'){const fixture=await(await import('./integration-tokens.mjs')).integrationTokensJourney({post,get,request,owner,member,check,sql,origin:()=>origin});if(!withoutBrowser)await check('NOOK-079 an owner creates, rotates and revokes an integration token at 1440 and 390',()=>import('./integration-tokens-browser.mjs').then(m=>m.integrationTokensBrowser({origin,owner,alerts:fixture.alerts})))}
  else if(suite==='teams-imports'){await(await import('./teams-import.mjs')).teamsJourney({origin,owner,member,outsider,sql,request,validateArchive,check,withoutBrowser,restart:async()=>{await stop();await start(port)}})}
  else if(suite==='mattermost-imports'){const journey=await(await import('./mattermost-import/journey.mjs')).mattermostJourney({origin,owner,restart:async()=>{await stop();await start(port)},sql,validateArchive,check});if(!withoutBrowser)await check('NOOK-046 Mattermost import review and history at 1440 and 390',()=>import('./mattermost-import/browser.mjs').then(m=>m.mattermostBrowser({origin,owner,journey})))}
  else if(suite==='campfire-imports'){await(await import('./google-chat-import/journey.mjs')).googleChatJourney({origin,owner,sql,validateArchive,restart:async()=>{await stop();await start(port)},check});if(!withoutBrowser)await check('Google Chat import review and history in the browser',()=>import('./google-chat-import/browser.mjs').then(m=>m.googleChatBrowser({origin})));const journey=await(await import('./campfire-import/journey.mjs')).campfireJourney({origin,owner,restart:async()=>{await stop();await start(port)},sql,validateArchive,check});if(!withoutBrowser)await check('NOOK-044 Campfire reviewed import screens and populated history at 1440 and 390',()=>import('./campfire-import/browser.mjs').then(m=>m.campfireBrowser({origin,owner,journey})));await(await import('./campfire-import/journey.mjs')).campfireErasure({journey,check,validateArchive})}
@@ -172,6 +177,7 @@ try {
  await(await import('./personal.mjs')).personalJourney(normalizedHarness)
  await(await import('./files.mjs')).filesJourney(normalizedHarness)
  await(await import('./channel-lifecycle.mjs')).channelLifecycleJourney(normalizedHarness)
+ await(await import('./user-groups.mjs')).userGroupsJourney(normalizedHarness)
  await(await import('./scheduled.mjs')).scheduledJourney(normalizedHarness)
  await(await import('./reminders.mjs')).remindersJourney(normalizedHarness)
  await(await import('./unreads.mjs')).unreadsJourney(normalizedHarness)
@@ -201,6 +207,7 @@ try {
   await check('owner/admin erasure, modal keyboard containment and accessibility at desktop/mobile widths',async()=>{await(await import('./erasure-browser-support.mjs')).runErasureJourney({origin,ownerCookie:owner.cookie,destination:resolve(root,'evidence/nook-1/erasure')})})
   await check('keyboard focus, routing drafts and visible read frontier',async()=>{await(await import('./keyboard.mjs')).runKeyboard(origin,resolve(root,'evidence/nook-1'))})
   if(suite==='all'||suite==='core')await check('NOOK-052 authoritative last edit and current-ACL quick navigation at both widths',()=>import('./keyboard-gaps.mjs').then(m=>m.keyboardGaps({origin,owner,member})))
+  await(await import('./user-groups.mjs')).userGroupsBrowser({post:(path,body)=>request(path,{method:'POST',body,cookie:owner.cookie}),origin,owner,member,outsider,check})
   await check('team day-one desktop/mobile journey and native notification API',async()=>{await(await import('./team-browser.mjs')).runTeamBrowserSuite({origin,ownerCookie:owner.cookie,destination:resolve(root,'evidence/nook-1')})})
   await check('installed Nook opens its own app window at desktop/mobile widths',async()=>{await(await import('./pwa-install.mjs')).runPwaInstall({origin,ownerCookie:owner.cookie,destination:resolve(root,'evidence/nook-1/install')})})
   await check('Slack wizard and imported history desktop/mobile',async()=>{await(await import('./slack-import-browser.mjs')).runSlackBrowser(origin)})

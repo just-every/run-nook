@@ -3,21 +3,23 @@ const until=async(check,label)=>{const end=Date.now()+80000;while(Date.now()<end
 export async function scheduledJourney({post,get,request,owner,member,outsider,check,restart,sql}){
  const patch=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'PATCH',body,cookie,status})
  await check('NOOK-034 and NOOK-066 one-off and recurring sends survive restart, commit once, and recheck posting permission and membership at firing',async()=>{
-  const room=(await post('/api/conversations',{name:'Thursday launch briefing',kind:'private',participants:[member.user.id]})).data
+  const room=(await post('/api/conversations',{name:'Thursday launch briefing',kind:'private',participants:[member.user.id,outsider.user.id]})).data
   const restricted=(await post('/api/conversations',{name:'Scheduled announcements',kind:'channel',participants:[member.user.id]})).data
   const revoked=(await post('/api/conversations',{name:'Private launch plans',kind:'private',participants:[member.user.id]})).data
   const bytes='Support rotation and launch checklist\n'
   const upload=async()=>(await post(`/api/conversations/${room.id}/attachments`,{name:'briefing-notes.txt',mime:'text/plain',data:Buffer.from(bytes).toString('base64'),intent:crypto.randomUUID()},member.cookie)).data
   const oneFile=await upload(),repeatFile=await upload()
   const at=new Date(Date.now()+65000).toISOString().slice(0,16),date=at.slice(0,10)
+  await post('/api/team/user-groups',{handle:'launch-schedule',members:[owner.user.id,member.user.id,outsider.user.id]})
   const base={body:'Customer success: review the launch checklist before the Thursday briefing.',localAt:at,zone:'UTC',recurrence:'none',endDate:null,attachments:[oneFile.id],intent:crypto.randomUUID()}
   const schedule=async(conversation,input={},person=member)=>(await post(`/api/conversations/${conversation}/scheduled`,{...base,attachments:[],...input,intent:crypto.randomUUID()},person.cookie)).data
   const one=(await post(`/api/conversations/${room.id}/scheduled`,base,member.cookie)).data
   assert.equal((await post(`/api/conversations/${room.id}/scheduled`,base,member.cookie)).data.id,one.id)
   await post(`/api/conversations/${room.id}/scheduled`,{...base,body:'A changed retry'},member.cookie,409)
-  const weekly=await schedule(room.id,{body:'Weekly stand-up: post the progress and blockers.',attachments:[repeatFile.id],recurrence:'weekly',endDate:new Date(Date.parse(date)+21*86400000).toISOString().slice(0,10)})
+  const weekly=await schedule(room.id,{body:'Weekly stand-up: post the progress and blockers. @launch-schedule',groupMentions:['launch-schedule'],attachments:[repeatFile.id],recurrence:'weekly',endDate:new Date(Date.parse(date)+21*86400000).toISOString().slice(0,10)})
   const blocked=await schedule(restricted.id),lost=await schedule(revoked.id),paused=await schedule(room.id),cancelled=await schedule(room.id)
   const list=async(cookie=member.cookie)=>(await get('/api/scheduled',cookie)).data.items
+  await post(`/api/conversations/${room.id}/members`,{user:outsider.user.id,remove:true})
   assert.equal((await list(outsider.cookie)).length,0)
   assert.equal((await get(`/api/conversations/${room.id}/scheduled-audience`,member.cookie)).data.total,2)
   await get(`/api/conversations/${room.id}/scheduled-audience`,outsider.cookie,403)
@@ -37,6 +39,9 @@ export async function scheduledJourney({post,get,request,owner,member,outsider,c
   assert.match(rows.find(s=>s.id===blocked.id).reason,/Posting permission/)
   assert.equal(rows.find(s=>s.id===lost.id).payload,null);assert.equal(rows.find(s=>s.id===lost.id).name,null)
   const messages=(await get(`/api/conversations/${room.id}/messages`)).data
+  const groupMessage=messages.find(message=>message.id===series.occurrences[0].message)
+  assert.deepEqual(groupMessage.notified,[{id:owner.user.id,name:owner.user.name}])
+  assert.deepEqual((await sql(`SELECT user,reason FROM nook_attention WHERE message='${groupMessage.id}'`)),[{user:owner.user.id,reason:'mention'}])
   for(const message of messages){assert.equal(message.attachments.length,1);assert.notEqual(message.attachments[0].id,oneFile.id);assert.notEqual(message.attachments[0].id,repeatFile.id);assert.equal((await get('/api/attachments/'+message.attachments[0].id+'/download',member.cookie)).raw,bytes)}
   const postedFile=messages.find(m=>m.body.startsWith('Weekly')).attachments[0].id
   const deleted=await patch('/api/attachments/'+postedFile,{delete:true},member.cookie);assert.equal(deleted.data.receipt.state,'complete')

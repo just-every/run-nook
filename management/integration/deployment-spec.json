@@ -580,6 +580,12 @@
       "name": "0116_push_preview.sql",
       "sha256": "9fff59df24fd1b360df65e1d3861bfb729dfa437a0db3220b450ba7b72a860db",
       "sql": "ALTER TABLE nook_push_devices ADD COLUMN preview TEXT NOT NULL DEFAULT 'full'\n CHECK(preview IN ('full','sender','generic'));\n\n-- Existing subscriptions were enabled with text-free previews.\nUPDATE nook_push_devices SET preview='sender';\n\nCREATE TABLE nook_push_preview_policy(\n id INTEGER PRIMARY KEY CHECK(id=1),\n dm TEXT NOT NULL DEFAULT 'full' CHECK(dm IN ('full','sender','generic')),\n private TEXT NOT NULL DEFAULT 'full' CHECK(private IN ('full','sender','generic'))\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0117_user_groups.sql",
+      "sha256": "45ff90193f9544cddace478c4e0a50a9a78ae9a6c1a37842d16e77d0f22bf92d",
+      "sql": "CREATE TABLE nook_user_groups(\n handle TEXT PRIMARY KEY CHECK(length(handle) BETWEEN 1 AND 32 AND handle GLOB '[a-z]*' AND handle NOT GLOB '*[^a-z0-9-]*' AND substr(handle,-1)<>'-' AND handle NOT IN ('channel','here','everyone'))\n);\n\nCREATE TABLE nook_user_group_members(\n handle TEXT NOT NULL REFERENCES nook_user_groups(handle),\n user TEXT NOT NULL REFERENCES nook_actors(id),\n PRIMARY KEY(handle,user)\n);\nCREATE INDEX nook_user_group_members_by_user ON nook_user_group_members(user,handle);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

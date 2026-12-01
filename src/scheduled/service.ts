@@ -3,6 +3,8 @@ import {previewBroadcast,BroadcastConfirmation} from '../broadcast/audience'
 import {prepareScheduleFiles} from './files'
 import {Context} from '../platform/storage/context'
 import {fail,text,messageBody} from '../family/team-chat/domain'
+import {groupMentionInput} from '../family/team-chat/user-groups'
+import {groupMentionChannel} from '../team/user-groups.server'
 import {messageAttentionInput} from '../family/team-chat/attention'
 import {allowedGrant} from '../team/access'
 import {canPost} from '../team/posting-policy'
@@ -23,7 +25,7 @@ export async function listSchedules(c:Context,after=''){
 function publicPayload(value:string,names:{id:string;name:string}[]){const payload=JSON.parse(value);if(payload.forward){payload.forward=publicForward(payload.forward);payload.forward.destinations=payload.forward.destinations.map((d:any)=>({...d,name:names.find(n=>n.id===d.conversation)?.name??'Conversation unavailable'}))}return payload}
 async function arm(c:Context){const response=await c.env.CHAT_HUB.get(c.env.CHAT_HUB.idFromName('workspace')).fetch('https://hub/reminders',{method:'POST'});if(!response.ok)fail(503,'Message saved; scheduler unavailable. Open Scheduled messages and retry to arm it.')}
 async function definition(c:Context,conversation:string,input:Record<string,any>,allowPast=false){
- if(Object.keys(input).some(k=>!['body','confirmBroadcast','parent','mentions','urgent','urgentReason','attachments','localAt','zone','recurrence','endDate','intent','version','action','forward'].includes(k)))fail(400,'Unsupported schedule field')
+ if(Object.keys(input).some(k=>!['body','confirmBroadcast','parent','mentions','groupMentions','urgent','urgentReason','attachments','localAt','zone','recurrence','endDate','intent','version','action','forward'].includes(k)))fail(400,'Unsupported schedule field')
  const attachments=input.attachments??[];if(!Array.isArray(attachments)||attachments.length>5||attachments.some((id:any)=>typeof id!=='string')||new Set(attachments).size!==attachments.length)fail(400,'Choose up to five ordered attachments')
  const body=messageBody(input.body),time=validateScheduleTime(input),due=occurrenceAt(time.localAt,time.zone)
  if(!allowPast&&(due<=Date.now()||due>Date.now()+366*86400000))fail(400,'Choose a future time within one year')
@@ -34,7 +36,9 @@ async function definition(c:Context,conversation:string,input:Record<string,any>
  if(broadcast&&broadcast.recipients>=6&&input.confirmBroadcast!==true)throw new BroadcastConfirmation(broadcast)
  const forward=input.forward?await prepareForward(c,input.forward):null
  if(forward&&(time.recurrence!=='none'||attachments.length))fail(400,'A scheduled forward is a one-time forward with its original source files')
- const attention=messageAttentionInput(input),payload={body,parent,attachments,...attention,...(broadcast?{confirmBroadcast:input.confirmBroadcast===true}:{}),...(forward?{forward}:{})}
+ const groupMentions=groupMentionInput(input.groupMentions,body)
+ if(groupMentions.length&&(forward||!await c.one(`SELECT 1 WHERE ${groupMentionChannel('?')}`,[conversation],conversation)))fail(400,'User groups can only be mentioned in channel messages')
+ const attention=messageAttentionInput(input),payload={body,parent,attachments,...attention,...(groupMentions.length?{groupMentions}:{}),...(broadcast?{confirmBroadcast:input.confirmBroadcast===true}:{}),...(forward?{forward}:{})}
  const permission=canPost('?','?','?'),values=[conversation,parent,c.uid]
  if(!await c.one(`SELECT 1 WHERE ${permission}`,values,conversation))fail(403,'Posting is restricted in this channel')
  const sources=`(? IS NULL OR EXISTS(SELECT 1 FROM (${liveThreadRoots}) WHERE id=? AND conversation=?)) AND NOT EXISTS(SELECT 1 FROM json_each(?) r WHERE NOT EXISTS(SELECT 1 FROM nook_members m WHERE m.conversation=? AND m.user=r.value AND ${allowedGrant('m.user','m.conversation')}))`
