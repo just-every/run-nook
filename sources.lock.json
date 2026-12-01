@@ -749,7 +749,7 @@
       "executable": false
     },
     "docs/integration-tokens.md": {
-      "sha256": "2d79c6c9c8c800380877b101b341a2d2478e59d391f461778df402c25a66dace",
+      "sha256": "dd3762df9f39516d2138bc3cab175210a9346923d9729a572cb20b4d492fd864",
       "executable": false
     },
     "docs/mattermost-import.md": {
@@ -6985,7 +6985,7 @@
       "executable": false
     },
     "src/notification-apps/channel-management.ts": {
-      "sha256": "8e89c39d28b84b5a6df0b449aa65d6b30c9150c99c7ab3a3c5d42fac1a307451",
+      "sha256": "4c2839511bb260b39bc02f1d33080a87372c2bd99248e1c18dbfbeaed228406f",
       "executable": false
     },
     "src/notification-apps/context.ts": {
@@ -7029,7 +7029,7 @@
       "executable": false
     },
     "src/notification-apps/web-api.ts": {
-      "sha256": "ae7428d438b4e921011031b0ee9e051add9a22f4136425b3504305d33b77c2a2",
+      "sha256": "f25487e01786a5f13722609705fc41377088216df2697885961305e0d829e848",
       "executable": false
     },
     "src/notification-apps/webhook.ts": {
@@ -7693,7 +7693,7 @@
       "executable": false
     },
     "src/team/channel-membership.server.ts": {
-      "sha256": "cb6bbcb250326065537d1fa090cfbc28ecac3480d73f503a547104d18ab1d913",
+      "sha256": "baff6c46da96e5d2219cecc4acdf0ebbeb8ee77d5a5e2bbcf2732f0c52abfd54",
       "executable": false
     },
     "src/team/channel-policy.ts": {
@@ -8389,7 +8389,7 @@
       "executable": false
     },
     "tests/notification-channel-management.mjs": {
-      "sha256": "cc592aaa3eb89366e025fe85c33ba6e445824a1e273ab462b2b5cf3a63b1c48c",
+      "sha256": "2b8558fc330ed1e7f1932c4fa76b64d1e1ef57cecf80b99cb2b62dde262baf84",
       "executable": false
     },
     "tests/notification-extension.mjs": {

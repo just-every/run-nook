@@ -2,12 +2,12 @@ import type {Session} from '../base/modules/operator-auth/index.mjs'
 import {fail,text} from '../family/team-chat/domain'
 import {Context,memberFence,type StorageBindings} from '../platform/storage/context'
 import {createConversation} from '../team/channel-creation.server'
-import {archiveChannel,updateChannel} from '../team/channel-lifecycle.server'
+import {archiveChannel,channelDetails,updateChannel} from '../team/channel-lifecycle.server'
 import {changeChannelMember} from '../team/channel-membership.server'
 import {channelWritable} from '../team/channel-policy'
 import {audit,available,type Approval} from './context'
 
-export const channelMethods=['conversations.create','conversations.invite','conversations.rename','conversations.setTopic','conversations.setPurpose','conversations.archive']
+export const channelMethods=['conversations.info','conversations.create','conversations.invite','conversations.rename','conversations.setTopic','conversations.setPurpose','conversations.archive']
 
 const localChannel=`EXISTS(SELECT 1 FROM nook_conversations room WHERE room.id=? AND room.kind IN ('channel','private')
  AND NOT EXISTS(SELECT 1 FROM nook_notification_sharing share WHERE share.conversation=room.id AND share.state<>'local'))`
@@ -37,9 +37,15 @@ class ChannelManagementContext extends Context{
   ]
  }
  override async batch(statements:D1PreparedStatement[],conversation?:string,condition='1',values:any[]=[]){
-  if(!conversation)return super.batch(statements,undefined,condition,values)
-  return super.batch([...statements,audit(this,this.approval.id,conversation,this.uid,'channel.'+this.action,'confirmed',this.approval.name)],
-   conversation,`${channelWritable('?')} AND (${condition})`,[conversation,...values])
+  // Archiving the original approval channel pauses all of this grant's writes.
+  // Keep this in the transaction so archiving that channel can still return its final state.
+  const anchor=this.approval.conversation
+  const guards=[channelWritable('?'),condition],bindings=[anchor,...values]
+  if(conversation){
+   guards.push(channelWritable('?'));bindings.push(conversation)
+   statements=[...statements,audit(this,this.approval.id,conversation,this.uid,'channel.'+this.action,'confirmed',this.approval.name)]
+  }
+  return super.batch(statements,conversation,guards.map(guard=>`(${guard})`).join(' AND '),bindings)
  }
 }
 
@@ -59,10 +65,11 @@ export async function manageAppChannel(env:StorageBindings,app:Approval,method:s
   return {ok:true,channel:channelFields(channel)}
  }
  const id=text(input.channel,128),c=new ChannelManagementContext(env,app,id,action)
+ if(action==='info')return {ok:true,channel:channelFields(await channelDetails(c,id))}
  await c.writable(id)
  if(action==='invite'){
   if(typeof input.users==='string'&&input.users.includes(','))fail(400,'Invite one person per request')
-  return changeChannelMember(c,id,{user:input.users})
+  return changeChannelMember(c,id,{user:input.users},{requireNewMembership:true})
  }
  const version=typeof input.version==='string'&&/^\d+$/.test(input.version)?Number(input.version):input.version
  if(action==='archive'){

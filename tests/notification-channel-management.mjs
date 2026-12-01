@@ -7,7 +7,8 @@ test('NOOK-100 app-managed channels follow team policy and audit the app and ins
  const {call,ownerCookie,owner,db}=app;
  const createRoom=name=>call('/api/conversations','POST',{name,kind:'private'},ownerCookie);
  const request=async(approval,method,body)=>{
-  const response=await app.raw('/api/slack/conversations.'+method,'POST',body,'',{authorization:'Bearer '+approval.token});
+  const read=method==='info';
+  const response=await app.raw('/api/slack/conversations.'+method+(read?'?'+new URLSearchParams(body):''),read?'GET':'POST',read?undefined:body,'',{authorization:'Bearer '+approval.token});
   assert.equal(response.status,200,method);
   return response.json();
  };
@@ -32,6 +33,7 @@ test('NOOK-100 app-managed channels follow team policy and audit the app and ins
   const missing=await refuse(unscoped,'create',{name:'Unscoped channel'},'missing_scope');
   assert.equal(missing.needed,'channels:manage');
   await refuse(unscoped,'rename',{channel:anchor.id,name:'Unscoped rename',version:anchor.version},'missing_scope');
+  await refuse(unscoped,'info',{channel:anchor.id},'missing_scope');
   const grant=await approve('Launch coordinator',true);
   assert.equal(grant.channelManagement,true);
   const listed=(await call('/api/notification-apps','GET',undefined,installer.cookie)).approvals.find(row=>row.id===grant.id);
@@ -39,9 +41,12 @@ test('NOOK-100 app-managed channels follow team policy and audit the app and ins
   await call('/api/team/workspace-policy','PATCH',{version:0,create_public:'owners',create_private:'admins',archive:'owners'},ownerCookie);
   await refuse(grant,'create',{name:'Forbidden public channel',is_private:false},'restricted_action');
   for(const channel of [outside.id,crypto.randomUUID()]){
+   await refuse(grant,'info',{channel},'channel_not_found');
    await refuse(grant,'rename',{channel,name:'Outside rename',version:outside.version},'channel_not_found');
   }
-  const anchorRename=await request(grant,'rename',{channel:anchor.id,name:'App approval channel',version:anchor.version});
+  const anchorInfo=await request(grant,'info',{channel:anchor.id});
+  assert.deepEqual(anchorInfo.channel,{id:anchor.id,name:'App approvals',is_private:true,version:anchor.version,topic:'',purpose:'',is_archived:false});
+  const anchorRename=await request(grant,'rename',{channel:anchor.id,name:'App approval channel',version:anchorInfo.channel.version});
   assert.equal(anchorRename.channel?.name,'App approval channel');
   const created=await request(grant,'create',{name:'Launch planning',actor:owner.id});
   assert.equal(created.ok,true,created.error);const channel=created.channel.id;
@@ -52,11 +57,14 @@ test('NOOK-100 app-managed channels follow team policy and audit the app and ins
   await refuse(grant,'invite',{channel,users:guest.user.id},'restricted_action');
   await refuse(grant,'invite',{channel,users:crypto.randomUUID()},'restricted_action');
   assert.equal((await request(grant,'invite',{channel,users:member.user.id})).ok,true);
+  await refuse(grant,'invite',{channel,users:member.user.id},'restricted_action');
   assert.equal((await details(member.cookie)).id,channel);
   const renamed=await request(grant,'rename',{channel,name:'Launch review',version:created.channel.version});
   assert.equal(renamed.channel?.name,'Launch review');
   await refuse(grant,'setTopic',{channel,topic:'Stale topic',version:created.channel.version},'restricted_action');
-  const topic=await request(grant,'setTopic',{channel,topic:'Review the launch checklist',version:renamed.channel.version});
+  const current=await request(grant,'info',{channel});
+  assert.deepEqual(current.channel,renamed.channel);
+  const topic=await request(grant,'setTopic',{channel,topic:'Review the launch checklist',version:current.channel.version});
   assert.equal(topic.channel?.topic,'Review the launch checklist');
   const purpose=await request(grant,'setPurpose',{channel,purpose:'Coordinate launch reviews',version:topic.channel.version});
   assert.equal(purpose.channel?.purpose,'Coordinate launch reviews');
@@ -90,6 +98,11 @@ test('NOOK-100 app-managed channels follow team policy and audit the app and ins
   await refuse(replacement,'rename',{channel,name:'Previous approval channel',version:archived.channel.version},'channel_not_found');
   const open=await request(replacement,'create',{name:'Next launch'});
   assert.equal(open.ok,true,open.error);
+  const anchorDetails=await call('/api/channels/'+anchor.id+'/details','GET',undefined,ownerCookie);
+  const retired=await request(replacement,'archive',{channel:anchor.id,version:anchorDetails.version});
+  assert.equal(retired.channel?.is_archived,true);
+  await refuse(replacement,'create',{name:'Archived approval'},'restricted_action');
+  await refuse(replacement,'rename',{channel:open.channel.id,name:'Archived approval',version:open.channel.version},'restricted_action');
   await call('/api/notification-apps/'+replacement.id+'/revoke','POST',{},ownerCookie);
   await refuse(replacement,'create',{name:'Revoked app channel'},'invalid_auth');
   await refuse(replacement,'rename',{channel:open.channel.id,name:'Revoked rename',version:open.channel.version},'invalid_auth');

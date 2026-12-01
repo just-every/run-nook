@@ -15,7 +15,7 @@ import {Fault} from '../family/team-chat/domain'
 // deletes are forwarded to the notification-destination door exactly as the webhook forwards its posts, so the approval, app
 // identity, posting fence, rate limit and audit are the door's. Answers use Slack's envelope and error names.
 export const WEB_API='/api/slack/'
-const reads=new Set(['auth.test','chat.getPermalink','conversations.history','conversations.replies']),methods=new Set([...reads,...channelMethods,'chat.postMessage','chat.update','chat.delete'])
+const reads=new Set(['auth.test','chat.getPermalink','conversations.info','conversations.history','conversations.replies']),methods=new Set([...reads,...channelMethods,'chat.postMessage','chat.update','chat.delete'])
 const MAX_BYTES=1024*1024
 class Refusal extends Error{constructor(readonly error:string,readonly retry?:string){super(error)}}
 function no(error:string,retry?:string):never{throw new Refusal(error,retry)}
