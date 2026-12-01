@@ -1,5 +1,5 @@
 import {retainedRefresh} from './refresh-browser-support.mjs'
-import {importedPreviewFiles} from './file-preview-fixture.mjs'
+import {documentPreviewOrigin,documentPreviewSamples,importedPreviewFiles} from './file-preview-fixture.mjs'
 import {createRequire} from 'node:module'
 import {zipFixture} from './slack-import/fixture.mjs'
 const require=createRequire(import.meta.url)
@@ -125,7 +125,48 @@ export async function filesBrowser({origin,owner,member,destination,sql}){
 
     }
     assert.deepEqual(errors,[])
+    await documentPreviewsInBrowser({context,base,call,member,width})
+
    }finally{await context.close()}
   }
  }finally{await browser.close()}
+}
+
+async function documentPreviewsInBrowser({context,base,call,member,width}){
+ const docs=documentPreviewSamples(),external=[]
+ await context.route(documentPreviewOrigin+'/**',route=>{
+  external.push(route.request().url())
+  return route.abort()
+ })
+ const room=await call('/api/conversations',{name:'Document preview samples '+width,kind:'private',participants:[member.user.id]})
+ const page=await context.newPage(),errors=[]
+ page.on('pageerror',error=>errors.push(error.message))
+ try{
+  await page.goto(base+'/app?view=chat&conversation='+room.id)
+  for(const {name,mime,bytes} of docs){
+   await page.getByLabel('Attach file',{exact:true}).setInputFiles({name,mimeType:mime,buffer:bytes})
+   await expect(page.locator('.staged-files').getByRole('group',{name,exact:true})).toBeVisible()
+  }
+  await page.getByRole('textbox',{name:'Message '+room.name,exact:true}).fill('Synthetic PDF and Office attachments')
+  await page.getByRole('button',{name:'Send',exact:true}).click()
+  const navigation=page.getByRole('navigation',{name:'Conversation content',exact:true})
+  async function checkText(doc,scope,label){
+   await scope.getByText('Preview '+doc.name,{exact:true}).click()
+   const contents=scope.getByLabel(label+doc.name,{exact:true})
+   await expect(contents).toBeVisible()
+   assert.equal(await contents.textContent(),doc.text)
+   await expect(contents.locator('a, img, script, iframe')).toHaveCount(0)
+  }
+  for(const doc of docs)await checkText(doc,page,'Text of ')
+  await navigation.getByRole('button',{name:'Files',exact:true}).click()
+  for(const doc of docs)await checkText(doc,page.getByRole('article',{name:'File '+doc.name,exact:true}),'Preview of ')
+  await expect(page.locator('.nook-app')).toHaveAttribute('data-live-connected','true')
+  await call(`/api/conversations/${room.id}/members`,{user:member.user.id,remove:true})
+  for(const doc of docs){
+   await expect(page.getByLabel('Preview of '+doc.name,{exact:true})).toHaveCount(0)
+   await expect(page.getByRole('article',{name:'File '+doc.name,exact:true})).toHaveCount(0)
+  }
+  assert.deepEqual(external,[])
+  assert.deepEqual(errors,[])
+ }finally{await page.close()}
 }

@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "775e7e7113ecb43b697045251706867372748d34d6d0696a4818b3deedf9e5ac",
+      "sha256": "4d52a8901e0244bc1266f71ed322f73c069c306ff45312e4d8efaf2b2deaccb3",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c16197e26a7ce615e92463d67a8377287992f1c358f244ce290fefaa39faf90c",
+      "sha256": "84fbabebae685b97e06d36f2e9580e95920d52c6676906058dff1646718fa87f",
       "executable": false
     },
     "DEMO.md": {
@@ -733,7 +733,7 @@
       "executable": false
     },
     "docs/file-previews.md": {
-      "sha256": "d9d6d9375a5cdd55cf6bd200d492a462b5643bde6d2baeae7c0f46a0280e58dc",
+      "sha256": "3a8b90e87754538b7bfc9ad8d6f2f1b2e1b89801bb6ec0560f763b683778c31a",
       "executable": false
     },
     "docs/getting-started.md": {
@@ -1681,11 +1681,11 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "b92e8e7bddcc0f3156a9b47a33023b85c6e334f6b075755d20fa51117eabac39",
+      "sha256": "d934c531c39d3d3d86ac9ab07f505a8794e96c905fdbc72e9cde26c51de6bb1a",
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "c291d6052f4cfb50276e635f7e71f1b7fed47482cc11661be5d798ad28a623bf",
+      "sha256": "e3a2a1dab90ed98f2f6def063ea709cde7ea568eaa4c1d4717adfd3bf2784ace",
       "executable": false
     },
     "public/brand/band.svg": {
@@ -5833,7 +5833,7 @@
       "executable": false
     },
     "src/chat/TextPreview.tsx": {
-      "sha256": "0f708ba07936d998ab41d86b12375a676030c112934e1d66ea869de44ed68fdd",
+      "sha256": "77193d69ed772a8d17d3b87e5ea6883bc9ad020e6ed10419a0ca1af2681cd6bb",
       "executable": false
     },
     "src/chat/ThreadsView.tsx": {
@@ -6204,6 +6204,10 @@
       "sha256": "96658bffb33297e9cb510ca9bf6786e1e1ec5a5c6045e83176a826f77c07dd73",
       "executable": false
     },
+    "src/family/team-chat/attachment-preview.ts": {
+      "sha256": "098501af8240650f9214831e48477693a5af8a08ac586e2c7643b9bee791cf63",
+      "executable": false
+    },
     "src/family/team-chat/attachments.ts": {
       "sha256": "ae0596dc92b3cf8b6e6ebccabe131ac9c4706e043f09bad91604ff705e24a41a",
       "executable": false
@@ -6297,7 +6301,7 @@
       "executable": false
     },
     "src/files/InertPreview.tsx": {
-      "sha256": "971408a41e7dfa03d96d6766cf97efb6184675abc68dded596ebdcdae005d0c8",
+      "sha256": "e92d88ba1fd3141c0cb78dc2baf23681e7175dc68b0e93d618550e7f1ccb175d",
       "executable": false
     },
     "src/files/policy.server.ts": {
@@ -8060,6 +8064,10 @@
       "sha256": "b4403d8ca0478f9e63761e2e6d88f66e9a27530b8e185e932c783797caeff639",
       "executable": false
     },
+    "src/team/office-preview.server.ts": {
+      "sha256": "a21540cc5f8b14d1b7f867a7c5e62e789ee4606e1cd6b57bd89a2bf90c3b6382",
+      "executable": false
+    },
     "src/team/poll-custody.ts": {
       "sha256": "49fc4cccf6d3acf42a5251b464fc7098abe47d43266548d151aeb471866ef73e",
       "executable": false
@@ -8113,7 +8121,7 @@
       "executable": false
     },
     "src/team/preview.server.ts": {
-      "sha256": "1df2f524669e8e9d8b6bb60f30889451b38d9e249440d35c98fe3cc69e8c2d0f",
+      "sha256": "ed6782995b336cb36bd4004d1e13da4bfdce1f819e6df1a5a04ae30a7f8946d0",
       "executable": false
     },
     "src/team/PushControl.tsx": {
@@ -8405,15 +8413,15 @@
       "executable": false
     },
     "tests/file-preview-fixture.mjs": {
-      "sha256": "35a9d9082fc266fb450503a7c6e730e8097f2242b76185a15c12e7032fac29f0",
+      "sha256": "ffde482e4bdb4f51584d7c5b8cefcbb1b715f44dd03adbcecd4188c1050abb92",
       "executable": false
     },
     "tests/files-browser.mjs": {
-      "sha256": "d7d6aed89bc07109d38c82c16832c0614481e96f0f6f0ef5250420648b26bced",
+      "sha256": "11006fe0785a9b73b6f69becd7fe42a23ab96236bb5a78a9f590168dc1000b63",
       "executable": false
     },
     "tests/files.mjs": {
-      "sha256": "9db68de7031ca04c51ff45612cde14e715ec43ac0dd08c61042b333f150778c7",
+      "sha256": "7be4f5ba3150eaa522e3da16e73ec8fdaf0761515c723226e46083c5c5096b1a",
       "executable": false
     },
     "tests/google-chat-import/browser.mjs": {
@@ -8901,7 +8909,7 @@
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "d1ef8304701fa98453d72a3bd13220d5f580bfc14e355d3382a5e9d15d3c822a",
+      "sha256": "47802df7ab8612b086641935e4c706b8a6591b6f485d167426f3993784965773",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {
@@ -8933,7 +8941,7 @@
       "executable": false
     },
     "tests/search.mjs": {
-      "sha256": "5e8965a9e42f979d7b81d0ff957f94a54d400711a29b124126dba5698a8b2ad0",
+      "sha256": "5e9507428b0bd6aab8817edda2c3be495066cb1aabdf0ea597f5c390756985a4",
       "executable": false
     },
     "tests/slack-delta-browser.mjs": {

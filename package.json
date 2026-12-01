@@ -57,6 +57,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "remark-parse": "9.0.0",
+    "saxes": "6.0.0",
     "sql.js": "1.15.0",
     "unified": "9.2.2",
     "unpdf": "1.9.0"

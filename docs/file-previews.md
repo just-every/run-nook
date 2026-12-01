@@ -1,12 +1,14 @@
 # Preview shared files
 
-Open Files and choose Preview beside a text/code file, CSV or ZIP. Text and CSV appear as inert text, including any markup or spreadsheet formula. A ZIP shows only entry names and sizes; nothing is extracted to disk, executed or fetched. Previews use the same private, current-membership door as images. Removing access makes the preview unavailable.
+Choose **Preview** beside a PDF, Word (.docx), Excel (.xlsx) or PowerPoint (.pptx) attachment in chat or Files. The preview shows embedded text in page, document, worksheet or slide order. Excel previews include sheet names and cached cell values, with empty columns preserved between cells. Links and formulas stay inert. External resources are never fetched. Scanned PDFs without text and legacy .doc, .xls and .ppt files are available for download.
 
-Text previews show at most 64 KiB with a visible truncated marker. ZIP previews accept at most 200 entries within the existing bounded ZIP reader: 32 MiB archive, 16 MiB per entry, 64 MiB total expansion and a 200:1 expansion ratio. Malformed or over-bound ZIPs are refused. Long listings are truncated with the same visible marker. Download retains the original bytes and current access rules.
+Files also previews text, code, CSV and ZIP attachments. Text and CSV appear as inert text, including any markup or spreadsheet formula. A ZIP lists entry names and sizes. All previews require current access to the conversation.
 
-The composer accepts native files under the owner’s file policy. Larger files and additional file types use ordered, resumable 8 MiB chunks in private R2, with a 1 GiB installation ceiling and a 25 MiB default owner limit. CSV and ZIP files can be attached directly. Preview limits remain separate from upload admission; additional file types download as attachments.
+Text previews show at most 64 KiB with a visible truncated marker. Document previews accept files up to 8 MiB. PDF extraction also limits processing to 100 pages and 1,048,576 extracted characters. Office packages can contain up to 512 entries, 4 MiB expanded per entry and 16 MiB in total, with a 200:1 expansion ratio. ZIP listings accept up to 200 entries in a 32 MiB archive, with a 16 MiB expanded limit per entry, 64 MiB in total and a 200:1 expansion ratio. Malformed or oversized ZIPs are refused.
 
-No file is labeled clean or scanned. Malware scanning, quarantine and office/media previews remain unbuilt. A near-1 GiB scale run and live R2 transport proof have not been performed.
+The composer accepts native files under the owner’s file policy. Larger files and additional file types use ordered, resumable 8 MiB chunks in private R2, with a 1 GiB installation ceiling and a 25 MiB default owner limit. Preview limits are separate from upload admission. Downloads retain the original file.
+
+Malware scanning, quarantine and expanded media previews remain pending. A near-1 GiB scale run and live R2 transport proof remain pending.
 
 ## Owner file policy
 
