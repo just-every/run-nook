@@ -162,5 +162,15 @@ test("Slack history review preserves selected content and explains exclusions", 
         assert.ok(!inspect(fixture.zip).archive.files.has(`files/${fixture.missingFile.id}/${fixture.missingFile.name}`));
         assert.ok(inspect(realisticSlackFixture({ supplyMissingFile: true })).archive.files.has(`files/${fixture.missingFile.id}/${fixture.missingFile.name}`));
     }],
+    ['large synthetic Slack archive crosses the former actor/message caps through the actual Base planner', async () => {
+        const { largeSlackFixture } = await import('./slack-import/fixture.mjs'), { kitSource } = await import('../src/imports/source.ts'), { buildImportPlan } = await import('../src/base/modules/import-kit/src/plan/index.ts');
+        const inspected = inspectSlackArchive(largeSlackFixture(), fixtureUsers), review = { namespace: 'large-fixture', channels: inspected.channels.map(c => ({ sourceId: c.id, name: c.name, members: ['owner'] })), actors: Object.fromEntries(inspected.actors.map(a => [a.sourceId, null])), acceptedOmissions: [] }, capture = captureSlackArchive(inspected, review, 'owner', fixtureUsers), { source, mapping } = kitSource(capture, 'owner', 'large-upload', 'fixture-review');
+        const plan = buildImportPlan(source, mapping, { destination: 'owner', namespace: capture.namespace, mappingVersion: mapping.version, authorization: { principalId: 'owner' } });
+        assert.equal(capture.counts.messages, 1205);
+        assert.equal(capture.counts.actors, 205);
+        assert.equal(capture.counts.threads, 6);
+        assert.equal(plan.counts.rejected, 0);
+        assert.equal(plan.counts.effects, 1412);
+    }],
   ]);
 });
