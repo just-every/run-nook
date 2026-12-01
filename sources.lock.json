@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "b708e4877d7c80c63ca8cabc16b0ec6d41fbdca74c6f41fbbf281fc9af44eefe",
+      "sha256": "28f2221db60d07f6099edf67c29db5ffab9299d564596114dc97c7752b61a06c",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1d9c414a7044c5594767fef74b56a429f9d09f5cd70f9ea99bed70c985ef27b8",
+      "sha256": "42496e80db6a3d1bbe94ea2e3ef2a4e3b336a48acf112b07dc916bb8fdc98f70",
       "executable": false
     },
     "DEMO.md": {
@@ -1622,6 +1622,10 @@
     },
     "migrations/0108_business_retired.sql": {
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
+      "executable": false
+    },
+    "migrations/0109_named_polls.sql": {
+      "sha256": "a799117b8f65bfa6210f32163a0d19e1c8cdf14bfb41a5944fac8ae5e2b5d922",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -7910,6 +7914,10 @@
     },
     "src/team/PollForm.tsx": {
       "sha256": "a6b71f060af5b33df17c0694574dbd91948f5c1c206edf251722578fbf2f1f0b",
+      "executable": false
+    },
+    "src/team/polls-archive.mjs": {
+      "sha256": "a8093cb5c7a43c29503ab7a1dd147c3d2f3fd0da09fcac10adca1de4246664a6",
       "executable": false
     },
     "src/team/polls-export.ts": {

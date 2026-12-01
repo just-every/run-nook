@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 2 | 86 | 52 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 2 | 103 | 54 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -1293,15 +1293,15 @@ Core · target · **missing** · From NOOK-069 · Cites BASE-SIGNIN-002, BASE-AC
 
 #### NOOK-070 — Conversation polls
 
-Core · target · **partial** · From NOOK-070 · Rules D-1
+Core · target · **done** · From NOOK-070 · Rules D-1
 
-**Requirement.** Members create polls in any conversation they may post to (single or multiple choice, up to 20 options, named or anonymous votes, optional close time) with live counts visible to current members and results kept in export; a vote is never a decision or accepted commitment.
+**Requirement.** Members create polls in any conversation they may post to (single or multiple choice, up to 20 options, named or anonymous votes, optional close time) with live counts visible to current members and results kept in authorized exports. Named results show who chose each option. Anonymous results show only aggregate counts to other members and in exports. A vote is never a decision or accepted commitment.
 
 **Acceptance.**
-1. Create a named and an anonymous poll, vote from desktop and phone, close it and see the final count; a non-member cannot vote.
+1. Create named and anonymous polls at desktop and phone widths. In a second member session, cast and change a vote. Close the polls and check final counts. Current members and authorized exports show names only for the named poll. A non-member cannot read, vote in or export the conversation poll.
 
-**Evidence.** `src/team/polls.server.ts`; `src/team/poll-custody.ts`; `src/team/PollCard.tsx`; `src/team/PollForm.tsx`; `src/team/polls-export.ts`; `src/team/bookmarks.server.ts`; `src/team/BookmarksBar.tsx`; `src/team/BookmarksManager.tsx`; `src/team/bookmarks-export.ts`; `migrations/0089_polls.sql`; `migrations/0090_bookmarks.sql`; `tests/polls-journey.mjs`; `tests/polls-browser.mjs`; `tests/bookmarks-journey.mjs`; `tests/bookmarks-browser.mjs`; `tests/threads.mjs`; `tests/composition-browser.mjs`; `tests/thread-delivery.mjs`; `migrations/0093_thread_broadcasts.sql`
-**Gap.** A native thread reply can also appear in its channel as the same message, with immutable retry identity, posting fences, one edit/delete and one search/export identity. A body-free marker retains its single tombstone. Anonymous polls and bookmarks retain their existing bounded proof. Named polls, reopening restored polls, GIF search (no GIPHY/Tenor key) and translation (NOOK-040/provider) remain gaps.
+**Evidence.** `tests/polls-journey.mjs` proves vote changes, final results, current access, export, restore and erasure through the Worker and archive service. `tests/polls-browser.mjs` proves named and anonymous creation, live names and counts in two member sessions at 1440px and 390px, closed results and the offline HTML download.
+**Gap.** None.
 
 #### NOOK-117 — GIF search and posting
 
@@ -1325,7 +1325,7 @@ Core · target · **partial** · From NOOK-070 · Rules D-1
 1. Send a thread reply also to the channel, edit then delete it and see both places update once.
 
 **Evidence.** `src/team/polls.server.ts`; `src/team/poll-custody.ts`; `src/team/PollCard.tsx`; `src/team/PollForm.tsx`; `src/team/polls-export.ts`; `src/team/bookmarks.server.ts`; `src/team/BookmarksBar.tsx`; `src/team/BookmarksManager.tsx`; `src/team/bookmarks-export.ts`; `migrations/0089_polls.sql`; `migrations/0090_bookmarks.sql`; `tests/polls-journey.mjs`; `tests/polls-browser.mjs`; `tests/bookmarks-journey.mjs`; `tests/bookmarks-browser.mjs`; `tests/threads.mjs`; `tests/composition-browser.mjs`; `tests/thread-delivery.mjs`; `migrations/0093_thread_broadcasts.sql`
-**Gap.** Source scope remains partial. A native thread reply can also appear in its channel as the same message, with immutable retry identity, posting fences, one edit/delete and one search/export identity. A body-free marker retains its single tombstone. Anonymous polls and bookmarks retain their existing bounded proof. Named polls, reopening restored polls, GIF search (no GIPHY/Tenor key) and translation (NOOK-040/provider) remain gaps.
+**Gap.** Source scope remains partial. A native thread reply can also appear in its channel as the same message, with immutable retry identity, posting fences, one edit/delete and one search/export identity. A body-free marker retains its single tombstone. Anonymous polls and bookmarks retain their existing bounded proof. Reopening restored polls, GIF search (no GIPHY/Tenor key) and translation (NOOK-040/provider) remain gaps.
 
 #### NOOK-119 — Channel bookmarks
 
@@ -1337,7 +1337,7 @@ Core · target · **partial** · From NOOK-070 · Rules D-1
 1. Add, reorder and remove channel bookmarks as a permitted member and be refused as a restricted one.
 
 **Evidence.** `src/team/polls.server.ts`; `src/team/poll-custody.ts`; `src/team/PollCard.tsx`; `src/team/PollForm.tsx`; `src/team/polls-export.ts`; `src/team/bookmarks.server.ts`; `src/team/BookmarksBar.tsx`; `src/team/BookmarksManager.tsx`; `src/team/bookmarks-export.ts`; `migrations/0089_polls.sql`; `migrations/0090_bookmarks.sql`; `tests/polls-journey.mjs`; `tests/polls-browser.mjs`; `tests/bookmarks-journey.mjs`; `tests/bookmarks-browser.mjs`; `tests/threads.mjs`; `tests/composition-browser.mjs`; `tests/thread-delivery.mjs`; `migrations/0093_thread_broadcasts.sql`
-**Gap.** Source scope remains partial. A native thread reply can also appear in its channel as the same message, with immutable retry identity, posting fences, one edit/delete and one search/export identity. A body-free marker retains its single tombstone. Anonymous polls and bookmarks retain their existing bounded proof. Named polls, reopening restored polls, GIF search (no GIPHY/Tenor key) and translation (NOOK-040/provider) remain gaps.
+**Gap.** Source scope remains partial. A native thread reply can also appear in its channel as the same message, with immutable retry identity, posting fences, one edit/delete and one search/export identity. A body-free marker retains its single tombstone. Anonymous polls and bookmarks retain their existing bounded proof. Reopening restored polls, GIF search (no GIPHY/Tenor key) and translation (NOOK-040/provider) remain gaps.
 
 #### NOOK-120 — On-request message translation
 
