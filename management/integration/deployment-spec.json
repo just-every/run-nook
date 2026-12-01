@@ -532,6 +532,12 @@
       "name": "0108_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0109_app_channel_management.sql",
+      "sha256": "b50ad3c9aa7d3df6e63468853c41431835ef7790c06078df22eed0d4bb597fe8",
+      "sql": "ALTER TABLE nook_notification_capabilities\n ADD COLUMN manage_channels INTEGER NOT NULL DEFAULT 0 CHECK(manage_channels IN (0,1));\n\n-- New channels are in scope only for the approval that created them.\nCREATE TABLE nook_notification_managed_channels(\n app TEXT NOT NULL, conversation TEXT NOT NULL, PRIMARY KEY(app,conversation)\n);\nCREATE TRIGGER nook_notification_managed_channels_exit AFTER DELETE ON nook_notification_capabilities BEGIN\n DELETE FROM nook_notification_managed_channels WHERE app=OLD.app;\nEND;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
