@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "800f025bafa195d6f30bb4ca53afa0a0e16f84eebc64506cf3410d5e95672276",
+      "sha256": "106470102919b3526617c0988bd6c8385944d85434a90cd50d788a1f7ff73caf",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e547626e428f15b79cac31f3a0e413b6c8090cf66442534d44719a9bde09b966",
+      "sha256": "4de1a5b2047ea4875e504293108ee5a9f9362682700f6aec322f90cc5bcb7c3c",
       "executable": false
     },
     "DEMO.md": {
@@ -749,7 +749,7 @@
       "executable": false
     },
     "docs/integration-tokens.md": {
-      "sha256": "e2ace7eab3f47460bc7cb68243a24ffbcf07ac7a04fbcb0e6555c683b4fb8d17",
+      "sha256": "f1aef6d906b9a0c75b74c2e55a4a2abbbc76cd7151e8c9c526bdcc9b1caa7fbe",
       "executable": false
     },
     "docs/mattermost-import.md": {
@@ -6985,11 +6985,11 @@
       "executable": false
     },
     "src/notification-apps/context.ts": {
-      "sha256": "e1a54831b72f8fd58978213dcba4a11b3d45f5081892bfaea92a7cf66640e707",
+      "sha256": "c73446b5fbe68d2ff0753f45d60c4ef5fa3ffb132251f133434d035b6a09d985",
       "executable": false
     },
     "src/notification-apps/direct.ts": {
-      "sha256": "47fdd12948f3cecc3fc4679342b4f9c3fbb96e53f4e438cd58232a17a0cc699f",
+      "sha256": "77a601a2e1b7a38f64bb1a326de4d5079abfc4c68919cb9c8e6c74f0cdcc5e09",
       "executable": false
     },
     "src/notification-apps/door.ts": {
@@ -7001,7 +7001,7 @@
       "executable": false
     },
     "src/notification-apps/manage.ts": {
-      "sha256": "7476f12635df341967a9c05213e3d6becf623e017e956193325e9fe32b8e7e49",
+      "sha256": "1441019e4cc81bd93c5133fb15eeb2326658058fabab0c92c09475722f97b8c3",
       "executable": false
     },
     "src/notification-apps/message-reads.ts": {
@@ -7009,7 +7009,7 @@
       "executable": false
     },
     "src/notification-apps/NotificationApps.tsx": {
-      "sha256": "996d2e0c7eb0013c09a74562915f07bca00729e17a9930d2840c53dad77274b2",
+      "sha256": "a88c772f68731bd5de52469fedb5a67c77081d9c55fe34a329aad9b271cccce9",
       "executable": false
     },
     "src/notification-apps/public.ts": {
@@ -7249,7 +7249,7 @@
       "executable": false
     },
     "src/platform/storage/portability.mjs": {
-      "sha256": "aa976fd66e1e5d1dffe5a157382348e3d580b7917ef6edcb2b3783344a936d4d",
+      "sha256": "dd0cb4ab01ea8c7471b78528e017c4bccf4a86ff3d03f100940688a321ea5a9a",
       "executable": false
     },
     "src/platform/storage/read.ts": {
@@ -8381,7 +8381,7 @@
       "executable": false
     },
     "tests/notification-app-dms.mjs": {
-      "sha256": "e65d5477be78eb9690cbef997ffe12e7a714b57bbe5df3473cc4a71a4b2c8f20",
+      "sha256": "ee143ffbdd2f8b0fd19d49c3f5ba7b2103d04f0ee88171c60e45092820dc7a5a",
       "executable": false
     },
     "tests/notification-apps.mjs": {

@@ -8,10 +8,11 @@ import {appAuthors,identityValues} from './receipts'
 type AppDm={conversation:string;app:string;user:string;blocked:0|1}
 const member=(id:string)=>`EXISTS(SELECT 1 FROM oa_operators member WHERE member.id=${id} AND member.status='active' AND ${fullMember('member.id')})`
 const local=`${channelWritable('?')} AND NOT EXISTS(SELECT 1 FROM nook_notification_sharing WHERE conversation=? AND state<>'local')`
-const installer=`EXISTS(SELECT 1 FROM nook_notification_apps installation JOIN oa_operators person ON person.id=installation.creator WHERE installation.id=cap.app AND person.status='active' AND ${fullMember('person.id')})`
+const installer=`EXISTS(SELECT 1 FROM nook_notification_apps installation JOIN nook_members membership ON membership.conversation=installation.conversation AND membership.user=installation.creator WHERE installation.id=cap.app AND ${member('membership.user')})`
 const grant=`SELECT cap.dm_publisher FROM nook_notification_capabilities cap WHERE cap.app=? AND cap.dm_publisher IS NOT NULL AND ${installer}`
 const grantValues=(app:Approval)=>[app.id,app.conversation,app.conversation]
 const dmScope=`dm.app IN (${appAuthors}) AND ${member('dm.user')} AND EXISTS(SELECT 1 FROM nook_members WHERE conversation=dm.conversation AND user=dm.user)`
+const dmGrant=`${grant} AND ${local} AND cap.dm_publisher=dm.publisher`
 const blocked=()=>fail(403,'App direct messages are blocked')
 
 export async function openAppDm(c:AppContext,user:string){
@@ -22,7 +23,7 @@ export async function openAppDm(c:AppContext,user:string){
   fail(404,'Destination unavailable')
  }
  if(!await c.one(`SELECT 1 WHERE ${member('?')}`,[user]))fail(404,'Destination unavailable')
- const find=()=>c.one<AppDm>(`SELECT dm.* FROM nook_notification_dms dm WHERE dm.user=? AND ${dmScope} AND EXISTS(${grant} AND ${local})`,[user,...identity,...grantValues(approval)])
+ const find=()=>c.one<AppDm>(`SELECT dm.* FROM nook_notification_dms dm WHERE dm.user=? AND ${dmScope} AND EXISTS(${dmGrant})`,[user,...identity,...grantValues(approval)])
  let dm=await find()
  if(dm?.blocked)blocked()
  if(!dm){
@@ -50,13 +51,14 @@ export class AppDmContext extends AppContext{
  constructor(env:StorageBindings,app:Approval,readonly dm:AppDm,readonly history=false){super(env,app,dm.app)}
  override get destination(){return this.dm.conversation}
  protected override get auditApp(){return this.approval.id}
- override get credentials(){return [...super.credentials,...grantValues(this.approval),this.destination,...identityValues(this.approval)]}
- private get scopeFence(){return `${super.fence} AND EXISTS(${grant} AND ${local}${this.history?' AND cap.read_messages=1':''})`}
- private get permission(){return `${this.scopeFence} AND EXISTS(SELECT 1 FROM nook_notification_dms dm WHERE dm.conversation=? AND ${dmScope}`}
+ protected override get auditSource(){return ''}
+ override get credentials(){return [...super.credentials,this.destination,...identityValues(this.approval),...grantValues(this.approval)]}
+ private get scopeFence(){return `${dmScope} AND EXISTS(${dmGrant}${this.history?' AND cap.read_messages=1':''})`}
+ private get permission(){return `${super.fence} AND EXISTS(SELECT 1 FROM nook_notification_dms dm WHERE dm.conversation=? AND ${this.scopeFence}`}
  override get fence(){return `${this.permission} AND dm.blocked=0)`}
  override async check(conversation?:string){
   if(conversation&&conversation!==this.destination)fail(404,'Destination unavailable')
-  const dm=await this.sql(`SELECT dm.blocked FROM nook_notification_dms dm WHERE ${authority} AND ${this.scopeFence} AND dm.conversation=? AND ${dmScope}`,...this.credentials).first<AppDm>()
+  const dm=await this.sql(`SELECT dm.blocked FROM nook_notification_dms dm WHERE ${authority} AND ${super.fence} AND dm.conversation=? AND ${this.scopeFence}`,...this.credentials).first<AppDm>()
   if(!dm)return fail(404,'Destination unavailable')
   if(dm.blocked)blocked()
  }
@@ -64,7 +66,7 @@ export class AppDmContext extends AppContext{
 
 export async function appDmContext(env:StorageBindings,app:Approval,conversation:string,history=false){
  const c=new AppContext(env,app)
- const dm=await c.one<AppDm>(`SELECT dm.* FROM nook_notification_dms dm WHERE dm.conversation=? AND ${dmScope} AND EXISTS(${grant} AND ${local})`,[conversation,...identityValues(app),...grantValues(app)])
+ const dm=await c.one<AppDm>(`SELECT dm.* FROM nook_notification_dms dm WHERE dm.conversation=? AND ${dmScope} AND EXISTS(${dmGrant})`,[conversation,...identityValues(app),...grantValues(app)])
  if(!dm)return fail(404,'Destination unavailable')
  return new AppDmContext(env,app,dm,history)
 }

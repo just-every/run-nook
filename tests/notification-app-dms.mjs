@@ -9,7 +9,7 @@ import {installation} from './push/fixture.mjs';
 
 test('NOOK-099 installed app direct messages stay private and obey recipient controls',{timeout:120_000},async()=>{
  const app=await installation(undefined,{workerOptions:{assets:{directory:process.cwd()+'/dist/client',binding:'ASSETS',run_worker_first:true}}});
- const {call,raw,ownerCookie,origin}=app;
+ const {call,raw,ownerCookie,origin,db}=app;
  let restored;
  try{
   const room=await call('/api/conversations','POST',{name:'Build dispatch',kind:'private'},ownerCookie);
@@ -54,6 +54,9 @@ test('NOOK-099 installed app direct messages stay private and obey recipient con
   assert.equal(sent.ok,true);
   const [native]=await call(conversation+'/messages','GET',undefined,member.cookie);
   assert.deepEqual([native.id,native.author,native.authorName,native.app],[sent.ts,installed.id,approval.name,1]);
+  const audit=(await call('/api/team/audit?kind=notification-app.write','GET',undefined,ownerCookie)).items;
+  assert.ok(audit.some(row=>row.scopeKind==='dm'&&row.service==='notification-app:'+installed.id));
+  assert.ok(!JSON.stringify(audit).includes(native.id),'administrative audit omits private message IDs');
   const memberReply=await call(conversation+'/messages','POST',{body:'I will review it today.',intent:crypto.randomUUID(),parent:native.id},member.cookie);
   const thread=await web(installed,'conversations.replies',{channel:dm,ts:native.id});
   assert.deepEqual(thread.messages.map(message=>message.ts),[native.id,memberReply.id]);
@@ -113,6 +116,10 @@ test('NOOK-099 installed app direct messages stay private and obey recipient con
   assert.equal(resumed.ok,true);
   assert.ok((await call(conversation+'/messages','GET',undefined,member.cookie)).some(message=>message.id===resumed.ts));
 
+  await call(control,'PATCH',{blocked:true},member.cookie);
+  await call('/api/notification-apps','POST',{...approval,publisher:'Different Publisher'},ownerCookie,409);
+  assert.deepEqual(await open(installed),blocked,'a publisher change neither takes over nor unblocks the original DM');
+  await call(control,'PATCH',{blocked:false},member.cookie);
   const replacement=await approve(approval);
   assert.deepEqual(await open(installed),{ok:false,error:'invalid_auth'});
   assert.deepEqual(await open(replacement),first);
@@ -123,6 +130,17 @@ test('NOOK-099 installed app direct messages stay private and obey recipient con
   await call('/api/notification-apps/'+replacement.id+'/revoke','POST',{},ownerCookie);
   assert.deepEqual(await history(replacement,dm),{ok:false,error:'invalid_auth'});
   assert.equal((await raw(conversation+'/messages','GET',undefined,member.cookie)).status,200);
+
+  const installerEmail='app-installer@example.test';
+  await call('/api/team/invitations','POST',{email:installerEmail,role:'admin',mode:'member',scopes:[room.id]},ownerCookie);
+  await call('/auth/invite','POST',{email:installerEmail,displayName:'App installer',role:'admin'},ownerCookie,202);
+  const installer=await app.signIn(installerEmail);
+  const delegated=(await call('/api/notification-apps','POST',approval,installer.cookie)).approvals[0];
+  assert.deepEqual(await open(delegated),first);
+  await call('/api/conversations/'+room.id+'/members','POST',{user:installer.user.id,remove:true},ownerCookie);
+  assert.deepEqual(await open(delegated),missing);
+  assert.deepEqual(await history(delegated,dm),missing);
+  assert.deepEqual(await post(delegated,dm,'Former installer has lost access.'),missing);
 
   await call(control,'PATCH',{blocked:true},member.cookie);
   const service=await createPortability({db:app.db,buckets:{FILES:await app.mf.getR2Bucket('FILES')},policy:await productPolicy(app.db)});
@@ -137,8 +155,12 @@ test('NOOK-099 installed app direct messages stay private and obey recipient con
   const importId=await importer.imports.create(archive[0]);
   for(const record of archive)if(record.kind==='part')await importer.imports.uploadPart(importId,record.index,record);
   await importer.imports.finalize(importId,{contentHash:archive.at(-1).contentHash,archiveHash:archive.at(-1).archiveHash});
-  assert.deepEqual(await restored.db.prepare('SELECT publisher,blocked FROM nook_notification_dms WHERE conversation=?').bind(dm).first(),{publisher:approval.publisher,blocked:1});
-  assert.equal((await restored.db.prepare('SELECT body FROM nook_messages WHERE id=?').bind(native.id).first()).body,native.body);
+  for(const [table,key,value] of [['nook_notification_dms','conversation',dm],['nook_messages','id',native.id],['nook_preferences','conversation',dm],['nook_notification_apps','id',replacement.id]]){
+   const query=`SELECT * FROM ${table} WHERE ${key}=?`;
+   assert.deepEqual(await restored.db.prepare(query).bind(value).all(),await db.prepare(query).bind(value).all(),table+' restores every field');
+  }
+  assert.equal((await restored.db.prepare('SELECT state FROM nook_notification_apps WHERE id=?').bind(delegated.id).first()).state,'reissue');
   assert.ok(!archive[0].tables.some(table=>['nook_notification_capabilities','nook_notification_secrets'].includes(table.name)));
+  assert.deepEqual(await restored.call('/api/slack/conversations.history','POST',{channel:dm},'',200,{authorization:'Bearer '+delegated.token}),{ok:false,error:'invalid_auth'});
  }finally{await restored?.close();await app.close()}
 });

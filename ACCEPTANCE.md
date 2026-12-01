@@ -508,7 +508,7 @@ Core · target · **partial** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGE
 2. The member adds the app to a private channel and removes it, and the audit log shows both; the app's token cannot list or read any other DM, group DM or private channel.
 
 **Evidence.** `src/notification-apps/direct.ts`; `src/chat/Navigation.tsx`; `tests/notification-app-dms.mjs`
-**Gap.** A local app with an explicit DM grant opens one branded native DM per member. HTTP and browser evidence covers repeat opens, replies, mute, block and unblock, token rotation, and isolation from other DMs and private channels. App home, leave and reappear, consolidated member Apps settings, and the private-channel app membership journey remain pending.
+**Gap.** A local app with an explicit DM grant opens one branded native DM per member. HTTP and browser evidence covers repeat opens, replies, mute, block and unblock, and isolation from other DMs and private channels. Same-publisher token reissue preserves the conversation and recipient block. Installer removal from the approved channel closes app DM access. Backup restores app DM history and member controls with live grants excluded. App home, leave and reappear, consolidated member Apps settings, and the private-channel app membership journey remain pending.
 
 #### NOOK-100 — App channel management
 

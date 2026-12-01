@@ -55,8 +55,10 @@ A signed-in owner or admin can approve these additional capabilities through `PO
 
 ## Direct messages from apps
 
-In **Notification apps**, an owner or admin can select **Open and send direct messages (im:write)** for a single channel approval and enter the app publisher. The approval API accepts the same grant as `directMessages: true` and `publisher` alongside the app name and single channel.
+In **Notification apps**, an owner or admin can select **Open and send direct messages (im:write)** for a single channel approval and enter the app publisher. The approval API accepts the same grant as `directMessages: true` and `publisher` alongside the app name and single channel. Keep the original name, publisher, and channel when reissuing the app's token. Once the app has opened a DM, a different publisher requires a different app name in that channel. The approval's installer must retain access to the approved channel.
 
 Send `POST /api/slack/conversations.open` with the channel token and `{"users":"NOOK_MEMBER_ID"}`. The response contains `channel.id`. Repeating the request returns the same DM for that app and member. Use this ID with `chat.postMessage`. If the approver also enabled message reads, `conversations.history` and `conversations.replies` can read that DM. Other apps' DMs and human DMs return `channel_not_found`.
 
 The member sees the app under **Direct messages**, with its publisher in the conversation header. **Conversation options** contains **Mute conversation** and **Block app**. A blocked app receives `messages_tab_disabled` when it tries to open or post to the DM. **Unblock app** lets it resume the existing conversation. The member keeps access to the conversation history throughout.
+
+Backups preserve app DM history, publisher, mute and block choices, and approval revocation history. Active approvals restore as **Needs reissue**. The backup excludes token material and live permissions, which an owner or admin must grant again.

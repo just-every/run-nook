@@ -6,7 +6,9 @@ import {channelManagement,channelWritable} from '../team/channel-policy'
 import {newSecret,sealToken} from '../integrations/secret'
 import {audit} from './context'
 import {setAppDmBlocked} from './direct'
+import {appAuthors} from './receipts'
 const approver=`EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=? AND o.status='active' AND o.role IN ('owner','admin') AND ${fullMember('o.id')})`
+const publisherConflict=`EXISTS(SELECT 1 FROM nook_notification_dms WHERE app IN (${appAuthors}) AND publisher<>?)`
 export async function manageApps(c:Context,method:string,p:string[],input:Record<string,unknown>){
  if(p[1]==='notification-app-dms'&&p.length===3&&method==='PATCH')return setAppDmBlocked(c,p[2],input)
  if(p[1]!=='notification-apps')return null
@@ -22,6 +24,8 @@ export async function manageApps(c:Context,method:string,p:string[],input:Record
   if([input.messageReads,input.interactivity,input.directMessages].some(value=>value!==undefined&&typeof value!=='boolean'))fail(400,'Approve capabilities explicitly')
   if(input.directMessages===true&&channels.length!==1)fail(400,'Choose one channel approval for the direct message grant')
   const publisher=input.directMessages===true?text(input.publisher,80).trim()||fail(400,'Name the app publisher'):null
+  const branding=publisher?[name,channels[0],publisher]:[]
+  if(publisher&&await c.one(`SELECT 1 WHERE ${publisherConflict}`,branding))fail(409,'Use the original publisher to reapprove direct messages for this app')
   if(input.signingSecret!==undefined&&(typeof input.signingSecret!=='string'||input.signingSecret.length<8||input.signingSecret.length>256)||input.interactivity===true&&!input.signingSecret)fail(400,'Provide the platform signing secret')
   const signing=typeof input.signingSecret==='string'?await sealSigning(input.signingSecret,c.env.SESSION_SECRET):null
   const approvals=[];const statements:D1PreparedStatement[]=[]
@@ -35,7 +39,7 @@ export async function manageApps(c:Context,method:string,p:string[],input:Record
    approvals.push({id,name,conversation:channel,token,messageReads:input.messageReads===true,interactivity:input.interactivity===true,events:!!signing,dmPublisher:publisher})
   }
   // Recheck every membership and lifecycle at the commit, not only while rendering options.
-  await c.batch(statements,undefined,`${approver} AND NOT EXISTS(SELECT 1 FROM json_each(?) selected WHERE NOT EXISTS(SELECT 1 FROM nook_members m JOIN nook_conversations room ON room.id=m.conversation WHERE m.user=? AND m.conversation=selected.value AND room.kind IN ('channel','private') AND ${channelWritable('room.id')}))`,[c.uid,JSON.stringify(channels),c.uid])
+  await c.batch(statements,undefined,`${approver} AND NOT EXISTS(SELECT 1 FROM json_each(?) selected WHERE NOT EXISTS(SELECT 1 FROM nook_members m JOIN nook_conversations room ON room.id=m.conversation WHERE m.user=? AND m.conversation=selected.value AND room.kind IN ('channel','private') AND ${channelWritable('room.id')}))${publisher?' AND NOT '+publisherConflict:''}`,[c.uid,JSON.stringify(channels),c.uid,...branding])
   return {approvals}
  }
  if(p.length===4&&method==='POST'&&['revoke','remove'].includes(p[3])){
