@@ -6,19 +6,19 @@ import { mattermostEffectInputs } from './mattermost-effects.mjs';
 import { publicLocalInspection, publicLocalSummary } from './browser-runtime/public.ts';
 import { localPacket } from './browser-runtime/packet.ts';
 import { credentialOmissions } from './browser-runtime/credentials.ts';
+import { sourceNames, type ImportSource } from './door-client.ts';
 
-export type LocalSourceKind = 'slack' | 'campfire' | 'mattermost' | 'gchat';
+export type LocalSourceKind = ImportSource;
 declare const localHandle: unique symbol;
 export type LocalSourceHandle = { readonly [localHandle]: true };
 export type { LocalSourcePacket } from './browser-runtime/packet.ts';
 
 const sources = new WeakMap<LocalSourceHandle, { kind: LocalSourceKind; inspected: any }>();
-const kinds = new Set(['slack', 'campfire', 'mattermost', 'gchat']);
 
 /** Opaque handles contain no archive bytes and serialize as {}. Raw input stays
  * in this tab's memory; this module performs no upload, fetch or persistence. */
 export async function inspectLocal(file: File, kind: LocalSourceKind, users: any[]) {
-  if (!kinds.has(kind)) throw new Error('Unsupported source format');
+  if (!Object.hasOwn(sourceNames, kind)) throw new Error('Unsupported source format');
   if (!file || file.size < 1 || file.size > 32 * 1024 * 1024) throw new Error('Choose an archive up to 32 MiB');
   const inspected = await inspectSource(new Uint8Array(await file.arrayBuffer()), kind, users);
   const handle = Object.freeze({}) as LocalSourceHandle;

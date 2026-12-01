@@ -1,6 +1,8 @@
 import { publicCampfire, publicMattermostInspection, summaryCampfire, mattermostSummary, campfireFileHashes, mattermostFileHashes } from '../formats.mjs';
+import { publicTeamsInspection } from '../teams.mjs';
 
 export function publicLocalInspection(inspected: any, kind: string, users: any[]) {
+  if (kind === 'teams') return publicTeamsInspection(inspected);
   if (kind === 'mattermost') return publicMattermostInspection(inspected, users);
   if (kind === 'campfire') return publicCampfire(inspected, users);
   return {

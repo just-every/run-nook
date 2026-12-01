@@ -18,6 +18,7 @@ export function MoveIn() {
           ))}
         </ol>
         <a className="home-link" href="/docs/moving-in-from-slack">Read the moving-in guide</a>
+        <p><a className="home-link" href="/docs/teams-import">Move in from Microsoft Teams</a></p>
       </div>
       <MoveInDrawing />
     </section>

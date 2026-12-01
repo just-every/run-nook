@@ -5,8 +5,9 @@ import { compareSourceMessages } from './timestamps.mjs';
 import { importDigest } from '../family/team-chat/import-capture.mjs';
 import { assertSlackCaptureAdmitted, assertSlackEffect } from './policy.mjs';
 import { validatedDeltaSequences } from './slack-delta/sequences.mjs';
+import { assertTeamsCapture, assertTeamsEffect, teamsTargetId } from './teams.mjs';
 export const nativeId = (namespace, kind, key) => 'slack-' + importDigest([namespace, kind, key]).slice(0, 40);
-export const captureJobId = (capture, uploadId) => capture.sourceType==='gchat'?'gchat-'+importDigest([capture.namespace,'capture',capture.digest+':'+uploadId]).slice(0,40): capture.sourceType==='mattermost'?mattermostCaptureJobId(capture,uploadId):capture.sourceType==='campfire'?campfireCaptureJobId(capture,uploadId):nativeId(capture.namespace, 'capture', capture.digest + ':' + uploadId);
+export const captureJobId = (capture, uploadId) => capture.sourceType==='teams'?teamsTargetId(capture.namespace,'capture',capture.digest+':'+uploadId):capture.sourceType==='gchat'?'gchat-'+importDigest([capture.namespace,'capture',capture.digest+':'+uploadId]).slice(0,40): capture.sourceType==='mattermost'?mattermostCaptureJobId(capture,uploadId):capture.sourceType==='campfire'?campfireCaptureJobId(capture,uploadId):nativeId(capture.namespace, 'capture', capture.digest + ':' + uploadId);
 export const captureNativeId=(capture,kind,key)=>capture.sourceType==='mattermost'?mattermostNativeId(capture.namespace,kind,key):capture.sourceType==='campfire'?campfireNativeId(capture.namespace,kind,key):nativeId(capture.namespace,kind,key);
 export function fileObjectKey(owner, upload, job, review, file) {
     if (typeof review !== 'string' || !/^[A-Za-z0-9_.-]{1,128}$/.test(review)) throw Error('SLACK_INVALID: review identity required');
@@ -15,7 +16,9 @@ export function fileObjectKey(owner, upload, job, review, file) {
 export const MAPPING_VERSION = 'nook-slack-immutable-v1';
 export function effectInputs(capture, owner, uploadId, reviewId) {
     assertSlackCaptureAdmitted(capture);
-    const targetId=(namespace,kind,key)=>capture.sourceType==='gchat'?'gchat-'+importDigest([namespace,kind,key]).slice(0,40):nativeId(namespace,kind,key);
+    const teams = capture.sourceType === 'teams';
+    if (teams) assertTeamsCapture(capture);
+    const targetId = teams ? teamsTargetId : (namespace,kind,key)=>capture.sourceType==='gchat'?'gchat-'+importDigest([namespace,kind,key]).slice(0,40):nativeId(namespace,kind,key);
     const deltaSequences = capture.delta ? validatedDeltaSequences(capture) : null;
     const privateMappings=new Map();
     for (const c of capture.channels) if (c.sourceRecord.visibility) {
@@ -38,6 +41,7 @@ export function effectInputs(capture, owner, uploadId, reviewId) {
         const channel=capture.channels.find(c=>c.sourceId===m.channel),fileOwner=channel?.sourceRecord.visibility?channel.members[0]:owner;
         effects.push({ kind: 'message', key: m.key, value: { id: targetId(capture.namespace, 'message', m.key), job: domainJob, owner, conversation, key: m.key, sourceActor: m.sourceActor, sourceTimestamp: m.sourceTimestamp, sourceRecord: m.sourceRecord, body: m.body, parent: m.threadRoot ? targetId(capture.namespace, 'message', m.threadRoot) : null, sequence, ...(m.missingFiles?.length ? { missingFiles: m.missingFiles } : {}), files: m.files.map((f, position) => ({ id: targetId(capture.namespace, 'file', `${m.key}:${f.sourceId}`), sourceId: f.sourceId, name: f.name, mime: f.mime, size: f.size, sha256: f.sha256, position, objectKey: fileObjectKey(owner, uploadId, domainJob, reviewId, targetId(capture.namespace, 'file', `${m.key}:${f.sourceId}`)), state: 'attached', author: fileOwner, expires: 0, created: '1970-01-01T00:00:00.000Z', intent: 'slack:' + targetId(capture.namespace, 'file', `${m.key}:${f.sourceId}`) })) } });
     }
-    for (const effect of effects) assertSlackEffect(effect.kind, effect.value);
+    const assertEffect = teams ? assertTeamsEffect : assertSlackEffect;
+    for (const effect of effects) assertEffect(effect.kind, effect.value);
     return { domainJob, effects };
 }

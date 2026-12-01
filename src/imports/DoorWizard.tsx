@@ -17,7 +17,7 @@ import './imports.css';
 import '../brand/controls.css';
 
 type Initial = { owner: string; users: any[]; jobs: ImportHistory[]; business: BusinessSettings };
-const emptyReview = (kind: ImportSource): any => ({ namespace: '', actors: {}, acceptedOmissions: [], ...(['slack','gchat'].includes(kind) ? { channels: [] } : kind === 'mattermost' ? { roles: {} } : {}) });
+const emptyReview = (kind: ImportSource): any => ({ namespace: '', actors: {}, acceptedOmissions: [], ...(['slack','gchat','teams'].includes(kind) ? { channels: [] } : kind === 'mattermost' ? { roles: {} } : {}) });
 export function DoorWizard({ initial, kind }: { initial: Initial; kind: ImportSource }) {
     const [source, setSource] = useState<any>(null), [review, setReview] = useState<any>(() => emptyReview(kind));
     const [summary, setSummary] = useState<any>(null), [accepted, setAccepted] = useState(false), [plan, setPlan] = useState<DoorPlan | null>(null);
@@ -55,8 +55,9 @@ export function DoorWizard({ initial, kind }: { initial: Initial; kind: ImportSo
         setSource(null); change(emptyReview(kind)); setStatus(''); setCatchup(false); setOverlapDays(7); setRange({from: '', to: ''});
         const next = await inspectLocal(file, kind, initial.users);
         setSource({ ...next, owner: initial.owner, users: initial.users });
-        setReview({ ...emptyReview(kind), actors: kind === 'slack' ? {} : Object.fromEntries(next.actors.map((actor: any) => [actor.sourceId, null])) });
-        setStatus(kind === 'slack' ? 'Select channels, audiences, and people. The export is still on your computer.' : 'Map every participant to an existing Nook member and review the original audiences. The export is still on your computer.');
+        setReview({ ...emptyReview(kind), ...(kind === 'teams' ? { namespace: next.namespace } : {}),
+            actors: kind === 'slack' || kind === 'teams' ? {} : Object.fromEntries(next.actors.map((actor: any) => [actor.sourceId, null])) });
+        setStatus(kind === 'slack' || kind === 'teams' ? 'Select channels, audiences, and people. The export is still on your computer.' : 'Map every participant to an existing Nook member and review the original audiences. The export is still on your computer.');
     });
     const reviewedSource = async (next: any) => {
         if (kind !== 'slack' || !catchup) { const { delta, ...ordinary } = next; return ordinary; }
@@ -123,12 +124,12 @@ export function DoorWizard({ initial, kind }: { initial: Initial; kind: ImportSo
     });
     const hasOmissions = !!summary?.omissions.length;
     return <main className="imports-page"><header><a className="import-back" href="/app">← Back to conversations</a><p className="import-eyebrow">Workspace owner</p><h1>Bring your {vendor} history into Nook</h1>
-        <nav aria-label="Other import sources">{(['slack', 'campfire', 'mattermost','gchat'] as const).filter(sourceKind => sourceKind !== kind).map(sourceKind => <a key={sourceKind} href={`/imports?source=${sourceKind}`}>Import {sourceNames[sourceKind]} history</a>)}</nav>
-        <p>{kind === 'slack' ? 'Upload a local export ZIP, review its limits, and choose who can read each new private channel.' : kind === 'campfire' ? 'Review a consistent Campfire backup, map its people, and keep every room’s original audience.' : kind === 'gchat' ? 'Review spaces, topics and private conversations from a Google Chat Takeout export. Keep the mapped source audiences without creating accounts.' : 'Review teams, channels and private conversations from a Mattermost bulk export. Keep every original audience and map identities without granting source privileges.'}</p>
+        <nav aria-label="Other import sources">{(Object.keys(sourceNames) as ImportSource[]).filter(sourceKind => sourceKind !== kind).map(sourceKind => <a key={sourceKind} href={`/imports?source=${sourceKind}`}>Import {sourceNames[sourceKind]} history</a>)}</nav>
+        <p>{kind === 'teams' ? 'Review the identity and audience mappings for a saved Microsoft Graph channel export. Import messages and replies as read-only history.' : kind === 'slack' ? 'Upload a local export ZIP, review its limits, and choose who can read each new private channel.' : kind === 'campfire' ? 'Review a consistent Campfire backup, map its people, and keep every room’s original audience.' : kind === 'gchat' ? 'Review spaces, topics and private conversations from a Google Chat Takeout export. Keep the mapped source audiences without creating accounts.' : 'Review teams, channels and private conversations from a Mattermost bulk export. Keep every original audience and map identities without granting source privileges.'}</p>
     </header>
         {error && <div role="alert" className="import-error"><strong>{vendor} import</strong><p>{error.message}</p>{error instanceof ImportRequestError && error.details !== undefined && <pre className="import-json">{JSON.stringify(error.details, null, 2)}</pre>}</div>}
         <p role="status" aria-live="polite">{busy || status}</p>
-        <section><h2>1. {kind === 'campfire' ? 'Upload a consistent backup' : `Upload a local ${vendor} export`}</h2><label>{vendor} {kind === 'campfire' ? 'backup' : 'export ZIP'}<input type="file" accept={kind === 'campfire' ? '.tar.gz,.tgz,application/gzip' : '.zip,application/zip'} disabled={!!busy || !live} onChange={event => { const file = event.target.files?.[0]; if (file) void inspect(file); event.target.value = ''; }} /></label><SourceInstructions kind={kind} /></section>
+        <section><h2>1. {kind === 'campfire' ? 'Upload a consistent backup' : `Upload a local ${vendor} export`}</h2><label>{vendor} {kind === 'teams' ? 'export JSON' : kind === 'campfire' ? 'backup' : 'export ZIP'}<input type="file" accept={kind === 'teams' ? '.json,application/json' : kind === 'campfire' ? '.tar.gz,.tgz,application/gzip' : '.zip,application/zip'} disabled={!!busy || !live} onChange={event => { const file = event.target.files?.[0]; if (file) void inspect(file); event.target.value = ''; }} /></label><SourceInstructions kind={kind} /></section>
         {source && <form onSubmit={event => { event.preventDefault(); void preview(); }}><h2>2. {kind === 'slack' ? 'Choose destinations and identities' : 'Map identities and review audiences'}</h2>
             <button type="button" disabled={!!busy} onClick={() => void work('Discarding reviewed export', async () => { await withdraw(); setSource(null); change(emptyReview(kind)); setStatus('Local export and unused dry run discarded.'); })}>Discard local export</button>
             <SourceMapping kind={kind} source={source} review={review} onChange={change} busy={!!busy} />

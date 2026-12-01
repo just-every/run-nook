@@ -104,6 +104,11 @@
           "label": "Move from Mattermost"
         },
         {
+          "slug": "teams-import",
+          "source": "docs/teams-import.md",
+          "label": "Move from Microsoft Teams"
+        },
+        {
           "slug": "integration-tokens",
           "source": "docs/integration-tokens.md",
           "label": "Integration tokens"
