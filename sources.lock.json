@@ -8229,7 +8229,7 @@
       "executable": false
     },
     "tests/files-browser.mjs": {
-      "sha256": "77ce793c0be56390d07df45e89bf12f20ed8e1c652882107945b15c553505a1e",
+      "sha256": "5cdfa91e4cae793ce5e519eb40b79477e0d00346566313a2c07beafc91f32391",
       "executable": false
     },
     "tests/files.mjs": {
