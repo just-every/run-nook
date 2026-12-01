@@ -1,7 +1,11 @@
 import {channelDeparture} from './channel-departure'
 import {channelWritable} from './channel-policy'
 import {fail,text} from '../family/team-chat/domain'
-import {Context} from '../platform/storage/context'
+import type {Context} from '../platform/storage/context'
+// @ts-ignore Base's timing-safe comparison.
+import {constantEqual} from '../base/modules/operator-auth/crypto.mjs'
+// @ts-ignore The platform composes Base's JavaScript invitation store.
+import {invitationLinkCode,invitationLinkId,invitationLinksAvailable} from '../platform/shared-invitation-auth.mjs'
 // @ts-ignore Base's canonical mailbox normalization, unchanged.
 import {normalizeEmail} from '../base/modules/operator-auth/policy.mjs'
 import {fullMember} from './access'
@@ -17,6 +21,7 @@ function configuration(input:Record<string,any>){
 export async function prepareInvitation(c:Context,input:Record<string,any>){
  const email=normalizeEmail(input.email),cfg=configuration(input),scopes=JSON.stringify(cfg.scopes);requireManager(c,cfg.role)
  const selected=await c.rows("SELECT c.id FROM nook_conversations c JOIN nook_members m ON m.conversation=c.id WHERE c.id IN (SELECT value FROM json_each(?)) AND c.kind<>'dm' AND NOT EXISTS(SELECT 1 FROM nook_channel_settings WHERE conversation=c.id AND archived=1) AND m.user=? AND (SELECT count(*) FROM nook_members cap WHERE cap.conversation=c.id)<1000",[scopes,c.uid]);if(selected.length!==cfg.scopes.length)fail(400,'Choose current channels you can access')
+ if(await c.one('SELECT 1 FROM nook_invitation_link_pending p JOIN oa_operators o ON o.id=p.operator_id WHERE o.email=?',[email]))fail(409,'Cancel the pending link invitation before inviting this address directly')
  const current=await c.one("SELECT * FROM nook_invite_plans WHERE email=? AND state<>'cancelled'",[email]);
  if(current){
   if(current.state==='accepted'||current.role!==cfg.role||current.mode!==cfg.mode||current.scopes!==scopes||current.issuer!==c.uid||current.issuer_version!==c.session.operator.version)fail(409,'Cancel the pending invitation before changing its scope')
@@ -24,12 +29,12 @@ export async function prepareInvitation(c:Context,input:Record<string,any>){
   return {prepared:true,email,role:cfg.role,generation:current.generation}
  }
  const id=crypto.randomUUID();
- await c.batch([c.sql(`INSERT INTO nook_invite_plans(id,email,role,mode,scopes,generation,issuer,issuer_version,issuer_session,state) SELECT ?,?,?,?,?,COALESCE(max(generation),0)+1,?,?,?,'prepared' FROM nook_invite_plans WHERE email=?`,id,email,cfg.role,cfg.mode,scopes,c.uid,c.session.operator.version,c.session.id,email)],undefined,`${manager} AND ${fullMember('?')} AND NOT EXISTS(SELECT 1 FROM oa_operators WHERE email=? AND (status='active' OR status='inactive' AND NOT EXISTS(SELECT 1 FROM oa_invitation_cancellations WHERE operator_id=oa_operators.id))) AND NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN nook_channel_settings s ON s.conversation=j.value WHERE s.archived=1)`,[c.uid,c.uid,email,scopes]);
+ await c.batch([c.sql(`INSERT INTO nook_invite_plans(id,email,role,mode,scopes,generation,issuer,issuer_version,issuer_session,state) SELECT ?,?,?,?,?,COALESCE(max(generation),0)+1,?,?,?,'prepared' FROM nook_invite_plans WHERE email=?`,id,email,cfg.role,cfg.mode,scopes,c.uid,c.session.operator.version,c.session.id,email)],undefined,`${manager} AND ${fullMember('?')} AND NOT EXISTS(SELECT 1 FROM oa_operators WHERE email=? AND (EXISTS(SELECT 1 FROM nook_invitation_link_pending WHERE operator_id=oa_operators.id) OR status='active' OR status='inactive' AND NOT EXISTS(SELECT 1 FROM oa_invitation_cancellations WHERE operator_id=oa_operators.id))) AND NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN nook_channel_settings s ON s.conversation=j.value WHERE s.archived=1)`,[c.uid,c.uid,email,scopes]);
  return {prepared:true,email,role:cfg.role,generation:(await c.one('SELECT generation FROM nook_invite_plans WHERE id=?',[id])).generation}
 }
 export async function teamDirectory(c:Context){
  requireManager(c);await c.batch([],undefined,manager,[c.uid]);
- return c.rows(`SELECT o.id,o.display_name AS name,o.email,o.role,o.status,COALESCE(a.mode,'unprovisioned') AS mode,COALESCE(a.active,0) AS productActive FROM oa_operators o LEFT JOIN nook_access a ON a.user=o.id ORDER BY o.created_at,o.id LIMIT 1000`)
+ return c.rows(`SELECT o.id,o.display_name AS name,o.email,o.role,o.status,COALESCE(a.mode,'unprovisioned') AS mode,COALESCE(a.active,0) AS productActive,EXISTS(SELECT 1 FROM nook_invitation_link_pending p WHERE p.operator_id=o.id) AS linkPending FROM oa_operators o LEFT JOIN nook_access a ON a.user=o.id ORDER BY o.created_at,o.id LIMIT 1000`)
 }
 export async function regrant(c:Context,input:Record<string,any>){
  const user=text(input.user,128),cfg=configuration(input),scopes=JSON.stringify(cfg.scopes);await targetAuthority(c,user)
@@ -54,4 +59,47 @@ export async function removeAccess(c:Context,input:Record<string,any>){
 export async function cancelPreparation(c:Context,input:Record<string,any>){
  const email=normalizeEmail(input.email);requireManager(c)
  await c.batch([c.sql("UPDATE nook_invite_plans SET state='cancelled' WHERE email=? AND state='prepared'",email)],undefined,`${manager} AND ${fullMember('?')} AND NOT EXISTS(SELECT 1 FROM oa_operators WHERE email=?) AND EXISTS(SELECT 1 FROM nook_invite_plans p JOIN oa_operators actor ON actor.id=? WHERE p.email=? AND p.state='prepared' AND (actor.role='owner' OR p.role='member'))`,[c.uid,c.uid,email,c.uid,email]);return {ok:true}
+}
+
+const linkOwner=`EXISTS(SELECT 1 FROM oa_operators WHERE id=? AND status='active' AND role='owner') AND ${fullMember('?')}`
+const invalidLink='This invitation link is unavailable. Ask a workspace owner for a new one.'
+async function requireLinkOwner(c:Context){
+ if(c.session.operator.role!=='owner'||!await c.one(`SELECT 1 WHERE ${linkOwner}`,[c.uid,c.uid]))fail(403,'Only workspace owners can manage invitation links')
+ if(!invitationLinksAvailable(c.env))fail(409,'Invitation links require workspace email delivery')
+}
+
+type LinkRow={id:string;expiresAt:number;useLimit:number;uses:number;status:'active'|'expired'|'exhausted'|'revoked'|'unavailable'}
+export async function invitationLinks(c:Context){
+ await requireLinkOwner(c)
+ const rows=await c.rows<LinkRow>(`SELECT l.id,l.expires_at AS expiresAt,l.use_limit AS useLimit,l.uses,
+  CASE WHEN l.revoked_at IS NOT NULL THEN 'revoked' WHEN l.expires_at<=CAST(unixepoch('subsec')*1000 AS INTEGER) THEN 'expired'
+   WHEN l.uses>=l.use_limit THEN 'exhausted' WHEN live.id IS NOT NULL THEN 'active' ELSE 'unavailable' END AS status
+  FROM nook_invitation_links l LEFT JOIN nook_live_invitation_links live ON live.id=l.id
+  WHERE ${linkOwner} ORDER BY l.created_at DESC,l.id`,[c.uid,c.uid])
+ return Promise.all(rows.map(async row=>({...row,path:row.status==='active'?`/join?id=${row.id}&code=${await invitationLinkCode(c.env,row.id)}`:null})))
+}
+export async function createInvitationLink(c:Context,input:Record<string,any>){
+ await requireLinkOwner(c)
+ const {days,useLimit}=input
+ if(!Number.isSafeInteger(days)||days<1||days>30||!Number.isSafeInteger(useLimit)||useLimit<1||useLimit>400)fail(400,'Choose 1 to 30 days and 1 to 400 uses')
+ const id=crypto.randomUUID(),now=Date.now()
+ await c.batch([
+  c.sql('INSERT INTO nook_invitation_links(id,creator,creator_version,created_at,expires_at,use_limit) VALUES(?,?,?,?,?,?)',id,c.uid,c.session.operator.version,now,now+days*86400000,useLimit),
+  c.sql("INSERT INTO nook_audit VALUES(?,?,'nook_invitation_links',?,'invitation-link.created','workspace',1,?,'confirmed',1)",`invitation-link:${id}:created`,c.uid,now,`Invitation link ${id}`),
+ ],undefined,linkOwner,[c.uid,c.uid])
+ return {id}
+}
+export async function revokeInvitationLink(c:Context,id:string){
+ await requireLinkOwner(c)
+ if(!invitationLinkId.test(id)||!await c.one('SELECT 1 FROM nook_invitation_links WHERE id=?',[id]))fail(404,invalidLink)
+ const now=Date.now()
+ await c.batch([
+  c.sql('UPDATE nook_invitation_links SET revoked_at=? WHERE id=? AND revoked_at IS NULL',now,id),
+  c.sql("INSERT OR IGNORE INTO nook_audit VALUES(?,?,'nook_invitation_links',?,'invitation-link.revoked','workspace',1,?,'confirmed',1)",`invitation-link:${id}:revoked`,c.uid,now,`Invitation link ${id}`),
+ ],undefined,linkOwner,[c.uid,c.uid])
+ return {ok:true}
+}
+export async function liveInvitationLink(env:{DB:D1Database;SESSION_SECRET:string;MAIL_PROVIDER:string;RER_DEMO?:string},id:unknown,code:unknown){
+ if(!invitationLinksAvailable(env)||typeof id!=='string'||!invitationLinkId.test(id)||typeof code!=='string'||!constantEqual(await invitationLinkCode(env,id),code))return null
+ return env.DB.prepare('SELECT id,creator,creator_version FROM nook_live_invitation_links WHERE id=?').bind(id).first<{id:string;creator:string;creator_version:number}>()
 }

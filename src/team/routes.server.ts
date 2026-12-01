@@ -26,7 +26,7 @@ import {defaultChannels,updateDefaultChannels} from './default-channels.server'
 import {browseChannels,joinChannel} from './channels.server'
 import {channelDetails,updateChannel,transferChannel,archiveChannel,leaveChannel} from './channel-lifecycle.server'
 import {reactions,react,reactionActors} from './reactions.server'
-import {prepareInvitation,teamDirectory,regrant,removeAccess,cancelPreparation} from './invitations.server'
+import {prepareInvitation,teamDirectory,regrant,removeAccess,cancelPreparation,invitationLinks,createInvitationLink,revokeInvitationLink} from './invitations.server'
 import {previewBulk,sendBulk,resendInvitation} from './bulk-invitations.server'
 import {preview} from './preview.server'
 import {listSaved,save,deleteSaved,pins,pin,deletePin,messageCollections} from './saved.server'
@@ -95,6 +95,11 @@ export async function teamRoute(c:Context,request:Request,input:Record<string,an
  if(parts[1]==='erasures'&&parts.length===3&&method==='GET')return Response.json(await receipt(c,parts[2]))
  if(parts[1]==='erasures'&&parts.length===4&&parts[3]==='resume'&&method==='POST')return Response.json(await advance(c,parts[2]))
  if(url.pathname==='/api/team'&&method==='GET')return Response.json(await teamDirectory(c))
+ if(url.pathname==='/api/team/invitation-links'){
+  if(method==='GET')return Response.json(await invitationLinks(c))
+  if(method==='POST')return Response.json(await createInvitationLink(c,input),{status:201})
+ }
+ if(parts[1]==='team'&&parts[2]==='invitation-links'&&parts.length===5&&parts[4]==='revoke'&&method==='POST')return Response.json(await revokeInvitationLink(c,parts[3]))
  if(url.pathname==='/api/team/invitations'&&method==='POST')return Response.json(await prepareInvitation(c,input))
  if(url.pathname==='/api/team/invitations/preview'&&method==='POST')return Response.json(await previewBulk(c,input))
  if(url.pathname==='/api/team/invitations/bulk'&&method==='POST')return Response.json(await sendBulk(c,request,input))
