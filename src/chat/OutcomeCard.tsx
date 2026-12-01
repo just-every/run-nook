@@ -5,7 +5,7 @@ import {OutcomeHistory} from './OutcomeHistory'
 import {dueDate} from './day'
 import {IconMore} from './icons'
 import {useDismiss} from './useDismiss'
-export const outcomeStatus=(o:Outcome)=>({'proposed':'Awaiting agreement','accepted':'Accepted','reported-complete':'Reported done','recorded':'Decision recorded','cancelled':'Cancelled'}[o.status]||o.status)
+import {outcomeStatus} from './outcome-status'
 // A decision or request as a sentence, a status line, one meta line and only the actions that are yours.
 // Secondary verbs remain visible; `children` are extra actions placed in the same row.
 export function OutcomeCard({outcome:o,user,onAction,onDiscuss,onRevise,compact=false,children}:{outcome:Outcome;user:Person;onAction:(o:Outcome,action:string)=>Promise<unknown>;onDiscuss:(o:Outcome)=>void;onRevise:(o:Outcome)=>void;compact?:boolean;children?:ReactNode}) {
@@ -26,7 +26,10 @@ export function OutcomeCard({outcome:o,user,onAction,onDiscuss,onRevise,compact=
   {(o.sourceState==='changed'||o.sourceState==='deleted')&&<p className="source-warning">The original message was {o.sourceState}. Review this {o.kind==='decision'?'decision':'request'}.</p>}
   <div className="card-actions">
    {o.assignee===user.id&&o.status==='proposed'&&<button className="send" disabled={busy} onClick={()=>void run('accept')}>{busy?'Saving…':'Accept'}</button>}
-   {o.assignee===user.id&&o.status==='accepted'&&<button className="send" disabled={busy} onClick={()=>void run('complete')}>{busy?'Saving…':'Report done'}</button>}
+   {o.assignee===user.id&&o.status==='accepted'&&<>
+    <button className="send" disabled={busy} onClick={()=>void run('complete')}>Report done</button>
+    <button className="soft-button" disabled={busy} onClick={()=>void run(o.blocked?'unblock':'block')}>{o.blocked?'Clear blocker':'Mark blocked'}</button>
+   </>}
    <button className="soft-button" onClick={()=>onDiscuss(o)}>Discuss</button>
    {children}
    {mine&&<details ref={menu} className="card-more menu"><summary className="icon-button" data-tooltip="More actions" aria-label="More actions"><IconMore/><span className="sr-only">More</span></summary><div className="popover end"><button onClick={()=>onRevise(o)}>Revise</button><button disabled={busy} onClick={()=>{if(menu.current)menu.current.open=false;setConfirming(true)}}>Cancel {noun}</button></div></details>}

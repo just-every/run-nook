@@ -15,8 +15,8 @@ export type User = { id: string; name: string; active: boolean; email?: string; 
 export type Identity = Pick<User, 'id' | 'name'>
 export type Conversation = { id: string; name: string; kind: string; owner: string; seq: number; members: string[] }
 export type Message = { id: string; conversation: string; author: string; body: string; parent: string | null; version: number; deleted: number; created: string; intent: string; payload: string; sequence: number }
-export type Outcome = { id: string; conversation: string; author: string; assignee: string | null; kind: string; body: string; source: string | null; source_version: number | null; version: number; status: string; deadline: string | null }
-export type State = AttentionFields & { schemaVersion: 4; imports: any[]; attachments:Attachment[]; users: User[]; sessions: { hash: string; user: string; expires: number }[]; conversations: Conversation[]; messages: Message[]; revisions: { message: string; version: number; body: string; at: string }[]; events: { conversation: string; seq: number; kind: string; object: string }[]; outcomes: Outcome[]; outcome_versions: { outcome: string; version: number; actor: string; body: string; status: string; deadline: string | null }[]; reads: { conversation: string; user: string; seq: number }[] }
+export type Outcome = { id: string; conversation: string; author: string; assignee: string | null; kind: string; body: string; source: string | null; source_version: number | null; version: number; status: string; blocked?: number; deadline: string | null }
+export type State = AttentionFields & { schemaVersion: 4; imports: any[]; attachments:Attachment[]; users: User[]; sessions: { hash: string; user: string; expires: number }[]; conversations: Conversation[]; messages: Message[]; revisions: { message: string; version: number; body: string; at: string }[]; events: { conversation: string; seq: number; kind: string; object: string }[]; outcomes: Outcome[]; outcome_versions: { outcome: string; version: number; actor: string; body: string; status: string; blocked?: number; deadline: string | null }[]; reads: { conversation: string; user: string; seq: number }[] }
 export const empty = (): State => ({ ...attentionEmpty(),schemaVersion: 4, imports:[], attachments:[], users: [], sessions: [], conversations: [], messages: [], revisions: [], events: [], outcomes: [], outcome_versions: [], reads: [] })
 export const auth = (s: State, hash: string, now: number): Identity => {
  const session = s.sessions.find(x => x.hash === hash && x.expires > now)
@@ -44,6 +44,12 @@ export function query(s: State, u: Identity, action: string, id = '', input: Rec
  if (action === 'outcomes') return s.outcomes.filter(o => o.conversation === id).map(o => ({ ...o, authorName: s.users.find(u => u.id === o.author)?.name, assigneeName: s.users.find(u => u.id === o.assignee)?.name ?? null, sourceState: !o.source ? o.source_version !== null ? 'deleted' : 'none' : s.messages.find(m => m.id === o.source)?.version !== o.source_version ? 'changed' : 'current' }))
  return fail(404,'Not found')
 }
+export function changeBlocker(o:Pick<Outcome,'kind'|'assignee'|'status'|'blocked'>,actor:string,action:'block'|'unblock'){
+ if(o.kind!=='commitment'||o.assignee!==actor||o.status!=='accepted')fail(403,'Only the assignee can change the blocker on an accepted request')
+ const blocked=action==='block'?1:0
+ if((o.blocked??0)===blocked)fail(409,blocked?'Request is already blocked':'Request has no blocker')
+ return blocked
+}
 export function mutate(s: State, u: Identity, action: string, id: string, input: Record<string, any>, newId: string, now: string): any {
  if(['settings','preferences','follow','attentionAction'].includes(action))return attentionMutation(s,u,action,id,input,Date.parse(now))
  const event = (c: Conversation, kind: string, object: string) => { c.seq++; s.events.push({ conversation: c.id, seq: c.seq, kind, object }); return c.seq }
@@ -69,9 +75,11 @@ export function mutate(s: State, u: Identity, action: string, id: string, input:
   if (input.version !== o.version) fail(409,'Outcome changed; reload')
   if (input.action === 'cancel') { if (o.author !== u.id || ['cancelled','reported-complete'].includes(o.status)) fail(403,'Only author may cancel unfinished outcome'); o.status = 'cancelled' }
   else if (input.action === 'accept') { if (o.kind !== 'commitment' || o.assignee !== u.id || o.status !== 'proposed') fail(403,'Only assignee may accept a proposal'); o.status = 'accepted' }
+  else if (input.action === 'block' || input.action === 'unblock') o.blocked = changeBlocker(o,u.id,input.action)
   else if (input.action === 'complete') { if (o.assignee !== u.id || o.status !== 'accepted') fail(403,'Only accepted assignee may report completion'); o.status = 'reported-complete' }
   else { if (o.author !== u.id) fail(403,'Only author may revise'); if (['cancelled','reported-complete'].includes(o.status)) fail(409,'Outcome is terminal'); o.body = text(input.body); if (input.deadline !== undefined) o.deadline = deadlineValue(input.deadline); o.status = o.kind === 'commitment' ? 'proposed' : 'recorded' }
-  o.version++; s.outcome_versions.push({ outcome: id, version: o.version, actor: u.id, body: o.body, status: o.status, deadline: o.deadline }); const seq=event(c,'outcome',id);routeOutcome(s,u,o,seq,newId,now); return o
+  if(o.status!=='accepted')o.blocked=0
+  o.version++; s.outcome_versions.push({ outcome: id, version: o.version, actor: u.id, body: o.body, status: o.status, blocked: o.blocked??0, deadline: o.deadline }); const seq=event(c,'outcome',id);routeOutcome(s,u,o,seq,newId,now); return o
  }
  const c = acl(s,u,id)
  if (action === 'members') {
@@ -101,8 +109,8 @@ export function mutate(s: State, u: Identity, action: string, id: string, input:
   if (assignee && !c.members.includes(assignee)) fail(400,'Assignee must be a member')
   const deadline = deadlineValue(input.deadline), source = input.source || null
   const sourceMessage = source ? s.messages.find(m => m.id === source && m.conversation === id && !m.deleted) ?? fail(400,'Source must be visible in this conversation') : null
-  const o: Outcome = { id: newId, conversation: id, author: u.id, assignee, kind, body, source, source_version: sourceMessage?.version ?? null, version: 1, status: kind === 'decision' ? 'recorded' : 'proposed', deadline }
-  s.outcomes.push(o); s.outcome_versions.push({ outcome: newId, version: 1, actor: u.id, body, status: o.status, deadline }); const seq=event(c,'outcome',newId);routeOutcome(s,u,o,seq,newId,now); return o
+  const o: Outcome = { id: newId, conversation: id, author: u.id, assignee, kind, body, source, source_version: sourceMessage?.version ?? null, version: 1, status: kind === 'decision' ? 'recorded' : 'proposed', blocked: 0, deadline }
+  s.outcomes.push(o); s.outcome_versions.push({ outcome: newId, version: 1, actor: u.id, body, status: o.status, blocked: 0, deadline }); const seq=event(c,'outcome',newId);routeOutcome(s,u,o,seq,newId,now); return o
  }
  if (action === 'read') {
   if (!Number.isSafeInteger(input.seq) || input.seq < 0 || input.seq > c.seq) fail(400,'Invalid read frontier')

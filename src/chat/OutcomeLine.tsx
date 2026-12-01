@@ -1,5 +1,5 @@
 import type {Outcome} from './types'
-import {outcomeStatus} from './OutcomeCard'
+import {outcomeStatus} from './outcome-status'
 const shown=2
 const line=(o:Outcome)=>o.erased?`Erased ${o.kind==='decision'?'decision':'request'}`:`${o.kind==='decision'?'Decision':'Request for '+o.assigneeName} · ${o.body}${o.kind==='decision'?'':' · '+outcomeStatus(o)}`
 // A decision or request saved from a message is stitched under it: one quiet line that opens the panel on that item.

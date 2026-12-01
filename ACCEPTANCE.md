@@ -942,8 +942,8 @@ Core · target · **partial** · Rules D-1
 2. Compare filtered report totals to authorized records, export CSV, remove a viewer’s access and verify both aggregates and drill-through stop exposing that scope; show a failed sync as incomplete data.
 3. Repeat totals and drill-through at the NOOK-049 capacity installation (1,000 members, 5,000 channels).
 
-**Evidence.** `src/reports/server.ts`; `src/reports/Reports.tsx`; `tests/reports.mjs`; `tests/reports-browser.mjs`
-**Gap.** Scoped reporting and anonymous aggregate suppression are delivered. Original channel-creation times, imported message volume, blocked commitment state and separate decision resolution remain unavailable and disclosed. Missing: the 1,000-member / 5,000-channel capacity repeat, retention jobs (NOOK-038), failed workflows (NOOK-026), client-health detail beyond registered push devices (NOOK-021), connector sync beyond import jobs (NOOK-025/027) and scheduled report delivery.
+**Evidence.** `src/chat/OutcomeCard.tsx`; `src/platform/storage/outcomes.ts`; `src/reports/server.ts`; `src/reports/Reports.tsx`; `tests/reports.mjs`; `tests/reports-browser.mjs`
+**Gap.** Assignees can mark and clear blockers on accepted requests. Reports and CSV show the current blocker within the viewer’s readable conversations. Anonymous aggregate suppression is delivered. Original channel-creation times, imported message volume and separate decision resolution remain unavailable and disclosed. Missing: the 1,000-member / 5,000-channel capacity repeat, retention jobs (NOOK-038), failed workflows (NOOK-026), client-health detail beyond registered push devices (NOOK-021), connector sync beyond import jobs (NOOK-025/027) and scheduled report delivery.
 
 #### NOOK-049 — Team capacity and complete directories
 

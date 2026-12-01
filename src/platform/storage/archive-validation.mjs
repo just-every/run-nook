@@ -111,13 +111,25 @@ export async function validateNormalizedArchive({read,manifest,db,tables:stagedT
  for(const [cid,rs] of reads){check(conv.has(cid),'invalid_read_conversation');const ms=messageGroups.get(cid)??[],counts=new Map();let n=0;for(const r of rs.sort((a,b)=>a.seq-b.seq)){check(participant(cid,r.user)&&integer(r.seq)&&r.seq<=conv.get(cid).seq,'invalid_read');while(n<ms.length&&ms[n].sequence<=r.seq){const m=ms[n++];counts.set(m.author,(counts.get(m.author)??0)+1)}check(r.total===n&&r.own===(counts.get(r.user)??0),'invalid_read_counter')}}
  for(const mark of await rawRead('nook_erased_assignees'))check(out.has(mark.outcome)&&out.get(mark.outcome).kind==='commitment'&&!out.get(mark.outcome).erased,'invalid_erased_assignee');
  const versions=groups(rows('outcome_versions'),v=>v.outcome);index(rows('outcome_versions'),v=>tuple(v.outcome,v.version),'duplicate_outcome_version');
+ const validBlocker=row=>row.blocked===undefined||row.blocked===0||(row.blocked===1&&row.status==='accepted');
  for(const o of out.values()){
+  check(validBlocker(o)&&(!o.blocked||o.kind==='commitment'),'invalid_outcome_blocker');
   if(o.erased){check(string(o.id)&&conv.has(o.conversation)&&['decision','commitment'].includes(o.kind)&&integer(o.version,1)&&['recorded','proposed','accepted','reported-complete','cancelled'].includes(o.status)&&!(versions.get(o.id)?.length),'invalid_erased_outcome');continue;}
   check(string(o.id)&&participant(o.conversation,o.author)&&['decision','commitment'].includes(o.kind)&&typeof o.body==='string'&&integer(o.version,1)&&deadline(o.deadline)&&(o.source_version===null||integer(o.source_version,1)),'invalid_outcome');
   check(o.kind==='decision'?o.assignee===null&&['recorded','cancelled'].includes(o.status):(o.assigneeErased?o.assignee===null:participant(o.conversation,o.assignee))&&['proposed','accepted','reported-complete','cancelled'].includes(o.status),'invalid_outcome_status');
   if(o.source){const m=msg.get(o.source);check(m&&!m.deleted&&m.conversation===o.conversation&&integer(o.source_version,1)&&o.source_version<=m.version,'invalid_source_version')}
-  const vs=(versions.get(o.id)??[]).sort((a,b)=>a.version-b.version);check(vs.length===o.version&&vs.every((v,i)=>v.version===i+1),'invalid_outcome_history');const last=vs.at(-1);check(last.body===o.body&&last.status===o.status&&last.deadline===o.deadline,'outcome_history_mismatch');
-  for(let i=0;i<vs.length;i++){const v=vs[i],prior=vs[i-1];check((v.erasedAction?v.actor===null&&o.assigneeErased&&['accepted','reported-complete'].includes(v.status):actors.has(v.actor))&&typeof v.body==='string'&&deadline(v.deadline),'invalid_outcome_revision');if(['accepted','reported-complete'].includes(v.status))check(o.kind==='commitment'&&(v.erasedAction?o.assigneeErased:v.actor===o.assignee)&&prior?.status===(v.status==='accepted'?'proposed':'accepted')&&v.body===prior.body&&v.deadline===prior.deadline,'invalid_assignee_acceptance');else check(v.actor===o.author&&(o.kind==='decision'?['recorded','cancelled']:['proposed','cancelled']).includes(v.status),'invalid_author_revision');if(prior)check(!['cancelled','reported-complete'].includes(prior.status),'terminal_outcome_revised')}
+  const vs=(versions.get(o.id)??[]).sort((a,b)=>a.version-b.version);check(vs.length===o.version&&vs.every((v,i)=>v.version===i+1),'invalid_outcome_history');const last=vs.at(-1);check(last.body===o.body&&last.status===o.status&&last.deadline===o.deadline&&(last.blocked??0)===(o.blocked??0),'outcome_history_mismatch');
+  for(let i=0;i<vs.length;i++){
+   const v=vs[i],prior=vs[i-1],assigneeAction=['accepted','reported-complete'].includes(v.status);
+   check((v.erasedAction?v.actor===null&&o.assigneeErased&&assigneeAction:actors.has(v.actor))&&typeof v.body==='string'&&deadline(v.deadline)&&validBlocker(v),'invalid_outcome_revision');
+   if(assigneeAction){
+    const accepting=prior?.status==='proposed'&&v.status==='accepted'&&!v.blocked;
+    const changingBlocker=prior?.status==='accepted'&&v.status==='accepted'&&(v.blocked??0)!==(prior.blocked??0);
+    const completing=prior?.status==='accepted'&&v.status==='reported-complete';
+    check(o.kind==='commitment'&&(v.erasedAction?o.assigneeErased:v.actor===o.assignee)&&(accepting||changingBlocker||completing)&&v.body===prior.body&&v.deadline===prior.deadline,'invalid_assignee_acceptance');
+   }else check(v.actor===o.author&&(o.kind==='decision'?['recorded','cancelled']:['proposed','cancelled']).includes(v.status),'invalid_author_revision');
+   if(prior)check(!['cancelled','reported-complete'].includes(prior.status),'terminal_outcome_revised');
+  }
  }
  for(const v of rows('outcome_versions'))check(out.has(v.outcome),'orphan_outcome_revision');
  const notes=await validateNotesArchive(readTable,{manifest,actors,conversations:conv,messages:msg,imported,outcomes:out});

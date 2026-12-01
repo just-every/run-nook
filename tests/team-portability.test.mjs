@@ -65,8 +65,14 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_reads VALUES('old-dm',?,1,1,1)").run(creator);
   f.db.prepare("INSERT INTO nook_preferences VALUES(?,'old-dm',0,1)").run(creator);
   f.db.prepare("INSERT INTO nook_thread_follows(user,message) VALUES(?,'dm-message')").run(creator);
-  f.db.prepare("INSERT INTO nook_outcomes VALUES('dm-work','old-dm',?,?,'commitment','Retained commitment','dm-message',1,1,'proposed',NULL)").run(creator,f.owner.operatorId);
-  f.db.prepare("INSERT INTO nook_outcome_versions VALUES('dm-work',1,?,'Retained commitment','proposed',NULL)").run(creator);
+  f.db.prepare("INSERT INTO nook_outcomes(id,conversation,author,assignee,kind,body,source,source_version,version,status,deadline) VALUES('dm-work','old-dm',?,?,'commitment','Retained commitment','dm-message',1,1,'proposed',NULL)").run(creator,f.owner.operatorId);
+  f.db.prepare("INSERT INTO nook_outcome_versions(outcome,version,actor,body,status,deadline) VALUES('dm-work',1,?,'Retained commitment','proposed',NULL)").run(creator);
+  const version=f.db.prepare("INSERT INTO nook_outcome_versions(outcome,version,actor,body,status,deadline,blocked) VALUES('dm-work',?,?,'Retained commitment','accepted',NULL,?)");
+  version.run(2,f.owner.operatorId,0);
+  version.run(3,f.owner.operatorId,1);
+  version.run(4,f.owner.operatorId,0);
+  version.run(5,f.owner.operatorId,1);
+  f.db.prepare("UPDATE nook_outcomes SET version=5,status='accepted',blocked=1 WHERE id='dm-work'").run();
   f.db.prepare("INSERT INTO nook_events VALUES('old-dm',2,'outcome','dm-work',?)").run(creator);f.db.prepare("UPDATE nook_conversations SET seq=2 WHERE id='old-dm'").run();
   f.db.prepare("INSERT INTO nook_reactions VALUES('dm-message',?,'👍',?)").run(creator,now);
   f.db.prepare("INSERT INTO nook_events VALUES('old-dm',3,'reaction','dm-message',?)").run(creator);f.db.prepare("UPDATE nook_conversations SET seq=3 WHERE id='old-dm'").run();
@@ -74,6 +80,8 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_attachments VALUES('dm-deleted-file','old-dm',?,NULL,'','application/octet-stream',0,NULL,0,'deleted',?,NULL,'dm-upload',NULL)").run(creator,now);
   assert.equal((await f.call('/auth/operator/status',{operatorId:creator,status:'inactive'},f.ownerCookie)).status,200);
   await restoredArchive(await exportedArchive(f),{inspect:target=>{
+   assert.deepEqual({...target.db.prepare("SELECT status,blocked FROM nook_outcomes WHERE id='dm-work'").get()},{status:'accepted',blocked:1});
+   assert.deepEqual(target.db.prepare("SELECT blocked FROM nook_outcome_versions WHERE outcome='dm-work' ORDER BY version").all().map(v=>v.blocked),[0,0,1,0,1]);
    assert.equal(target.db.prepare("SELECT description FROM nook_channel_descriptions WHERE conversation='review'").get().description,'Synthetic archived channel description');
    assert.deepEqual({...target.db.prepare('SELECT create_public,create_private,archive FROM nook_workspace_channel_policy').get()},{create_public:'owners',create_private:'admins',archive:'owners'});
    assert.equal(target.db.prepare('SELECT zone FROM nook_profiles WHERE user=?').get(guest).zone,'America/Los_Angeles');
