@@ -109,6 +109,8 @@ export async function offlineOutboxBrowser({browser,origin,owner}){
 
   await post(`/api/conversations/${room.id}/members`,{user:member.user.id})
   await sender.goto(roomUrl)
+  await expect(sender.locator('.nook-app')).toHaveAttribute('data-live-connected','true')
+  await expect(message()).toBeEditable()
   await memberContext.setOffline(true)
   await message().fill(bodies.signedOut)
   await message().press('Enter')
