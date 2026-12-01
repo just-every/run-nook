@@ -74,10 +74,11 @@ async function recordInvitationSent(c:Context,plan:string){
 export async function resendInvitation(c:Context,request:Request,input:Record<string,any>){
  requireManager(c)
  if(Object.keys(input).some(k=>k!=='email'))fail(400,'Choose an invitation to resend')
- const email=normalizeEmail(input.email),plan=await c.one("SELECT p.id,p.issuer,p.issuer_version,p.role,p.guest_expires_at,o.display_name AS name FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
+ const email=normalizeEmail(input.email),plan=await c.one("SELECT p.id,p.issuer,p.issuer_version,p.role,p.guest_expires_at,o.display_name AS name,EXISTS(SELECT 1 FROM nook_invitation_requests r WHERE r.plan=p.id) AS requested FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
  if(!plan)fail(404,'No pending invitation for this address')
  if(plan.guest_expires_at!==null&&plan.guest_expires_at<=Date.now())fail(409,'Guest access has expired. Revoke the invitation before sending one with a new expiry.')
- if(plan.issuer!==c.uid||plan.issuer_version!==c.session.operator.version)fail(403,'The original inviter can resend this invitation while their authority is current. Otherwise, cancel the invitation and prepare a new one.')
+ // Request approval belongs to the reviewer. An ordinary pending plan conflicts with a different issuer.
+ if(plan.issuer!==c.uid||plan.issuer_version!==c.session.operator.version)fail(plan.requested?403:409,'The original inviter can resend this invitation while their authority is current. Otherwise, cancel the invitation and prepare a new one.')
  const response=await sendPreparedInvitation(c,request,plan.id,email,plan.name,plan.role)
  if(response?.status!==202)fail(response?.status===403?403:409,'The invitation could not be resent')
  await recordInvitationSent(c,plan.id)
