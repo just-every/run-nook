@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {signIn} from './auth-support.mjs'
-import {deliveredMail,setMailStatus} from './mail-edge.mjs'
+import {confirmationLink,deliveredMail,holdMailResponse,setMailStatus} from './mail-edge.mjs'
 
 // Real app routes, admission and D1, with mail captured only at the fake provider.
 export async function runInvitationRequests({origin,ownerCookie,call,json,review,publicOther,member,guest,outsider,stamp}){
@@ -57,10 +57,40 @@ export async function runInvitationRequests({origin,ownerCookie,call,json,review
  assert.equal((await list()).find(item=>item.id===declined.id).status,'declined')
  assert.equal(deliveries(declineEmail),0,'a declined request cannot send mail')
  assert.equal((await json('/api/team')).find(item=>item.email===email).status,'invited','mail alone does not activate the invitee')
+ const resend='/api/team/invitations/resend'
+ await call(resend,{method:'POST',body:{email},status:403})
+ assert.equal(deliveries(email),1,'an alternate manager cannot replace the plan issuer’s valid link')
  const accepted=await signIn(origin,email,{requestLink:false})
  assert.equal(accepted.user.role,'member')
  const defaults=(await json('/api/team/default-channels')).channels.filter(channel=>channel.enabled).map(channel=>channel.id)
  const visible=await json('/api/conversations',{cookie:accepted.cookie})
  assert.deepEqual(visible.map(channel=>channel.id).sort(),[...new Set([review.id,...defaults])].sort(),'mailbox confirmation grants only the approved channel and workspace defaults')
  await call(`/api/conversations/${publicOther.id}/messages`,{cookie:accepted.cookie,status:403})
+
+ const cancel=async email=>{
+  const invitee=(await json('/api/team')).find(item=>item.email===email)
+  await call('/auth/invite/cancel',{method:'POST',body:{operatorId:invitee.id}})
+  const preview=await fetch(confirmationLink(origin,email),{redirect:'manual'})
+  assert.equal(preview.status,400,'a cancelled invitation cannot confirm the mailbox')
+ }
+ for(const inFlight of [false,true]){
+  const cancelledEmail=`cancel-${inFlight}-${stamp}@example.test`
+  await submit({email:cancelledEmail,name:'Cancelled teammate'})
+  const request=(await list()).find(item=>item.email===cancelledEmail)
+  if(inFlight){
+   const held=holdMailResponse(origin,cancelledEmail)
+   const issued=decision(request.id,approve)
+   try{
+    await Promise.race([held.reached,issued.then(()=>assert.fail('approval finished before the provider responded'))])
+    assert.equal((await list()).find(item=>item.id===request.id).status,'sending')
+    await cancel(cancelledEmail)
+   }finally{held.release();assert.equal((await issued).status,'cancelled')}
+  }else{
+   assert.equal((await decision(request.id,approve)).status,'approved')
+   await cancel(cancelledEmail)
+  }
+  assert.equal((await list()).find(item=>item.id===request.id).status,'cancelled')
+  assert.equal((await decision(request.id,approve)).status,'cancelled')
+  assert.equal(deliveries(cancelledEmail),1)
+ }
 }

@@ -53,6 +53,22 @@ export function sendInvitationEmail(c:Context,request:Request,email:string,name:
  return authRoute(c.env,new Request(url,{method:'POST',headers,body:JSON.stringify({email,displayName:name,role,returnTo:'/app'})}),audit)
 }
 
+// Base runs this assertion in the same transaction as token issuance.
+export function sendPreparedInvitation(c:Context,request:Request,plan:string,email:string,name:string,role='member',requestId?:string){
+ return sendInvitationEmail(c,request,email,name,role,event=>[[
+  `INSERT INTO nook_guard VALUES(?,EXISTS(
+   SELECT 1 FROM nook_invite_plans p
+   WHERE p.id=? AND p.state='prepared' AND p.issuer=? AND p.issuer_version=? AND ${fullMember('p.issuer')}
+    AND (? IS NULL OR EXISTS(SELECT 1 FROM nook_invitation_requests r WHERE r.id=? AND r.plan=p.id AND r.state='sending'))
+  ))`,[plan,plan,event.actorId,c.session.operator.version,requestId??null,requestId??null],
+ ],['DELETE FROM nook_guard WHERE id=?',[plan]]])
+}
+
+export async function recordInvitationSent(c:Context,plan:string){
+ // Record this exact delivery even if the caller's session ended while the provider was sending.
+ await c.sql("UPDATE nook_invitation_requests SET state='approved' WHERE plan=? AND state='sending'",plan).run()
+}
+
 // Base persists its single-use token before calling the provider. An
 // interrupted approval must never send again if that token may have gone out.
 const deliveryWindow=120_000
@@ -133,22 +149,15 @@ export async function reviewInvitationRequest(c:Context,request:Request,id:strin
   if(updated&&updated.status!=='pending')return {status:updated.status}
   fail(409,'This address already has an account or invitation, or the selected channels changed. Check Team before trying again.')
  }
- // Base adds this assertion to the transaction that issues its token. An
- // expired attempt cannot send if another reviewer has released its plan.
- const response=await sendInvitationEmail(c,request,row.email,row.name,'member',event=>[[
-  `INSERT INTO nook_guard VALUES(?,EXISTS(
-   SELECT 1 FROM nook_invitation_requests r JOIN nook_invite_plans p ON p.id=r.plan
-   WHERE r.id=? AND p.id=? AND r.state='sending' AND p.state='prepared' AND p.issuer=? AND ${fullMember('p.issuer')}
-  ))`,
-  [plan,id,plan,event.actorId],
- ],['DELETE FROM nook_guard WHERE id=?',[plan]]])
+ const response=await sendPreparedInvitation(c,request,plan,row.email,row.name,'member',id)
  if(response?.status!==202){
   await releaseApproval(c,id,plan).catch(error=>{if(!(error instanceof Fault&&[401,409].includes(error.status)))throw error})
   fail(response?.status??503,'Invitation email could not be sent. Check Team and try again.')
  }
- // Finish this exact attempt even if the approver's session has since ended.
- await c.sql("UPDATE nook_invitation_requests SET state='approved' WHERE id=? AND plan=? AND state='sending'",id,plan).run()
- return {status:'approved'}
+ await recordInvitationSent(c,plan)
+ const updated=await current()
+ if(!updated)fail(404,'Invitation request unavailable')
+ return {status:updated.status}
 }
 export async function teamDirectory(c:Context){
  requireManager(c);await c.batch([],undefined,manager,[c.uid]);

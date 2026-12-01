@@ -19,6 +19,8 @@ To invite many people at once, owners and admins use **Invite many people** on t
 
 Members can open **People → Request an invitation** and enter a teammate’s name and email. Return to **Your invitation requests** and choose **Refresh requests** to see whether each request is awaiting review, approved or declined. An owner or admin opens **You → Team → Invitation requests** to decline a request or select initial channels and choose **Approve and send invitation**. The new member joins the selected channels and the workspace defaults after confirming the email.
 
+Cancelling a pending invitation updates the request in People. The original inviter can use **Resend invitation** while they still have the same invitation authority. Another authorized manager can cancel the pending invitation and issue a fresh one with their own channel access.
+
 ## Try a teammate locally
 
 Open the `RER_OPEN` link as the owner, finish `/setup` and create a channel.
