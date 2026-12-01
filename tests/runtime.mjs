@@ -16,7 +16,7 @@ import {mailEdge} from './mail-edge.mjs'
 
 const withoutBrowser=process.argv.includes('--without-browser');
 const suite=process.argv.find(arg=>arg.startsWith('--suite='))?.slice('--suite='.length)??'all';
-assert.ok(['all','core','core-api','core-api-storage','core-api-product','core-browser','installer','unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite),'runtime suite must be all, core, core-api, core-browser or installer');
+assert.ok(['all','core','core-api','core-api-storage','core-api-product','core-browser','installer','unreads','scheduled','reaction-workflows','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite),'unknown runtime suite');
 const root = process.cwd();let state = await mkdtemp(resolve(tmpdir(),'team-chat-d1-'));const states=[state]
 const env = {...process.env,WRANGLER_LOG_PATH:resolve(state,'wrangler.log'),WRANGLER_SEND_METRICS:'false',X_LOCAL_EXPLORER:'false',CI:'true'}
 const cli = ['node_modules/wrangler/bin/wrangler.js']
@@ -90,6 +90,16 @@ try {
  assert.equal((await sql('SELECT count(*) AS n FROM workspace'))[0].n,beforeDenied,'denied empty-workspace read does not initialize state')
  const owner=await registered('NativeOwner'),member=await registered('NativeMember'),outsider=await registered('NativeOutsider'),expired=await registered('ExpiredControl'),revoked=await registered('RevokedControl')
  const c=(await request('/api/conversations',{method:'POST',cookie:owner.cookie,body:{name:'PrivateSessionMatrixMarker',kind:'private',participants:[member.user.id]}})).data
+ if(['all','core','core-api','core-api-product','reaction-workflows'].includes(suite)){
+  const post=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status})
+  const get=(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status})
+  const restart=async()=>{await stop();await start(port)}
+  const wakeHub=async()=>{
+   const hub=await worker.mf.getDurableObjectNamespace('CHAT_HUB')
+   assert.equal((await hub.get(hub.idFromName('workspace')).fetch('https://hub/reminders',{method:'POST'})).status,204)
+  }
+  await(await import('./reaction-workflows.mjs')).reactionWorkflowJourney({post,get,request,owner,member,outsider,registered,check,restart,wakeHub,validateArchive})
+ }
  await sql(`UPDATE oa_sessions SET expires_at=0 WHERE operator_id='${expired.user.id}'`)
  await request('/api/logout',{method:'POST',cookie:revoked.cookie,body:{}})
  const assets=await readdir(resolve(root,'dist/server/assets')); let fnId
@@ -117,7 +127,7 @@ try {
  else{if(!process.argv.includes('--browser-only'))await (await import('./unreads.mjs')).unreadsJourney({post,get,request,owner,member,outsider,check,registered,validateArchive,restart:async()=>{await stop();await start(port)},sql});
  if(!withoutBrowser)await (await import('./unreads-browser.mjs')).unreadsBrowser({origin,owner,member,outsider});}
  }
- if(suite!=='core-browser'&&!['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
+ if(suite!=='core-browser'&&!['unreads','scheduled','reaction-workflows','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
  if(suite!=='core-api-product'){
  await check('BASE-ACCESS-002 same-wire missing/expired/revoked/valid session matrix',async()=>{
   for(const [label,cookie,valid] of [['missing','',false],['expired',expired.cookie,false],['revoked',revoked.cookie,false],['valid',owner.cookie,true]]) {

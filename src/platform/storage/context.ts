@@ -43,9 +43,12 @@ export class Context {
   try{await this.batch(statements,conversation,`${channelWritable('?')} AND (${condition})`,[conversation,...values])}catch(error){await this.writable(conversation);throw error}
  }
  attribution(resource:string):D1PreparedStatement[]{return []}
- event(conversation:string,kind:string,object:string){return [this.sql('UPDATE nook_conversations SET seq=seq+1 WHERE id=?',conversation),this.sql('INSERT INTO nook_events SELECT id,seq,?,?,? FROM nook_conversations WHERE id=?',kind,object,this.uid,conversation)]}
+ event(conversation:string,kind:string,object:string){return conversationEvent(this,conversation,kind,object)}
  async hint(){await this.env.CHAT_HUB.get(this.env.CHAT_HUB.idFromName('workspace')).fetch('https://hub/hint',{method:'POST'}).catch(()=>undefined)}
 }
 export async function context(bindings:StorageBindings,headers:Headers,identity?:Promise<Session|null>){const env={...bindings,...authBindings(bindings)};const session=await(identity??operatorAuth(env).getSession(new Request(env.AUTH_ORIGIN+'/app',{headers})))??fail(401,'Sign in required');const c=new Context(env,session);await c.check();await initializeDefaultChannels(c);return c}
 export type MessageWriter=Pick<Context,'uid'|'sql'|'event'>
+export function conversationEvent(c:Pick<Context,'uid'|'sql'>,conversation:string,kind:string,object:string){
+ return [c.sql('UPDATE nook_conversations SET seq=seq+1 WHERE id=?',conversation),c.sql('INSERT INTO nook_events SELECT id,seq,?,?,? FROM nook_conversations WHERE id=?',kind,object,c.uid,conversation)]
+}
 export function indexMessage(c:Pick<Context,'sql'>,id:string,conversation:string,body:string,source='native'){return c.sql('INSERT INTO nook_search(message,conversation,source,scope,body_lower) VALUES(?,?,?,?,?)',id,conversation,source,'|'+conversation+'|',body.toLowerCase())}

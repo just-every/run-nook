@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import type {Reaction,TeamRequest} from './types'
 import {IconReact} from '../chat/icons'
 import {useDismiss} from '../chat/useDismiss'
-const choices=['👍','❤️','🎉','👀','✅','🙌']
+import {reactionEmojis as choices} from '../family/team-chat/reaction-workflows'
 const names=(row?:Reaction)=>row?.actors.map(a=>a.name).join(', ')
 // The conversation supplies fresh summaries; mutation and actor continuation
 // retain their own authorized doors.

@@ -16,6 +16,7 @@ import {validateIntegrationArchive} from '../../integrations/archive.mjs';
 import {validateReminders} from '../../reminders/archive.mjs';
 import {validateBroadcastArchive} from '../../broadcast/archive.mjs';
 import {validateSchedules} from '../../scheduled/archive.mjs';
+import {validateReactionWorkflows} from '../../reaction-workflows/archive.mjs';
 import {conversionArchive} from '../../team/group-conversion-archive.mjs';
 import { sourceActorId, sourceFileRefs } from '../../imports/slack-records.mjs';
 import {validateRetainedBodies} from '../../team/erasure/retained-archive.mjs';
@@ -71,6 +72,7 @@ export async function validateNormalizedArchive({read,manifest,db,tables:stagedT
  await validateReminders(readTable,manifest,actors,conv,msg);
  await validatePostingArchive(readTable,{manifest,actors,conversations:conv,actions:channelActions});
  const scheduledFiles=await validateSchedules(readTable,manifest,{actors,conversations:conv,messages:msg,attachments:files});
+ await validateReactionWorkflows(readTable,manifest,{actors,conversations:conv,messages:msg,outcomes:out});
  await validateBroadcastArchive(readTable,{manifest,actors,conversations:conv,messages:msg});
  const imported=index(rows('import_records'),r=>r.id,'duplicate_import_record');
  await validateAiSearch(readTable,manifest,actors,conv,msg,imported);

@@ -32,6 +32,8 @@ export const retained = [
  {table:'nook_digest_deliveries',reason:'Member-private source IDs, hashes and quote offsets only, never answer prose. Source/file deletion removes derived deliveries through triggers; member erasure deletes schedules and deliveries; restore disables schedules and never resumes delivery.'},
  {table:'nook_schedule_occurrences',reason:'Body-free occurrence identity and current message references survive source deletion to prevent replay. Scheduled-forward source references and held approval authority in the existing schedule payload are removed and the schedule cancelled by source-deletion triggers; sender erasure removes the schedule. Erasing the schedule owner deletes them.'},
  {table:'nook_schedule_files',reason:'Private template bytes belong only to their schedule owner and follow bounded verified blob erasure; sent copies are independent native files.'},
+ {table:'nook_reaction_workflows',reason:'Member erasure pauses affected definitions, clears personal references and removes an erased publisher’s template text.'},
+ {table:'nook_reaction_workflow_runs',reason:'Body-free run state preserves deduplication and links to native or erased message and request positions.'},
  {table:'nook_group_conversions',reason:'Body-free source/destination links preserve the original fixed audience; erased actor attribution is removed.'},
  {table:'nook_integration_audit',reason:'Body-free integration token use records keep the token name, time, conversation, message ID and outcome; erased people lose attribution.'},
  {table:'nook_posting_policy',reason:'Channel posting levels retain no person or private body.'},

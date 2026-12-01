@@ -1,6 +1,7 @@
 import {drainDigests} from '../../digests/runner'
 import {drainReminders} from '../../reminders/runner'
 import {drainSchedules} from '../../scheduled/runner'
+import {drainReactionWorkflows,workflowSweepMs} from '../../reaction-workflows/runner'
 import {drainSavedReminders} from '../../team/saved-reminders.server'
 import {drainPush} from '../../push/run'
 import {continueErasures} from '../../team/erasure/continuation'
@@ -25,6 +26,7 @@ export class ChatHub extends DurableObject<StorageBindings>{
   // A post-commit hint never waits for delivery: it starts or extends the one
   // running broadcast and returns. The alarm and authoritative replay repair any miss.
   if(new URL(request.url).pathname==='/reminders'){await this.soon(0);return new Response(null,{status:204})}
+  if(new URL(request.url).pathname==='/reaction-workflows'){await this.soon(workflowSweepMs);return new Response(null,{status:204})}
   if(new URL(request.url).pathname==='/hint'){this.ctx.waitUntil(this.broadcast());await this.soon(1000);return new Response(null,{status:204})}
   const info=JSON.parse(request.headers.get('x-nook-subscriber')??'null') as Subscriber;if(!info||request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:400});if(!await this.active(info))return new Response('Sign in required',{status:401});info.key=crypto.randomUUID();
   const pair=new WebSocketPair(),client=pair[0],server=pair[1];this.ctx.acceptWebSocket(server);server.serializeAttachment(info);await this.deliver(server,true);await this.soon(1000);return new Response(null,{status:101,webSocket:client})
@@ -55,6 +57,7 @@ export class ChatHub extends DurableObject<StorageBindings>{
   // remain connected. D1 replay, never the hint, decides which events are missing.
   let personalNext:number|null=null;try{personalNext=await drainReminders(this.env)}catch{console.error('Reminder scheduling failed');personalNext=Date.now()+60_000}
   let scheduleNext:number|null=null;try{scheduleNext=await drainSchedules(this.env)}catch{console.error('Scheduled message pass failed');scheduleNext=Date.now()+60_000}
+  let workflowNext:number|null=null;try{workflowNext=await drainReactionWorkflows(this.env)}catch{console.error('Reaction workflow pass failed');workflowNext=Date.now()+workflowSweepMs}
   let reminderNext:number|null=null;try{reminderNext=await drainSavedReminders(this.env)}catch{console.error('Saved reminder scheduling failed');reminderNext=Date.now()+60_000}
   let digestNext:number|null=null;try{digestNext=await drainDigests(this.env)}catch{console.error('Digest scheduling failed');digestNext=Date.now()+60000}
   await this.broadcast();await recoverDeletes(this.env);await drainBlobs(this.env);await continueErasures(this.env);
@@ -66,7 +69,7 @@ export class ChatHub extends DurableObject<StorageBindings>{
   const live=this.ctx.getWebSockets().length||(await this.env.DB.prepare('SELECT object_key FROM nook_object_deletes UNION ALL SELECT operation FROM nook_erasure_work LIMIT 1').first())?Date.now()+1000:null
   const multipart=await this.env.DB.prepare('SELECT MIN(expires) AS expires FROM nook_multipart_uploads').first<{expires:number|null}>();
   const multipartNext=multipart?.expires==null?null:Math.max(multipart.expires,Date.now()+60000);
-  const at=[multipartNext,live,next,pushNext,reminderNext,scheduleNext,personalNext,digestNext].filter((value):value is number=>value!==null);if(at.length)await this.soon(Math.max(Math.min(...at)-Date.now(),1000))
+  const at=[multipartNext,live,next,pushNext,reminderNext,scheduleNext,workflowNext,personalNext,digestNext].filter((value):value is number=>value!==null);if(at.length)await this.soon(Math.max(Math.min(...at)-Date.now(),1000))
  }
  async webSocketMessage(socket:WebSocket){await this.deliver(socket,true)}
  // The configured compatibility date lets the runtime complete the close handshake.

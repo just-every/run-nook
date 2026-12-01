@@ -1,6 +1,7 @@
 import {fail} from '../family/team-chat/domain'
+import {reactionEmojis as emojis} from '../family/team-chat/reaction-workflows'
 import {Context} from '../platform/storage/context'
-export const emojis=['👍','❤️','🎉','👀','✅','🙌'] as const
+import {queueReactionRequest} from '../reaction-workflows/queue'
 // The visible message window shares one bounded reaction projection. Actor
 // continuation still uses the ordinary, currently authorized public endpoint.
 export async function messageReactions(c:Context,conversation:string,ids:string[]){
@@ -36,6 +37,7 @@ export async function react(c:Context,id:string,input:Record<string,any>){
  await c.writeBatch([
   c.sql(`UPDATE nook_conversations SET seq=seq+1 WHERE id=? AND ${input.add?'NOT ':''}${exists}`,m.conversation,id,c.uid,input.emoji),
   c.sql(`INSERT INTO nook_events SELECT id,seq,'reaction',?,? FROM nook_conversations WHERE id=? AND ${input.add?'NOT ':''}${exists}`,id,c.uid,m.conversation,id,c.uid,input.emoji),
+  ...(input.add?[queueReactionRequest(c,m.conversation,id,input.emoji)]:[]),
   input.add?c.sql('INSERT OR IGNORE INTO nook_reactions VALUES(?,?,?,?)',id,c.uid,input.emoji,new Date().toISOString()):c.sql('DELETE FROM nook_reactions WHERE message=? AND user=? AND emoji=?',id,c.uid,input.emoji)
  ],m.conversation,'EXISTS(SELECT 1 FROM nook_messages WHERE id=? AND deleted=0)',[id]);
  await c.hint();return reactions(c,id)

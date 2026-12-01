@@ -26,6 +26,7 @@ import {defaultChannels,updateDefaultChannels} from './default-channels.server'
 import {browseChannels,joinChannel} from './channels.server'
 import {channelDetails,updateChannel,transferChannel,archiveChannel,leaveChannel} from './channel-lifecycle.server'
 import {reactions,react,reactionActors} from './reactions.server'
+import {changeReactionWorkflow,previewReactionWorkflow,reactionWorkflow} from '../reaction-workflows/service'
 import {prepareInvitation,teamDirectory,regrant,removeAccess,cancelPreparation} from './invitations.server'
 import {previewBulk,sendBulk,resendInvitation} from './bulk-invitations.server'
 import {preview} from './preview.server'
@@ -110,6 +111,11 @@ export async function teamRoute(c:Context,request:Request,input:Record<string,an
   if(method==='PATCH')return Response.json(await reorderBookmarks(c,parts[2],input))
  }
  if(parts[1]==='channels'&&parts[3]==='bookmarks'&&parts.length===5&&method==='DELETE')return Response.json(await removeBookmark(c,parts[2],parts[4]))
+ if(parts[1]==='channels'&&parts[3]==='reaction-workflow'){
+  if(parts.length===4&&method==='GET')return Response.json(await reactionWorkflow(c,parts[2]))
+  if(parts.length===4&&method==='PATCH')return Response.json(await changeReactionWorkflow(c,parts[2],input))
+  if(parts.length===5&&parts[4]==='preview'&&method==='POST')return Response.json(await previewReactionWorkflow(c,parts[2],input))
+ }
  if(parts[1]==='channels'&&parts.length===4){
   if(parts[3]==='posting'&&method==='GET')return Response.json(await postingPermissions(c,parts[2]))
   if(parts[3]==='posting'&&method==='PATCH')return Response.json(await updatePosting(c,parts[2],input))
