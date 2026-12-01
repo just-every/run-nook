@@ -8621,7 +8621,7 @@
       "executable": false
     },
     "tests/push/routing.mjs": {
-      "sha256": "0ca13e69c87720aa09ce1a6e7127e0075bd1408c98d70af53976759b57421afb",
+      "sha256": "c0053d757fc566be7da10de312ed24a5b58213f5136b6b3fa1982c170ee0759e",
       "executable": false
     },
     "tests/push/setup-failure.mjs": {

@@ -4,9 +4,9 @@ import {until} from './fixture.mjs';
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export async function routing(c){
  const {call,db,member,sender,device,room,send,rows,delivered,received,read,sync,register}=c;
- const dm=await call('/api/conversations','POST',{name:member.user.name,kind:'dm',participants:[member.user.id]},sender.cookie);
- const direct=await send(dm);const [notice]=await delivered(direct);
- assert.equal(notice.value.body,'sender sent a message in DM with sender\n'+direct.body);assert.equal(new URL(notice.value.url).searchParams.get('conversation'),dm.id);assert.equal((await sync()).badge,1);await read(dm);assert.equal((await sync()).badge,0);
+ const dm=await call('/api/conversations','POST',{name:member.user.name,kind:'dm',participants:[member.user.id]},c.ownerCookie);
+ const direct=await send(dm,{},c.ownerCookie);const [notice]=await delivered(direct);
+ assert.equal(notice.value.body,'Owner sent a message in DM with Owner\n'+direct.body);assert.equal(new URL(notice.value.url).searchParams.get('conversation'),dm.id);assert.equal((await sync()).badge,1);await read(dm);assert.equal((await sync()).badge,0);
  const thread=await room('Followed thread'),root=await send(thread);
  await call(`/api/conversations/${thread.id}/preferences`,'PATCH',{followed:true},member.cookie);
  const unfollowed=await send(thread,{parent:root.id});assert.deepEqual(await rows(unfollowed),[],'conversation follow alone never pushes');
