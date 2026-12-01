@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 88 | 51 | 140 |
+| Core | 1 | 89 | 50 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 105 | 53 | 159 |
+| Full target | 1 | 106 | 52 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -442,7 +442,7 @@ Core · target · **missing** · From NOOK-021 · Rules D-1 · Register R-2
 
 #### NOOK-022 — In-context voice, video and screen sharing
 
-Core · target · **missing** · Rules D-1 · Register R-10
+Core · target · **partial** · Rules D-1 · Register R-10
 
 **Requirement.** Start a one-click audio/video huddle in any authorized channel or DM, discover/join the ongoing call, invite current participants and move between supported clients. Support device selection, mute, camera, screen/window sharing, participant roster, hand raise, captions, keyboard controls, reconnect and explicit end/leave. Supported size: up to 50 participants per huddle with up to 25 cameras on at once (Slack's paid bar), several simultaneous screen shares and grid/speaker layouts that adapt at 390 width; above the limit a joiner sees an honest "This huddle is full (50 of 50)" state with an option to be told when space opens, never a silent degraded join. Use integrated media infrastructure such as LiveKit Cloud or Twilio with scoped short-lived tokens, disclosed media processing and TURN relay operation. Joining, guest entry, screen content and call artifacts follow current conversation/org policy; revocation terminates admission. Recording/transcription is off until participants receive notice and policy-required consent; NOOK-024 governs artifacts. `/huddle` (NOOK-092) starts or joins a call through this clause. A call invite rings or alerts every one of the invitee's devices regardless of NOOK-073 activity routing; no phone is held because the invitee is active on desktop.
 
@@ -453,8 +453,8 @@ Core · target · **missing** · Rules D-1 · Register R-10
 4. At 50 participants with 25 cameras on across desktops and phones, measure p95 join time ≤ 3 s, audio continuity (no gap over 500 ms in a 10-minute session on the target network) and screen-share legibility (10-pt text readable at 390 width); a 51st joiner sees the full state.
 5. With the invitee active on a desktop app or focused web client, an invite still rings their phone.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** Two-person browser huddles on self-hosted LiveKit. `tests/huddle-journey.mjs` proves two-way microphone and camera tracks, screen sharing, voice in a DM via the huddle slash command, copied-link refusal for outsiders, return to the copied link after sign-in, and the two-seat limit. Channel removal closes the live room and invalidates a previously issued credential, even when membership returns before the next access check. The local run uses synthetic media and a real LiveKit server.
+**Gap.** Cross-device three-person journey, device selection, captions, hand raise, network interruption and TURN failures, the 50-person capacity and measurement bar, and cross-device call invites remain unproved or unbuilt. R-10 remains pending.
 
 #### NOOK-023 — Zoom, Google Meet and Teams meetings
 

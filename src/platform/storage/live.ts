@@ -11,6 +11,7 @@ import {authFence,authority,type StorageBindings,Context} from './context'
 import {recoverDeletes} from './files'
 import {drainNotifications} from '../../notify/run'
 import {mailSend} from '../../notify/sender'
+import {Huddles} from './huddles'
 import {attentionSignature} from './workspace-signature'
 type Subscriber={id:string;uid:string;version:number;key:string}
 const ATTENTION='@attention'
@@ -21,7 +22,9 @@ function closeSocket(socket:WebSocket,code:number,reason:string){try{socket.clos
 // whatever access no longer allows, and the close follows.
 function revokeSocket(socket:WebSocket,code:number,reason:string){try{socket.send(JSON.stringify({type:'refresh'}))}catch{}closeSocket(socket,code,reason)}
 export class ChatHub extends DurableObject<StorageBindings>{
+ private huddles=new Huddles(this.ctx,this.env)
  async fetch(request:Request){
+  if(new URL(request.url).pathname==='/huddle'&&request.method==='POST')return this.huddles.fetch(request)
   // A post-commit hint never waits for delivery: it starts or extends the one
   // running broadcast and returns. The alarm and authoritative replay repair any miss.
   if(new URL(request.url).pathname==='/reminders'){await this.soon(0);return new Response(null,{status:204})}
@@ -51,6 +54,7 @@ export class ChatHub extends DurableObject<StorageBindings>{
  // a due notification send or retry.
  async soon(delay:number){const at=Date.now()+delay,current=await this.ctx.storage.getAlarm();if(current===null||current>at)await this.ctx.storage.setAlarm(at)}
  async alarm(){
+  if(await this.huddles.alarm())return
   // Durable periodic frontier comparison repairs a lost final hint while clients
   // remain connected. D1 replay, never the hint, decides which events are missing.
   let personalNext:number|null=null;try{personalNext=await drainReminders(this.env)}catch{console.error('Reminder scheduling failed');personalNext=Date.now()+60_000}

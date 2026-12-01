@@ -18,3 +18,11 @@ export const loadWorkspace=createServerFn({method:'GET'}).handler(async()=>{
   return {user:snapshot.user,conversations:snapshot.conversations,route,snapshot,localDevelopment:developmentMail(env)}
  }catch(error){if(error instanceof Fault&&error.status===401)throw redirect({href:'/signin'});throw error}
 })
+
+export const loadHuddle=createServerFn({method:'GET'}).inputValidator((value:string)=>value).handler(async({data})=>{
+ const [{getRequestHeaders},{requestRepository},{huddleConversation,huddleScope}]=await Promise.all([
+  import('@tanstack/react-start/server'),import('./platform/request.server'),import('./platform/storage/huddles'),
+ ])
+ const context=await requestRepository().authenticated(getRequestHeaders())
+ return huddleScope(context,huddleConversation(data))
+})

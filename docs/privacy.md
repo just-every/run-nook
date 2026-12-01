@@ -16,6 +16,8 @@ Messages and product records are stored in D1; file bytes are stored in the priv
 
 Nook has no AI feature. Sign-in, invitation and opted-in notification email uses the provider configured by the workspace owner. Local development sends and stores no email and has no mail viewer; local sign-in uses the checkout's private development session. Notification emails contain sender and conversation names and links, never message bodies, file names, urgent reasons or commitment wording.
 
+When browser huddles are enabled, the workspace owner’s LiveKit server processes live microphone, camera and screen-share tracks, participant display names and connection metadata. The server’s location and log retention are set by the workspace owner. Nook does not record or transcribe huddles or include their media in backups. A copied huddle link carries the conversation ID and requires a current membership check before entry.
+
 ## Push notifications
 
 Push is off until you enable it in **You**. Your installation sends encrypted Web Push directly to your browser's Apple, Google or Mozilla push service. No RER relay is used. The encrypted payload includes the sender's name, channel name (or "a direct conversation"), opaque recipient and delivery IDs, a link to the authenticated conversation/message, a notification tag and badge count. It excludes message bodies, commitment wording, urgent reasons and file names. These displayed names may be visible on your lock screen according to your device settings.

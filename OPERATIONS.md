@@ -74,6 +74,38 @@ the same mail mode. Production auth requires the exact HTTPS origin,
 `AUTH_LOCAL=false` and Cloudflare's `CF-Connecting-IP`.
 
 
+## Browser huddles
+
+Huddles are optional. Run a self-hosted LiveKit server for the installation.
+Set `room.auto_create: false` in LiveKit and keep the media service dedicated
+to this installation. Nook explicitly creates two-seat rooms. It checks that a
+fresh room name rejects automatic admission before issuing credentials. With
+auto-creation disabled, deleting a room also rejects previously issued
+credentials for that room. LiveKit processes live media, participant display
+names and connection metadata. Nook sends no mail and creates no recording,
+transcript or archive entry for the call itself.
+
+Set `LIVEKIT_URL` to the LiveKit HTTPS origin, reachable from both the Worker
+and users’ browsers. Expose LiveKit’s WebSocket signaling and WebRTC ports
+according to its [self-hosting guide](https://docs.livekit.io/home/self-hosting/deployment/).
+Set `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` to an installation-specific
+LiveKit key and a secret of at least 32 characters. For an owner-account
+deployment put all three values in the private mode-0600 deploy env file.
+An existing Worker can enable or update the service with
+`rer deploy --env-file FILE --set-secret LIVEKIT_URL,LIVEKIT_API_KEY,LIVEKIT_API_SECRET`.
+Close active LiveKit rooms before moving the endpoint or rotating credentials.
+
+For local use, run `rer setup` if needed, add the three settings to the checkout’s
+private `.dev.vars`, then start `rer dev`. A local installation can use a
+loopback HTTP origin for LiveKit. Use the same settings on both sides and keep
+LiveKit room auto-creation disabled for local testing too.
+
+To verify the browser call locally, run `pnpm build:app`, install Chromium with
+`pnpm exec playwright install chromium`, and run `pnpm test:huddles`. The test
+starts a disposable LiveKit 1.9.11 container over loopback on a Linux Docker host.
+You can set `NOOK_LIVEKIT_BIN` to a local LiveKit 1.9.11 executable and run the
+same test without Docker.
+
 ## Email notifications
 
 C14 in CONTRACT.md is the delivery contract. What an operator needs to know:
