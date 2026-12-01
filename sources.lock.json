@@ -1624,6 +1624,10 @@
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "executable": false
     },
+    "migrations/0109_request_followups.sql": {
+      "sha256": "95453f2fbca2b9567be0a7f38b74ee96e73f5ca53e4c396b6a4b79dca6de4160",
+      "executable": false
+    },
     "OPERATIONS.json": {
       "sha256": "6faa9c4609e691f56f26e2c4c72f95eb49810d4227bb48cc3795c796ac57829f",
       "executable": false
@@ -7248,6 +7252,10 @@
       "sha256": "e8b6467264fde9f2623736a9367f99d30787e9e97a6dbcf9a006d833be016362",
       "executable": false
     },
+    "src/platform/storage/request-followups.ts": {
+      "sha256": "da05d5e603453a66e76d6a200baf06d6fe43ffe251d97085d4cf2a3a8aad05a6",
+      "executable": false
+    },
     "src/platform/storage/thread-badge.ts": {
       "sha256": "50018416b641877c6dc46173d87507649939600d069f1e1b2eff8f944d6d16db",
       "executable": false
@@ -8674,6 +8682,10 @@
     },
     "tests/reports.mjs": {
       "sha256": "ca09da28846654d3667f2280c121db9d38ef5aa460908a9598a9f21ea377e5ab",
+      "executable": false
+    },
+    "tests/request-followup.mjs": {
+      "sha256": "89264c1881c82a1908cb95017a39a3c03dc658cd86ab5ccb0378ee64d04ca74f",
       "executable": false
     },
     "tests/runtime-portability.mjs": {

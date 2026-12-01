@@ -18,10 +18,11 @@ export async function requestFollowupWake(c:Context,now:number,today:string,zone
   MIN(CASE WHEN o.deadline<? AND f.snooze_until>? THEN f.snooze_until END) AS snooze
   FROM nook_outcomes o ${requestFollowupChoices}
   WHERE o.assignee=? AND ${datedRequest} AND ${conversationAccess('o.conversation','o.assignee')}`, [today,today,now,c.uid])
- // A browser timer cannot represent a delay of more than about 24 days.
- const nextMonth=now+24*86400000
- const due=wake?.deadline&&wake.deadline<=localDate(nextMonth,zone)?occurrenceAt(wake.deadline+'T00:00',zone):wake?.deadline?nextMonth:null
- return [due,wake?.snooze??null]
+ if(!wake?.deadline)return [wake?.snooze??null]
+ // Recheck distant deadlines before the browser timer's delay limit.
+ const timerLimit=now+24*86400000
+ const due=wake.deadline>localDate(timerLimit,zone)?timerLimit:occurrenceAt(wake.deadline+'T00:00',zone)
+ return [due,wake.snooze]
 }
 
 export async function actOnRequestFollowup(c:Context,key:string,input:Record<string,unknown>){

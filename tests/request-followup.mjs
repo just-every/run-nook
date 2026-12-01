@@ -61,6 +61,8 @@ export async function requestFollowupJourney({browser=false}={}){
   assert.equal(followups(await attention(cookie)).some(item=>item.outcome.id===accepted.id),false)
   await triage(commitment,cookie,'done',undefined,404)
 
+  const waitingAtRevocation=await request('Send the meeting agenda')
+  assert.ok(followups(await attention(cookie)).some(item=>item.outcome.id===waitingAtRevocation.id))
   await triage(revised,cookie,'snooze',snoozeUntil+3600000)
   await call(`${path}/members`,'POST',{user:recipient.user.id,remove:true},ownerCookie)
   const removed=await attention(cookie)
@@ -76,7 +78,7 @@ async function verifyRequestCards({origin,ownerCookie,cookie,midnight,waiting,ac
  const setup=await fetch(origin+'/setup',{method:'POST',redirect:'manual',headers:{origin,cookie:ownerCookie,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'})
  assert.equal(setup.status,303)
  const {chromium,expect}=await import('@playwright/test')
- const browser=await chromium.launch({channel:'chromium',headless:true,...(process.env.NOOK_TEST_CHROMIUM?{executablePath:process.env.NOOK_TEST_CHROMIUM}:{})})
+ const browser=await chromium.launch({channel:'chromium',headless:true})
  try{
   const page=await browser.newPage()
   const separator=cookie.indexOf('=')
