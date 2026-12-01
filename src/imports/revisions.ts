@@ -7,7 +7,7 @@ import {publishedImport} from './projection'
 
 export type ImportedRevision={
  body:string;sourceTimestamp:string;edited:boolean;state:'previous'|'current';
- provenance:{id:string|null;source:'Slack'|'Mattermost'|'Campfire'|'Imported';namespace:string};
+ provenance:{id:string|null;source:'Slack'|'Mattermost'|'Campfire'|'Microsoft Teams'|'Imported';namespace:string};
  pass:{jobId:string;planId:string|null;importedAt:number|null}|null;
 }
 export type ImportedRevisionHistory={message:string;conversation:string;revisions:ImportedRevision[];current:ImportedRevision}
@@ -51,9 +51,9 @@ type Receipt=ProvenanceRow&{predecessorId?:string}
 type Value={id:string;job:string;owner:string;conversation:string;body:string;sourceTimestamp:string;sourceRecord:Record<string,unknown>;erased?:boolean}
 const object=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value)
 const unavailable=()=>fail(409,'Imported revision history is unavailable because its retained source binding changed')
-const sourceName=(job:string):ImportedRevision['provenance']['source']=>job.startsWith('slack-')?'Slack':job.startsWith('mattermost-')?'Mattermost':job.startsWith('campfire-')?'Campfire':'Imported'
+const sourceName=(job:string):ImportedRevision['provenance']['source']=>job.startsWith('slack-')?'Slack':job.startsWith('mattermost-')?'Mattermost':job.startsWith('campfire-')?'Campfire':job.startsWith('teams-')?'Microsoft Teams':'Imported'
 function wasEdited(source:ImportedRevision['provenance']['source'],record:Record<string,unknown>){
- if(source==='Slack')return !!record.edited
+ if(source==='Slack'||source==='Microsoft Teams')return !!record.edited
  const changed=typeof record.created_at==='string'&&typeof record.updated_at==='string'&&record.created_at!==record.updated_at
  const rich=record.richText
  return changed||object(rich)&&typeof rich.created_at==='string'&&typeof rich.updated_at==='string'&&rich.created_at!==rich.updated_at

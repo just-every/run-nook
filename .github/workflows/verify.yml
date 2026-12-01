@@ -49,7 +49,7 @@ jobs:
             command: node scripts/ci-stage.mjs 'node --test --test-concurrency=1 tests/push-journey.mjs' 'pnpm test:runtime --suite=core-api-storage && node --test --test-concurrency=1 tests/thread-delivery.mjs && node --test tests/audit-runtime.mjs'
           - stage: imports and navigation
             browser: true
-            command: node scripts/ci-stage.mjs 'pnpm test:runtime --suite=mattermost-imports' 'pnpm test:runtime --suite=campfire-imports && node tests/workspaces-browser.mjs && pnpm test:runtime --suite=keyboard'
+            command: node scripts/ci-stage.mjs 'pnpm test:runtime --suite=mattermost-imports && pnpm test:runtime --suite=teams-imports' 'pnpm test:runtime --suite=campfire-imports && node tests/workspaces-browser.mjs && pnpm test:runtime --suite=keyboard'
           - stage: integrations and composition
             browser: true
             command: node scripts/ci-stage.mjs 'node --test tests/notification-apps.mjs' 'pnpm test:runtime --suite=integrations && pnpm test:runtime --suite=composition'

@@ -4,7 +4,14 @@ import type { ImportSource } from './door-client';
 export function SourceMapping({ kind, source, review, onChange, busy }: {
     kind: ImportSource; source: any; review: any; onChange: (review: any) => void; busy: boolean;
 }) {
-    if (kind === 'slack' || kind === 'gchat') return <fieldset disabled={busy}><MappingForm source={source} review={review} setReview={onChange} /></fieldset>;
+    if (kind === 'slack' || kind === 'gchat' || kind === 'teams') return <fieldset disabled={busy}>
+        {kind === 'teams' && source.omissions.some((item: any) => item.kind === 'channel') && <>
+            <h3>Channels unavailable for import</h3>
+            <ul>{source.omissions.filter((item: any) => item.kind === 'channel').map((item: any) => <li key={item.key}>{item.detail}</li>)}</ul>
+        </>}
+        {kind === 'teams' && !source.channels.length ? <p>Choose an export with a known historical audience and complete message pages.</p>
+            : <MappingForm source={source} review={review} setReview={onChange} />}
+    </fieldset>;
     const mattermost = kind === 'mattermost';
     const label = (id: string) => source.actors.find((actor: any) => actor.sourceId === id)?.label ?? id;
     return <fieldset disabled={busy}>
@@ -28,7 +35,8 @@ export function SourceMapping({ kind, source, review, onChange, busy }: {
 
 export function mappingReady(kind: ImportSource, source: any, review: any) {
     if (!review.namespace) return false;
-    if (kind === 'slack' || kind === 'gchat') return review.channels.length > 0 && source.actors.every((actor: any) => Object.hasOwn(review.actors, actor.sourceId));
+    if (kind === 'teams' && review.exportAuthorized !== true) return false;
+    if (kind === 'slack' || kind === 'gchat' || kind === 'teams') return review.channels.length > 0 && source.actors.every((actor: any) => Object.hasOwn(review.actors, actor.sourceId));
     return source.actors.every((actor: any) => !(actor.required || actor.participant) || review.actors[actor.sourceId])
         && (kind !== 'mattermost' || source.roleInventory.every((role: string) => review.roles[role] === 'historical-only'));
 }

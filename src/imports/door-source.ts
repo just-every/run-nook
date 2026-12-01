@@ -3,8 +3,10 @@ import { kitSource } from './source';
 import { decodeRoleCapture, encodeRoleEffect } from './role-decisions';
 import { assertImportEffect } from './formats.mjs';
 import { assertLocalCredentials } from './browser-runtime/credentials';
+import { sourceNames } from './door-client';
+import { assertTeamsReview } from './teams.mjs';
 
-export const vendors = { slack: 'Slack', campfire: 'Campfire', mattermost: 'Mattermost', gchat: 'Google Chat' } as const;
+export const vendors = sourceNames;
 export type ImportVendor = keyof typeof vendors;
 export const doorKey = 'nook-history-imports-v1';
 export function sourceName(name: string) {
@@ -23,6 +25,8 @@ export function decodeDoorPacket(input: any, kind: ImportVendor, workspace: stri
     || !input.capture || input.capture.namespace !== input.namespace || input.capture.archiveDigest !== input.archiveDigest
     || !/^[a-f0-9]{64}$/.test(input.archiveDigest)) throw Error('Invalid reviewed source bundle');
   if (kind==='gchat' && input.capture.sourceType!=='gchat') throw Error('Invalid Google Chat source declaration');
+  if ((kind === 'teams' || input.capture.sourceType === 'teams') && kind !== input.capture.sourceType) throw Error('Invalid Microsoft Teams source declaration');
+  if (kind === 'teams') assertTeamsReview(workspace, input.capture, input.review);
   assertLocalCredentials(input);
   const capture = structuredClone(input.capture);
   decodeRoleCapture(capture);

@@ -1,6 +1,8 @@
 import { publicCampfire, publicMattermostInspection, summaryCampfire, mattermostSummary, campfireFileHashes, mattermostFileHashes } from '../formats.mjs';
+import { publicTeamsInspection } from '../teams.mjs';
 
 export function publicLocalInspection(inspected: any, kind: string, users: any[]) {
+  if (kind === 'teams') return publicTeamsInspection(inspected);
   if (kind === 'mattermost') return publicMattermostInspection(inspected, users);
   if (kind === 'campfire') return publicCampfire(inspected, users);
   return {
@@ -23,6 +25,7 @@ export function publicLocalSummary(capture: any) {
       channels: capture.channels.map(({ sourceRecord, ...channel }: any) => channel),
       actors: capture.actors.map(({ sourceRecord, ...actor }: any) => actor),
       archiveDigest: capture.archiveDigest, captureDigest: capture.digest,
+      ...(capture.sourceType === 'teams' ? { exportAuthority: capture.exportAuthority } : {}),
       completeness: 'unknown', sourceAuthenticityVerified: false,
       ...(capture.cutover ? { cutover: capture.cutover } : {}),
       ...(capture.delta ? { delta: {

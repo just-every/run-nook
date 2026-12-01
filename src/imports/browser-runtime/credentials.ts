@@ -50,5 +50,6 @@ export function credentialOmissions(kind: string) {
   return [{ kind: 'source-authentication', reason: 'credentials-withheld-locally',
     detail: kind === 'campfire'
       ? 'Source passwords, bot keys, sessions and authentication tables stay on this device.'
+      : kind === 'teams' ? 'Microsoft Graph credentials are not part of the reviewed import.'
       : 'Source passwords, authentication data, sessions and account credentials stay on this device.' }];
 }

@@ -1,6 +1,6 @@
 import {ImportedRevisions} from './ImportedRevisions';
 export type SlackPresentation = {
-    source?: 'Mattermost' | 'Google Chat';
+    source?: 'Mattermost' | 'Google Chat' | 'Microsoft Teams';
     links?:{url:string;href:string|null}[];
     pinned?:boolean;
     text: string;
