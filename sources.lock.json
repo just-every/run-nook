@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "b708e4877d7c80c63ca8cabc16b0ec6d41fbdca74c6f41fbbf281fc9af44eefe",
+      "sha256": "bb94cb31b39f3fab0158e6d141b0894b0252ee34189ea70d34a01a07ac26fc18",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1d9c414a7044c5594767fef74b56a429f9d09f5cd70f9ea99bed70c985ef27b8",
+      "sha256": "eba67bee9ebd87c21eea53b7c7e3575e01436de49310313f18b8c3ba3bd7e866",
       "executable": false
     },
     "DEMO.md": {
@@ -721,7 +721,7 @@
       "executable": false
     },
     "docs/decisions-and-commitments.md": {
-      "sha256": "2e3c37d278f15fd526f95dae217233a0ae5e95a7babe701aaaab7c29e05a306a",
+      "sha256": "b5e9b517abb72d754bd8afb577a9638a3f4a5014c9f7a343ee502450ab475273",
       "executable": false
     },
     "docs/deleting-and-erasing.md": {
@@ -1622,6 +1622,10 @@
     },
     "migrations/0108_business_retired.sql": {
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
+      "executable": false
+    },
+    "migrations/0109_reaction_workflows.sql": {
+      "sha256": "2663858e149280e1f342237e256ffbc3919a72f211f88eb026b601946d9e95ff",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -6196,6 +6200,10 @@
       "sha256": "7e4cb1971179cb9ab6b20d57e77d7f1c55f7118eb363543b39e34a51bfbcf2c0",
       "executable": false
     },
+    "src/family/team-chat/reaction-workflows.ts": {
+      "sha256": "73d86dd5dbcf9899b33fd8b1d58b08aa954659c8640cf4c6dce158cfbe4100ac",
+      "executable": false
+    },
     "src/family/team-chat/README.md": {
       "sha256": "251a6760c2b4dd3b72af5e1f4856bd721687a74bc31c9f980af30161d113a1d4",
       "executable": false
@@ -7241,7 +7249,7 @@
       "executable": false
     },
     "src/platform/storage/portability.mjs": {
-      "sha256": "b676495c4c507c778a04cbf3b3bf9d0910c9c45a9ebfe54388a5797cfa83727b",
+      "sha256": "9baef62f4eea2921f47fcf49e238707930afd3fa247c1df29f32e6202e469103",
       "executable": false
     },
     "src/platform/storage/read.ts": {
@@ -7402,6 +7410,26 @@
     },
     "src/push/subscription.ts": {
       "sha256": "28574f0630861d263126b9169c88c7bf3764cd1432980b24f8b2bf3d573d0d68",
+      "executable": false
+    },
+    "src/reaction-workflows/archive.mjs": {
+      "sha256": "0ccbccf3f20d03483ab06f0a812d49e7890152de2ebced71910da7b1d010541f",
+      "executable": false
+    },
+    "src/reaction-workflows/queue.ts": {
+      "sha256": "074a7cec25ac9df6cee8ccd939efb826ee7576d6050f069eff0f9c62b24ddf17",
+      "executable": false
+    },
+    "src/reaction-workflows/ReactionWorkflowSettings.tsx": {
+      "sha256": "39a3b736968fc5d64f677fa6e5cb2db45d84520901d33df60092acc1c2695661",
+      "executable": false
+    },
+    "src/reaction-workflows/runner.ts": {
+      "sha256": "84cda3bde63b0b43a42040d421ec0def44cb1cb22b2b22e663674fab7cd5e2ff",
+      "executable": false
+    },
+    "src/reaction-workflows/service.ts": {
+      "sha256": "1f18960d7874f5eb9e26f1d80a57fd58f14d6c9acdb70b4e40a5b2f74f300275",
       "executable": false
     },
     "src/recaps/archive.mjs": {
@@ -8628,6 +8656,14 @@
       "sha256": "2e33af8d12cd31fa6e803ee77560bdab066b07f6e46b5bfae4e9d16a526ad00b",
       "executable": false
     },
+    "tests/reaction-workflows-browser.mjs": {
+      "sha256": "09146edefbd5b6156a9f5594fd2c4e134c65947f3025b91b4dec813310a24c0c",
+      "executable": false
+    },
+    "tests/reaction-workflows.mjs": {
+      "sha256": "19ce4489eb96015b95405cc77a0d7de90e0b24996d83ecd6e8b646547a4894c1",
+      "executable": false
+    },
     "tests/readable-export-archive.test.mjs": {
       "sha256": "1fc3d2f5b0541f3984e5d7101370bc94045345b25751473a97941b0db3509ef9",
       "executable": false
@@ -8681,7 +8717,7 @@
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "0e88192baa54cb0ddd0146ad710bf62d74147de838053aa7f6d4829b3c9b6d0a",
+      "sha256": "b7a03ba6ed287cca2359bd9d56e081d04310a58c56e0845bf80fe94d887b7c52",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {

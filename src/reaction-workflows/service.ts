@@ -12,8 +12,8 @@ const target=`FROM nook_members m JOIN oa_operators o ON o.id=m.user
  WHERE m.conversation=? AND m.user=? AND ${allowedGrant('m.user','m.conversation')}`
 
 async function managedChannel(c:Context,id:string){
- const channel=await c.one<{name:string;manage:number}>(`SELECT name,${channelManagement('?','id')} AS manage
-  FROM nook_conversations WHERE id=? AND kind<>'dm'`,[c.uid,id],id)
+ const channel=await c.one<{name:string;manage:number}>(`SELECT room.name,${channelManagement('?','room.id')} AS manage
+  FROM nook_conversations room WHERE room.id=? AND room.kind<>'dm'`,[c.uid,id],id)
  if(!channel)return fail(404,'Channel unavailable')
  if(!channel.manage)fail(403,'Only a current channel manager, owner or admin can manage reaction workflows')
  return channel

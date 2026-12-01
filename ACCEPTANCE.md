@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 1 | 88 | 51 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 1 | 105 | 53 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -524,7 +524,7 @@ Core · target · **missing** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGE
 
 #### NOOK-026 — Workflow builder and durable scheduled work
 
-Core · target · **missing** · Cites BASE-OPS-003, BASE-OPS-004, BASE-AGENT-007 · Rules D-1
+Core · target · **partial** · Cites BASE-OPS-003, BASE-OPS-004, BASE-AGENT-007 · Rules D-1
 
 **Requirement.** Non-developers build versioned workflows triggered by schedules, forms, messages, an emoji reaction added to a message, a member joining a channel, webhooks and accepted commitments, with conditions and scoped steps for messages, requests, member pairing and connector actions. Templates ship for a welcome DM when someone joins a channel, an action on a chosen reaction (for example :ticket: opens a request), recurring stand-ups and intro pairing (members of a channel paired at random on a set cadence and sent a prompt by DM). Preview audience/data/actions, test with disclosed effects, publish as an accountable owner and choose approvers. Every run records trigger, input references, revision, owner, due time, steps, approval, retries, outcome and stop condition; wait states survive restart. Pause/cancel prevents future work, approval expiry stops writes and dead/uncertain external effects stay visible without blind replay. Editing a workflow never rewrites an in-flight agreement. Every workflow post inherits NOOK-066's posting fence and NOOK-065's broadcast policy at run time; a refused post commits nothing and shows as a failed step.
 
@@ -534,8 +534,8 @@ Core · target · **missing** · Cites BASE-OPS-003, BASE-OPS-004, BASE-AGENT-00
 3. Refuse a revoked connector and expose the failed step plus a safe human resume choice.
 4. A welcome workflow DMs a person exactly once when they join `#onboarding`; adding :ticket: to a message runs the reaction workflow once for that message even when two people add it; intro pairing over a 9-member channel produces four pairs and one trio with no one left out.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `src/reaction-workflows/service.ts`; `src/reaction-workflows/runner.ts`; `src/reaction-workflows/ReactionWorkflowSettings.tsx`; `tests/reaction-workflows.mjs`; `tests/reaction-workflows-browser.mjs`
+**Gap.** The reaction portion of point 4 is implemented for one workflow per channel. A manager previews, publishes and pauses it. Two people adding the chosen reaction enqueue one request per message across Worker restart. Only the assignee can accept it, and pausing prevents queued or subsequent reactions from creating requests. Other triggers and templates, workflow approvals, connector steps and the general builder remain pending.
 
 #### NOOK-027 — Engineering and project integrations
 

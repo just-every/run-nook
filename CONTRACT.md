@@ -2076,8 +2076,8 @@ Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 0 | 17 | 0 | 17 |
-| Target and push further | 1 | 87 | 54 | 142 |
-| All | 1 | 104 | 54 | 159 |
+| Target and push further | 1 | 88 | 53 | 142 |
+| All | 1 | 105 | 53 | 159 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -2122,7 +2122,7 @@ Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290
 | `NOOK-025` | App platform and scoped event delivery | target | missing |  | No implementing source/test; acceptance journey above is pending. NOOK-090 now proves signed inbound event requests, installer-authorized button and shortcut posts, and current-installer app-token message reads within explicit channel approvals; this does not complete the wider app platform. |
 | `NOOK-099` | App direct messages and home | target | missing |  | No implementing source/test; acceptance journey above is pending. |
 | `NOOK-100` | App channel management | target | missing |  | No implementing source/test; acceptance journey above is pending. |
-| `NOOK-026` | Workflow builder and durable scheduled work | target | missing |  | No implementing source/test; acceptance journey above is pending. |
+| `NOOK-026` | Workflow builder and durable scheduled work | target | partial | `src/reaction-workflows/service.ts`; `src/reaction-workflows/runner.ts`; `src/reaction-workflows/ReactionWorkflowSettings.tsx`; `tests/reaction-workflows.mjs`; `tests/reaction-workflows-browser.mjs` | The reaction portion of point 4 is implemented for one workflow per channel. A manager previews, publishes and pauses it. Two people adding the chosen reaction enqueue one request per message across Worker restart. Only the assignee can accept it, and pausing prevents queued or subsequent reactions from creating requests. Other triggers and templates, workflow approvals, connector steps and the general builder remain pending. |
 | `NOOK-027` | Engineering and project integrations | target | missing |  | No implementing source/test; acceptance journey above is pending. |
 | `NOOK-028` | Support, sales and operational signals | target | missing |  | No implementing source/test; acceptance journey above is pending. |
 | `NOOK-029` | Connected documents and knowledge | target | missing |  | No implementing source/test; acceptance journey above is pending. |

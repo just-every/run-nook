@@ -1,10 +1,15 @@
 const requireValid=(valid,code)=>{if(!valid)throw Error(code)};
 const version=n=>Number.isSafeInteger(n)&&n>0;
+const restoredReason='Restored workflow: review and publish to handle new reactions.';
+export const reactionWorkflowImportSafety={
+ nook_reaction_workflows:{state:['paused']},
+ nook_reaction_workflow_runs:{state:['stopped'],reason:[restoredReason]},
+};
 
 export function portableReactionWorkflowRow(table,row){
  if(table==='nook_reaction_workflows')return {...row,state:'paused'};
  if(table==='nook_reaction_workflow_runs'&&row.state==='pending')
-  return {...row,state:'stopped',reason:'Restored workflow: review and publish to handle new reactions.'};
+  return {...row,state:'stopped',reason:restoredReason};
  return row;
 }
 
