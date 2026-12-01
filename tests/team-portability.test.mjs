@@ -108,10 +108,14 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_attention VALUES('dm-attention',?,'old-dm',1,'dm-message',NULL,'mention','open',NULL,?)").run(f.owner.operatorId,now);
   f.db.prepare("INSERT INTO nook_attachments VALUES('dm-deleted-file','old-dm',?,NULL,'','application/octet-stream',0,NULL,0,'deleted',?,NULL,'dm-upload',NULL)").run(creator,now);
   assert.equal((await f.call('/auth/operator/status',{operatorId:creator,status:'inactive'},f.ownerCookie)).status,200);
-  const dismissalArchive=await exportedArchive(f);
-  assert.ok(dismissalArchive[0].tables.some(t=>t.name==='nook_link_preview_dismissals'&&t.count===1));
-  assert.ok(!dismissalArchive[0].tables.some(t=>t.name==='nook_link_preview_cache'));
-  await restoredArchive(dismissalArchive,{inspect:target=>{
+  f.db.prepare("INSERT INTO nook_invitation_requests(id,requested_by,email,name) VALUES('pending-request',?,'request-address@example.test','Requested person')").run(f.owner.operatorId);
+  const backup=await exportedArchive(f);
+  assert.ok(backup[0].tables.some(t=>t.name==='nook_link_preview_dismissals'&&t.count===1));
+  assert.ok(!backup[0].tables.some(t=>t.name==='nook_link_preview_cache'));
+  assert.ok(backup[0].excludedTables.includes('nook_invitation_requests'),'the manifest declares omitted request state');
+  assert.ok(backup[0].excludedTables.includes('nook_invite_plans'),'the manifest declares omitted admission plans');
+  assert.ok(!JSON.stringify(backup).includes('request-address@example.test'),'the backup carries no requested mailbox');
+  await restoredArchive(backup,{inspect:target=>{
    assert.equal(target.db.prepare('SELECT message FROM nook_link_preview_dismissals').get().message,'dm-message');
    assert.equal(target.db.prepare("SELECT description FROM nook_channel_descriptions WHERE conversation='review'").get().description,'Synthetic archived channel description');
    assert.deepEqual({...target.db.prepare('SELECT create_public,create_private,archive FROM nook_workspace_channel_policy').get()},{create_public:'owners',create_private:'admins',archive:'owners'});
@@ -133,6 +137,8 @@ test('recovery validates current guest scope and fixed DM attribution while pres
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_dm_roster WHERE user=?').get(creator).n,1);
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM oa_sessions').get().n,0);
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM oa_operators').get().n,0);
+   assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_invitation_requests').get().n,0);
+   assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_invite_plans').get().n,0);
   }});
   assert.equal((await f.call('/auth/operator/status',{operatorId:creator,status:'active'},f.ownerCookie)).status,200);
   assert.equal(f.db.prepare('SELECT active FROM nook_actors WHERE id=?').get(creator).active,0);

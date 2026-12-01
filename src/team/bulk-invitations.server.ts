@@ -1,9 +1,8 @@
 import {fail} from '../family/team-chat/domain'
 import type {Context} from '../platform/storage/context'
-import {authRoute} from '../platform/operator-auth.server'
 // @ts-ignore Base's canonical mailbox normalization, unchanged.
 import {normalizeEmail} from '../base/modules/operator-auth/policy.mjs'
-import {prepareInvitation,cancelPreparation} from './invitations.server'
+import {prepareInvitation,cancelPreparation,sendInvitationEmail} from './invitations.server'
 
 export const BULK_ROWS=1000,BULK_BYTES=262_144,SEND_CHUNK=5
 const address=/^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,255}\.[^\s@<>"',;]{1,63}$/
@@ -61,7 +60,6 @@ const view=(rows:Checked[])=>({rows:rows.map(r=>({line:r.line,email:r.email,name
  counts:{total:rows.length,sendable:rows.filter(r=>r.status==='ok').length,...Object.fromEntries(Object.keys(reasons).map(flag=>[flag,rows.filter(r=>r.status===flag).length]))},limit:BULK_ROWS})
 /** Writes nothing: flags existing accounts, pending invitations, duplicates, invalid addresses and unusable rows. */
 export async function previewBulk(c:Context,input:Record<string,any>){return view(await check(c,parseRows(input)))}
-const internalHeaders=(request:Request)=>({'Content-Type':'application/json',Origin:request.headers.get('origin')??new URL(request.url).origin,Host:request.headers.get('host')??new URL(request.url).host,cookie:request.headers.get('cookie')??''})
 /** Sends one invitation per remaining sendable row through the ordinary invitation door, a bounded chunk per call. */
 export async function sendBulk(c:Context,request:Request,input:Record<string,any>){
  if(input.confirm!==true)fail(400,'Confirm that you reviewed the preview')
@@ -70,19 +68,10 @@ export async function sendBulk(c:Context,request:Request,input:Record<string,any
  for(const row of chunk){
   try{
    await prepareInvitation(c,{email:row.normalized,role:'member',mode:row.role,scopes:row.scopes})
-   const origin=new URL(request.url).origin,response=await authRoute(c.env as any,new Request(origin+'/auth/invite',{method:'POST',headers:internalHeaders(request),body:JSON.stringify({email:row.normalized,displayName:row.name,role:'member',returnTo:'/app'})}))
+   const response=await sendInvitationEmail(c,request,row.normalized,row.name)
    if(response?.status!==202){await cancelPreparation(c,{email:row.normalized}).catch(()=>undefined);failed.push({email:row.normalized,reason:((await response?.json().catch(()=>({}))) as any)?.error??'not_sent'});continue}
    sent++
   }catch(error){failed.push({email:row.normalized,reason:error instanceof Error?error.message:'not_sent'})}
  }
  return {sent,failed,remaining:sendable.length-chunk.length}
-}
-/** Resending re-issues the pending member or guest invitation's single-use link through the same door. */
-export async function resendInvitation(c:Context,request:Request,input:Record<string,any>){
- if(Object.keys(input).some(k=>k!=='email'))fail(400,'Choose an invitation to resend')
- const email=normalizeEmail(input.email),plan=await c.one("SELECT p.role,o.display_name AS name,o.status FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
- if(!plan)fail(404,'No pending invitation for this address')
- const origin=new URL(request.url).origin,response=await authRoute(c.env as any,new Request(origin+'/auth/invite',{method:'POST',headers:internalHeaders(request),body:JSON.stringify({email,displayName:plan.name,role:plan.role,returnTo:'/app'})}))
- if(response?.status!==202)fail(response?.status===403?403:409,'The invitation could not be resent')
- return {resent:true,email}
 }

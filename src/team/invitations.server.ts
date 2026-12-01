@@ -1,11 +1,16 @@
 import {channelDeparture} from './channel-departure'
 import {channelWritable} from './channel-policy'
-import {fail,text} from '../family/team-chat/domain'
+import {fail,Fault,text} from '../family/team-chat/domain'
 import {Context} from '../platform/storage/context'
+import {authRoute} from '../platform/operator-auth.server'
+import type {AuthHooks} from '../base/modules/operator-auth/index.mjs'
 // @ts-ignore Base's canonical mailbox normalization, unchanged.
 import {normalizeEmail} from '../base/modules/operator-auth/policy.mjs'
+// @ts-ignore Apply the same name validation as the mail door.
+import {displayName} from '../base/modules/operator-auth/accounts/admin.mjs'
 import {fullMember} from './access'
 const manager=`EXISTS(SELECT 1 FROM oa_operators WHERE id=? AND status='active' AND role IN ('owner','admin'))`
+const managingMember=`${manager} AND ${fullMember('?')}`
 function requireManager(c:Context,role='member'){if(c.session.operator.role!=='owner'&&(c.session.operator.role!=='admin'||role!=='member'))fail(403,'Team management is restricted to an authorized owner or admin')}
 async function targetAuthority(c:Context,user:string){requireManager(c);const target=await c.one('SELECT role FROM oa_operators WHERE id=?',[user]);if(!target)fail(404,'Teammate unavailable');if(c.session.operator.role!=='owner'&&target.role!=='member')fail(403,'Only an owner can manage privileged teammates')}
 function configuration(input:Record<string,any>){
@@ -14,9 +19,19 @@ function configuration(input:Record<string,any>){
  if(!Array.isArray(input.scopes)||input.scopes.length<1||input.scopes.length>50||input.scopes.some((s:any)=>typeof s!=='string'||!s||s.length>128)||new Set(input.scopes).size!==input.scopes.length)fail(400,'Choose distinct initial channels')
  return {role,mode,scopes:[...input.scopes].sort() as string[]}
 }
-export async function prepareInvitation(c:Context,input:Record<string,any>){
- const email=normalizeEmail(input.email),cfg=configuration(input),scopes=JSON.stringify(cfg.scopes);requireManager(c,cfg.role)
+async function checkChannels(c:Context,cfg:ReturnType<typeof configuration>){
+ const scopes=JSON.stringify(cfg.scopes)
  const selected=await c.rows("SELECT c.id FROM nook_conversations c JOIN nook_members m ON m.conversation=c.id WHERE c.id IN (SELECT value FROM json_each(?)) AND c.kind<>'dm' AND NOT EXISTS(SELECT 1 FROM nook_channel_settings WHERE conversation=c.id AND archived=1) AND m.user=? AND (SELECT count(*) FROM nook_members cap WHERE cap.conversation=c.id)<1000",[scopes,c.uid]);if(selected.length!==cfg.scopes.length)fail(400,'Choose current channels you can access')
+ return scopes
+}
+const availableAddress=`NOT EXISTS(SELECT 1 FROM oa_operators WHERE email=? AND (status='active' OR status='inactive' AND NOT EXISTS(SELECT 1 FROM oa_invitation_cancellations WHERE operator_id=oa_operators.id)))`
+const activeChannels=`NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN nook_channel_settings s ON s.conversation=j.value WHERE s.archived=1)`
+function insertPlan(c:Context,id:string,email:string,cfg:ReturnType<typeof configuration>,scopes:string){
+ return c.sql(`INSERT INTO nook_invite_plans(id,email,role,mode,scopes,generation,issuer,issuer_version,issuer_session,state) SELECT ?,?,?,?,?,COALESCE(max(generation),0)+1,?,?,?,'prepared' FROM nook_invite_plans WHERE email=?`,id,email,cfg.role,cfg.mode,scopes,c.uid,c.session.operator.version,c.session.id,email)
+}
+export async function prepareInvitation(c:Context,input:Record<string,any>){
+ const email=normalizeEmail(input.email),cfg=configuration(input);requireManager(c,cfg.role)
+ const scopes=await checkChannels(c,cfg)
  const current=await c.one("SELECT * FROM nook_invite_plans WHERE email=? AND state<>'cancelled'",[email]);
  if(current){
   if(current.state==='accepted'||current.role!==cfg.role||current.mode!==cfg.mode||current.scopes!==scopes||current.issuer!==c.uid||current.issuer_version!==c.session.operator.version)fail(409,'Cancel the pending invitation before changing its scope')
@@ -24,8 +39,137 @@ export async function prepareInvitation(c:Context,input:Record<string,any>){
   return {prepared:true,email,role:cfg.role,generation:current.generation}
  }
  const id=crypto.randomUUID();
- await c.batch([c.sql(`INSERT INTO nook_invite_plans(id,email,role,mode,scopes,generation,issuer,issuer_version,issuer_session,state) SELECT ?,?,?,?,?,COALESCE(max(generation),0)+1,?,?,?,'prepared' FROM nook_invite_plans WHERE email=?`,id,email,cfg.role,cfg.mode,scopes,c.uid,c.session.operator.version,c.session.id,email)],undefined,`${manager} AND ${fullMember('?')} AND NOT EXISTS(SELECT 1 FROM oa_operators WHERE email=? AND (status='active' OR status='inactive' AND NOT EXISTS(SELECT 1 FROM oa_invitation_cancellations WHERE operator_id=oa_operators.id))) AND NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN nook_channel_settings s ON s.conversation=j.value WHERE s.archived=1)`,[c.uid,c.uid,email,scopes]);
+ await c.batch([insertPlan(c,id,email,cfg,scopes)],undefined,`${managingMember} AND ${availableAddress} AND ${activeChannels}`,[c.uid,c.uid,email,scopes]);
  return {prepared:true,email,role:cfg.role,generation:(await c.one('SELECT generation FROM nook_invite_plans WHERE id=?',[id])).generation}
+}
+
+// Bulk sends, request approvals and resends use the same Base mail and proof door.
+export function sendInvitationEmail(c:Context,request:Request,email:string,name:string,role='member',audit?:AuthHooks['audit']){
+ const url=new URL('/auth/invite',request.url),headers=new Headers({'Content-Type':'application/json',
+  Origin:request.headers.get('origin')??url.origin,Host:request.headers.get('host')??url.host,
+  cookie:request.headers.get('cookie')??''})
+ const clientIp=request.headers.get('CF-Connecting-IP')
+ if(clientIp)headers.set('CF-Connecting-IP',clientIp)
+ return authRoute(c.env,new Request(url,{method:'POST',headers,body:JSON.stringify({email,displayName:name,role,returnTo:'/app'})}),audit)
+}
+
+// Base runs this assertion in the same transaction as token issuance.
+function sendPreparedInvitation(c:Context,request:Request,plan:string,email:string,name:string,role:string,requestId?:string){
+ return sendInvitationEmail(c,request,email,name,role,event=>[[
+  `INSERT INTO nook_guard VALUES(?,EXISTS(
+   SELECT 1 FROM nook_invite_plans p
+   WHERE p.id=? AND p.state='prepared' AND p.issuer=? AND p.issuer_version=? AND ${fullMember('p.issuer')}
+    AND (? IS NULL OR EXISTS(SELECT 1 FROM nook_invitation_requests r WHERE r.id=? AND r.plan=p.id AND r.state='sending'))
+  ))`,[plan,plan,event.actorId,c.session.operator.version,requestId??null,requestId??null],
+ ],['DELETE FROM nook_guard WHERE id=?',[plan]]])
+}
+
+async function recordInvitationSent(c:Context,plan:string){
+ // Record this exact delivery even if the caller's session ended while the provider was sending.
+ await c.sql("UPDATE nook_invitation_requests SET state='approved' WHERE plan=? AND state='sending'",plan).run()
+}
+
+export async function resendInvitation(c:Context,request:Request,input:Record<string,any>){
+ requireManager(c)
+ if(Object.keys(input).some(k=>k!=='email'))fail(400,'Choose an invitation to resend')
+ const email=normalizeEmail(input.email),plan=await c.one("SELECT p.id,p.issuer,p.issuer_version,p.role,o.display_name AS name FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
+ if(!plan)fail(404,'No pending invitation for this address')
+ if(plan.issuer!==c.uid||plan.issuer_version!==c.session.operator.version)fail(403,'The original inviter can resend this invitation while their authority is current. Otherwise, cancel the invitation and prepare a new one.')
+ const response=await sendPreparedInvitation(c,request,plan.id,email,plan.name,plan.role)
+ if(response?.status!==202)fail(response?.status===403?403:409,'The invitation could not be resent')
+ await recordInvitationSent(c,plan.id)
+ return {resent:true,email}
+}
+
+// Base persists its single-use token before calling the provider. An
+// interrupted approval must never send again if that token may have gone out.
+const deliveryWindow=120_000
+const noIssuedToken=`NOT EXISTS(SELECT 1 FROM nook_invite_plans p JOIN oa_operators o ON o.email=p.email
+ JOIN oa_tokens t ON t.operator_id=o.id AND t.issuer_id=p.issuer AND t.issuer_version=p.issuer_version
+ WHERE p.id=? AND t.kind='invite' AND t.created_at>=p.prepared_at AND t.revoked_at IS NULL)`
+const requestStatus=`CASE WHEN r.state='sending' AND r.started_at<=? THEN 'delivery-unconfirmed' ELSE r.state END`
+const recentDelivery=()=>Date.now()-deliveryWindow
+export async function invitationRequests(c:Context,queue:boolean,before:string|null){
+ if(queue)requireManager(c)
+ const permission=queue?managingMember:fullMember('?')
+ if(!await c.one(`SELECT 1 WHERE ${permission}`,queue?[c.uid,c.uid]:[c.uid]))fail(403,'Invitation requests are restricted to workspace members')
+ const cutoff=recentDelivery()
+ const rows=await c.rows(`SELECT r.id,r.email,r.name,${requestStatus} AS status
+  ${queue?",COALESCE(o.display_name,'Former member') AS requester":''}
+  FROM nook_invitation_requests r
+  ${queue?'LEFT JOIN oa_operators o ON o.id=r.requested_by':''}
+  WHERE ${permission} AND ${queue?"r.state IN ('pending','sending')":'r.requested_by=?'}
+   AND (? IS NULL OR r.rowid<(SELECT rowid FROM nook_invitation_requests WHERE id=?))
+  ORDER BY r.rowid DESC LIMIT 51`,[cutoff,c.uid,c.uid,before,before])
+ const items=rows.slice(0,50)
+ return {items,cursor:rows.length>50?items.at(-1).id:null}
+}
+
+export async function requestInvitation(c:Context,input:Record<string,any>){
+ if(Object.keys(input).some(key=>key!=='email'&&key!=='name'))fail(400,'Provide a name and email address')
+ if(!await c.one(`SELECT 1 WHERE ${fullMember('?')}`,[c.uid]))fail(403,'Only workspace members can request invitations')
+ const email=normalizeEmail(input.email),name=displayName(input.name)
+ await c.batch([c.sql(`INSERT INTO nook_invitation_requests(id,requested_by,email,name)
+  VALUES(?,?,?,?) ON CONFLICT(requested_by,email) WHERE state IN ('pending','sending') DO NOTHING`,
+  crypto.randomUUID(),c.uid,email,name)],undefined,fullMember('?'),[c.uid])
+ return {ok:true}
+}
+
+// Only the request's own attempt can release its reservation. Keep any
+// possibly delivered invitation in Base's ordinary resend/cancel controls.
+async function releaseApproval(c:Context,id:string,plan:string){
+ await c.batch([
+  c.sql("UPDATE nook_invitation_requests SET state='pending',plan=NULL,started_at=NULL WHERE id=? AND plan=?",id,plan),
+  c.sql("UPDATE nook_invite_plans SET state='cancelled' WHERE id=? AND state='prepared'",plan),
+ ],undefined,`${managingMember} AND ${noIssuedToken}
+  AND EXISTS(SELECT 1 FROM nook_invitation_requests r JOIN nook_invite_plans p ON p.id=r.plan
+   WHERE r.id=? AND p.id=? AND r.state='sending' AND p.state='prepared')`,[c.uid,c.uid,plan,id,plan])
+}
+
+export async function reviewInvitationRequest(c:Context,request:Request,id:string,input:Record<string,any>){
+ requireManager(c)
+ const action=input.action
+ if((action!=='approve'&&action!=='decline')||Object.keys(input).some(key=>key!=='action'&&(key!=='scopes'||action!=='approve')))fail(400,'Choose whether to approve or decline this request')
+ if(!await c.one(`SELECT 1 WHERE ${managingMember}`,[c.uid,c.uid]))fail(403,'Only workspace managers can review invitations')
+ const current=()=>c.one(`SELECT r.email,r.name,r.plan,${requestStatus} AS status
+  FROM nook_invitation_requests r WHERE r.id=? AND ${managingMember}`,[recentDelivery(),id,c.uid,c.uid])
+ let row=await current()
+ if(!row)fail(404,'Invitation request unavailable')
+ if(row.status==='delivery-unconfirmed'){
+  await releaseApproval(c,id,row.plan).catch(error=>{if(!(error instanceof Fault&&error.status===409))throw error})
+  row=await current()
+  if(!row)fail(404,'Invitation request unavailable')
+ }
+ if(row.status!=='pending')return {status:row.status}
+ const pending=`EXISTS(SELECT 1 FROM nook_invitation_requests WHERE id=? AND state='pending')`
+ if(action==='decline'){
+  await c.batch([c.sql("UPDATE nook_invitation_requests SET state='declined' WHERE id=? AND state='pending'",id)],undefined,managingMember,[c.uid,c.uid])
+  const updated=await current()
+  if(!updated)fail(404,'Invitation request unavailable')
+  return {status:updated.status}
+ }
+ if(['none','development'].includes(c.env.MAIL_PROVIDER))fail(503,'Invitation email is unavailable on this installation')
+ const cfg=configuration({scopes:input.scopes}),scopes=await checkChannels(c,cfg),plan=crypto.randomUUID()
+ try{
+  await c.batch([
+   insertPlan(c,plan,row.email,cfg,scopes),
+   c.sql("UPDATE nook_invitation_requests SET state='sending',plan=?,started_at=? WHERE id=?",plan,Date.now(),id),
+  ],undefined,`${managingMember} AND ${pending} AND ${availableAddress} AND ${activeChannels}`,[c.uid,c.uid,id,row.email,scopes])
+ }catch(error){
+  if(!(error instanceof Fault&&error.status===409))throw error
+  const updated=await current()
+  if(updated&&updated.status!=='pending')return {status:updated.status}
+  fail(409,'This address already has an account or invitation, or the selected channels changed. Check Team before trying again.')
+ }
+ const response=await sendPreparedInvitation(c,request,plan,row.email,row.name,'member',id)
+ if(response?.status!==202){
+  await releaseApproval(c,id,plan).catch(error=>{if(!(error instanceof Fault&&[401,409].includes(error.status)))throw error})
+  fail(response?.status??503,'Invitation email could not be sent. Check Team and try again.')
+ }
+ await recordInvitationSent(c,plan)
+ const updated=await current()
+ if(!updated)fail(404,'Invitation request unavailable')
+ return {status:updated.status}
 }
 export async function teamDirectory(c:Context){
  requireManager(c);await c.batch([],undefined,manager,[c.uid]);

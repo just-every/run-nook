@@ -23,6 +23,10 @@
 .nook-app .team-invite .team-invite-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .nook-app .team-invite .team-invite-help { grid-column: 1 / -1; margin-top: 0; }
 .nook-app .team-invite .team-invite-help summary { width: auto; }
+.nook-app .invitation-requests > .team-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
+.nook-app .invitation-requests .team-invite { margin-block: var(--s3); }
+.nook-app .invitation-requests .team-people li { flex-wrap: wrap; gap: var(--s2) var(--s4); }
+.nook-app .people-directory > .invitation-requests { margin: 0 0 var(--s5); padding: 0 0 var(--s4); border-top: 0; border-bottom: 1px solid var(--line); }
 
 /* People: a row per person, with the actions on intent */
 .nook-app .team-people, .nook-app .team-channel-list { margin: 0; padding: 0; list-style: none; }

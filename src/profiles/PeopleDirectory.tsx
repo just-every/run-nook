@@ -1,5 +1,6 @@
 import {profileTimeZone} from './time-zone'
 import {useEffect,useRef,useState} from 'react'
+import type {ReactNode} from 'react'
 import {api} from '../chat/api'
 import {useProfileExpiry} from './useExpiry'
 import type {FieldResult,PeoplePage,Profile} from './types'
@@ -7,9 +8,9 @@ import './profiles.css'
 import '../app-style/search.css'
 import '../chat/list-controls.css'
 
-type Props={userId?:string;revision?:string|number;privateSignal?:AbortSignal;onSelect?:(person:Profile)=>void}
+type Props={userId?:string;revision?:string|number;privateSignal?:AbortSignal;onSelect?:(person:Profile)=>void;children?:ReactNode}
 const nextExpiry=(items:Profile[])=>items.reduce<number|null>((next,person)=>person.status?.expiresAt!=null?Math.min(next??Infinity,person.status.expiresAt):next,null)
-export function PeopleDirectory({userId,revision,privateSignal,onSelect}:Props){
+export function PeopleDirectory({userId,revision,privateSignal,onSelect,children}:Props){
  const [fields,setFields]=useState<FieldResult|null>(null),[page,setPage]=useState<PeoplePage|null>(null),[q,setQ]=useState(''),[field,setField]=useState(''),[value,setValue]=useState(''),[query,setQuery]=useState(''),[reload,setReload]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  const generation=useRef(0),alive=useRef(true),pendingMore=useRef(false)
  useEffect(()=>{
@@ -47,6 +48,7 @@ export function PeopleDirectory({userId,revision,privateSignal,onSelect}:Props){
  }
  if(privateSignal?.aborted)return null
  return <section className="page-content team-page"><div className="page-column team-surface people-directory">
+  {children}
   <form onSubmit={event=>{event.preventDefault();const params=new URLSearchParams();if(q.trim())params.set('q',q.trim());if(field){params.set('field',field);if(value.trim())params.set('value',value.trim())}setQuery(params.toString());setReload(prior=>prior+1)}}>
    <label className="field">Search people<input type="search" maxLength={200} value={q} placeholder="Name, department, location…" onChange={event=>setQ(event.target.value)}/></label>
    <details className="search-advanced nook-list-filters"><summary>Filters</summary><div className="search-filter-fields"><label className="field">Filter by field<select aria-label="Filter by field" value={field} onChange={event=>{setField(event.target.value);setValue('')}}><option value="">All fields</option>{fields?.fields.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>{field&&<label className="field">Field contains<input maxLength={500} value={value} onChange={event=>setValue(event.target.value)} placeholder="Any non-empty value"/></label>}</div></details>

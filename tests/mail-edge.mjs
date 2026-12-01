@@ -6,6 +6,10 @@ export const mailBindings={MAIL_PROVIDER:'rer',MAIL_FROM:'nook@example.test',MAI
 const edges=new Map();
 export function registerMailEdge(origin,edge){edges.set(origin,edge);return ()=>{if(edges.get(origin)===edge)edges.delete(origin)}}
 export function deliveredMail(origin){const edge=edges.get(origin);assert.ok(edge,'test runtime registered its mail provider edge');return edge.messages}
+export function setMailStatus(origin,status){const edge=edges.get(origin);assert.ok(edge,'test runtime registered its mail provider edge');edge.setStatus(status)}
+export function holdMailResponse(origin,email){
+ const edge=edges.get(origin);assert.ok(edge,'test runtime registered its mail provider edge');return edge.holdResponse(email)
+}
 export function confirmationLink(origin,email){
  const message=deliveredMail(origin).findLast(message=>message.to.toLowerCase()===email.toLowerCase()&&message.text.includes('/auth/confirm?'));
  assert.ok(message,'fake provider accepted a message for the requested person');
@@ -13,12 +17,18 @@ export function confirmationLink(origin,email){
  assert.ok(link,'provider message contains a native confirmation link');return new URL(link);
 }
 export function mailEdge(other){
- const messages=[],attempts=[];let status=202;
- return {messages,attempts,setStatus(value){status=value},async fetch(request){
+ const messages=[],attempts=[],held=new Map();let status=202;
+ return {messages,attempts,setStatus(value){status=value},holdResponse(email){
+  const reached=Promise.withResolvers(),released=Promise.withResolvers();
+  held.set(email,{reached,released});
+  return {reached:reached.promise,release:()=>{held.delete(email);released.resolve()}};
+ },async fetch(request){
   if(request.url!==relay){if(other)return other(request);throw Error('Unexpected outbound request at the test provider edge')}
   assert.equal(request.method,'POST');assert.equal(request.headers.get('authorization'),'Bearer '+mailBindings.MAIL_API_KEY);
   const body=await request.json();assert.equal(typeof body.to,'string');assert.ok(body.subject&&body.text);
-  attempts.push({body,status,at:Date.now()});if(status===202)messages.push(body);
-  return new Response(null,{status,headers:status===429?{'Retry-After':'15'}:{}});
+  const responseStatus=status;
+  attempts.push({body,status:responseStatus,at:Date.now()});if(responseStatus===202)messages.push(body);
+  const hold=held.get(body.to);if(hold){hold.reached.resolve();await hold.released.promise}
+  return new Response(null,{status:responseStatus,headers:responseStatus===429?{'Retry-After':'15'}:{}});
  }};
 }
