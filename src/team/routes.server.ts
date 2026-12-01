@@ -1,5 +1,6 @@
 import {notificationDefaults,updateNotificationDefaults} from './notification-defaults.server';
 import {filePolicy,updateFilePolicy} from '../files/policy.server'
+import {updatePreviewCap} from '../push/preferences'
 import {directoryRoute} from './directory-route.server'
 import {publicChannelPreview,makeChannelPublic} from './channel-public.server'
 import {workspacePolicy,updateWorkspacePolicy} from './workspace-policy.server'
@@ -39,6 +40,7 @@ export async function teamRoute(c:Context,request:Request,input:Record<string,an
  const reports=await reportsRoute(c,request);if(reports)return reports
  const audit=await auditRoute(c,request);if(audit)return audit
  const url=new URL(request.url),parts=url.pathname.split('/').filter(Boolean),method=request.method
+ if(url.pathname==='/api/team/push-preview-policy'&&method==='PATCH')return Response.json(await updatePreviewCap(c,input))
  if(parts.length===4&&parts[1]==='messages'&&parts[3]==='imported-revisions'&&method==='GET')return Response.json(await importedRevisions(c,parts[2]))
  if(parts.length===5&&parts[1]==='conversations'&&parts[3]==='messages'&&parts[4]==='latest-editable'&&method==='GET')return Response.json(await read(c,'latestEditable',parts[2],{thread:url.searchParams.get('thread')}))
  if(parts.length===4&&parts[1]==='conversations'&&parts[3]==='typing'){if(method==='GET')return Response.json(await typing(c,parts[2]));if(method==='POST')return Response.json(await updateTyping(c,parts[2],input))}

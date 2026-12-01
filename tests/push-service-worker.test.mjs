@@ -33,7 +33,11 @@ test('service worker keeps every push visible and opens its conversation on acti
   assert.equal(notice.data.url,value?.url??origin+'/app');
  }
  await dispatch('push',{data:{json:()=>{throw new SyntaxError('invalid payload')}}});
- assert.ok(shown.at(-1).body,'invalid JSON still shows an alert');
+ assert.equal(shown.at(-1).body,'New message in Nook','invalid JSON shows the generic alert');
+ await dispatch('push',{data:{json:()=>({preview:'generic',body:'Private text',url:target,thread:'private-thread'})}});
+ assert.equal(shown.at(-1).body,'New message in Nook');
+ assert.equal(shown.at(-1).actions.length,0,'generic reveals no thread action');
+ assert.equal(shown.at(-1).data.url,target,'generic retains its authenticated destination');
  let release;releaseDisplay={promise:new Promise(resolve=>{release=resolve})};
  let finished=false;const pending=dispatch('push',{data:{json:()=>({url:target})}}).then(()=>{finished=true});
  await Promise.resolve();assert.equal(finished,false,'waitUntil includes notification display');release();await pending;releaseDisplay=null;

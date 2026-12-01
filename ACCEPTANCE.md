@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 1 | 88 | 51 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 1 | 105 | 53 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -1095,7 +1095,7 @@ Core · target · **missing** · From NOOK-061 · Cites BASE-INPUT-003
 
 #### NOOK-062 — Private notification preview levels
 
-Core · target · **missing** · From NOOK-062 · Rules D-1
+Core · target · **partial** · From NOOK-062 · Rules D-1
 
 **Requirement.** Each member chooses per account and per device how much native push (NOOK-021), Web Push (NOOK-015) and email (NOOK-014) show: `full` (sender, conversation and up to 160 characters of message text), `sender` (sender and conversation only) or `generic` ("New message in Nook"). Defaults: push is `full`, matching Slack's "Include a preview of the message"; email is `sender` until the member turns message text on. Owners set an org cap (force `sender` or `generic`), separately for DMs, private channels, shared/external channels and email; caps and choices are applied when each payload is built, so a change governs the next notification, and NOOK-040 labeled conversations are capped at `sender`. Text previews use the current revision under current ACL, never include deleted text, file contents or urgent reasons beyond the message, and stay encrypted end to end to the device (RFC 8291 for Web Push; a per-device key decrypted in the iOS Notification Service Extension and Android data handler for APNs/FCM), so neither the NOOK-078 push gateway nor APNs/FCM ever sees message text, sender or conversation names; the badge count rides inside the encrypted payload, and a device that cannot decrypt shows only the fixed `generic` wording.
 
@@ -1105,8 +1105,8 @@ Core · target · **missing** · From NOOK-062 · Rules D-1
 3. Turn on email text and see it in the received email; turn it off and see the next email without text.
 4. Capture the packets for a `full` notification at the NOOK-078 gateway: no message text, sender or conversation name appears.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `src/team/PushControl.tsx`; `src/push/preferences.ts`; `src/push/run.ts`; `migrations/0109_push_preview.sql`; `tests/push/previews.mjs` via `tests/push-journey.mjs`; `tests/push-service-worker.test.mjs`
+**Gap.** Web Push ships per-browser full, sender and generic controls, plus owner caps for DMs and private channels. The You page and Worker alarm journey decrypts browser-specific packets with current text and proves a cap changed while queued applies at delivery. Account-wide defaults, caps for labeled and external/shared channels, email settings and native preview, lock-screen and gateway acceptance remain pending.
 
 #### NOOK-112 — Notification reply and mark-read actions
 

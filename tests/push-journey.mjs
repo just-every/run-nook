@@ -11,11 +11,12 @@ test('push core flow: normal auth, owned subscription, alarm sends encrypted ale
   const before=await call('/api/notify','GET',undefined,member.cookie);assert.equal(before.mentions,false);assert.equal(before.push.mentions,false);
   const info=await call('/api/devices','GET',undefined,member.cookie);publicKey=info.publicKey;
   const device=await call('/api/devices','POST',{transport:'webpush',subscription:recipient.subscription},member.cookie);assert.ok(device.id);
+  await call('/api/devices/preview','PATCH',{id:device.id,preview:'sender'},member.cookie);
   await call('/api/notify','PATCH',{push:{mentions:true}},member.cookie);
   const payload={body:'BODY-MUST-NOT-LEAVE-NOOK',mentions:[member.user.id],intent:crypto.randomUUID()};
   const first=await call(`/api/conversations/${room.id}/messages`,'POST',payload,ownerCookie);assert.equal((await call(`/api/conversations/${room.id}/messages`,'POST',payload,ownerCookie)).id,first.id);
   await until(async()=>edgeFailure||received.length,'actual alarm sends push');if(edgeFailure)throw edgeFailure;
-  assert.equal(received.length,1);assert.match(received[0].body,/Owner.*Launch/);assert.ok(!JSON.stringify(received[0]).includes(payload.body));assert.equal(new URL(received[0].url).searchParams.get('focus'),first.id);
+  assert.equal(received.length,1);assert.equal(received[0].body,'Owner in #Launch');assert.ok(!JSON.stringify(received[0]).includes(payload.body));assert.equal(new URL(received[0].url).searchParams.get('focus'),first.id);
   await until(async()=>(await db.prepare("SELECT state FROM nook_notify_queue WHERE channel='push' AND message=?").bind(first.id).first())?.state==='sent','sent persisted');
   const cancelRoom=await call('/api/conversations','POST',{name:'Read before delivery',kind:'private',participants:[member.user.id]},ownerCookie);
   const second=await call(`/api/conversations/${cancelRoom.id}/messages`,'POST',{...payload,intent:crypto.randomUUID()},ownerCookie);
@@ -56,4 +57,6 @@ test('push security: authentication, current device ownership, endpoint allowlis
 
 // One responsibility-split public journey extends the original two checks.
 import {contractJourney} from './push/journey.mjs';
+import {previewJourney} from './push/previews.mjs';
+test('NOOK-062 Web Push previews follow browser choices, current edits and owner caps',{timeout:90_000},previewJourney);
 test('NOOK-073 [NOOK-125] an active desktop holds phone-class Web Push, releases it on idle or delay, cancels on read and records held-active-elsewhere',{timeout:780_000},contractJourney);

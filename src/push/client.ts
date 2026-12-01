@@ -2,8 +2,9 @@ import {useCallback,useEffect,useRef,useState} from 'react'
 import type {TeamRequest} from '../team/types'
 import {clearPushNotices} from './notices'
 import type {WorkspaceSnapshot} from '../chat/types'
+import type {PreviewCaps,PreviewLevel} from './preferences'
 export type Choices={threadBadge:'all'|'mentions';broadcasts:boolean;mentions:boolean;urgent:boolean;urgentQuiet:boolean;direct:boolean;threads:boolean;keywords:boolean}
-export type PushSettings=Choices&{problems:{error:string;state:string}[];notDelivered:{recipient:string;error:string}[];workspace:{count:number;error:string|null;state:string|null}|null}
+export type PushSettings=Choices&{problems:{error:string;state:string}[];notDelivered:{recipient:string;error:string}[];workspace:{count:number;error:string|null;state:string|null}|null;previewCaps:PreviewCaps}
 const decode=(value:string)=>Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
 const STORE='nook.push.device'
 const classification=(user:string):'desktop'|'mobile'=>{const saved=localStorage.getItem('nook.push.class.'+user);return saved==='desktop'||saved==='mobile'?saved:/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'mobile':'desktop'}
@@ -13,6 +14,8 @@ export function usePush(user:string,request:TeamRequest,snapshot:WorkspaceSnapsh
  const [install,setInstall]=useState<any>(null),[standalone,setStandalone]=useState(false)
  useEffect(()=>{const show=(event:Event)=>{event.preventDefault();setInstall(event)};const installed=()=>{setStandalone(true);setInstall(null)};setStandalone(matchMedia('(display-mode: standalone)').matches);window.addEventListener('beforeinstallprompt',show);window.addEventListener('appinstalled',installed);return()=>{window.removeEventListener('beforeinstallprompt',show);window.removeEventListener('appinstalled',installed)}},[])
  const [deviceClass,setDeviceClass]=useState<'desktop'|'mobile'>('desktop')
+ const [preview,setPreview]=useState<PreviewLevel>('full')
+ const previewKey='nook.push.preview.'+user
  useEffect(()=>setDeviceClass(classification(user)),[user])
  const device=useRef<string|null>(null),registration=useRef<ServiceWorkerRegistration|null>(null),current=useRef(user);current.current=user
  const lastInputAt=useRef(Date.now())
@@ -53,13 +56,15 @@ export function usePush(user:string,request:TeamRequest,snapshot:WorkspaceSnapsh
    if(sub&&sub.options.applicationServerKey){const key=new Uint8Array(sub.options.applicationServerKey),expected=decode(info.publicKey);if(key.length!==expected.length||key.some((v,i)=>v!==expected[i])){await sub.unsubscribe();sub=null}}
    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(info.publicKey)})
    if(current.current!==user){await sub.unsubscribe();return}
-   const result=await post('/api/devices',{transport:'webpush',subscription:sub.toJSON(),deviceClass:classification(user)})
-   device.current=result.id;localStorage.setItem(STORE,JSON.stringify({user,id:result.id}));setEnabled(true)
+   const saved=localStorage.getItem(previewKey)
+   const result=await post('/api/devices',{transport:'webpush',subscription:sub.toJSON(),deviceClass:classification(user),preview:saved==='sender'||saved==='generic'?saved:'full'})
+   if(privateSignal.aborted||current.current!==user)return
+   device.current=result.id;localStorage.setItem(STORE,JSON.stringify({user,id:result.id}));localStorage.setItem(previewKey,result.preview);setPreview(result.preview);setEnabled(true)
    await post('/api/devices/presence',{id:result.id,page:page.current,visible:document.visibilityState==='visible',lastInputAt:lastInputAt.current,deviceClass:classification(user)})
    await sync()
   })();inflight.current=job
   try{await job}finally{if(inflight.current===job)inflight.current=null}
- },[user,request,post,sync])
+ },[user,request,post,sync,previewKey,privateSignal])
  useEffect(()=>{
   let gone=false
   setSettings(null);setError('');setBusy(false)
@@ -106,5 +111,20 @@ export function usePush(user:string,request:TeamRequest,snapshot:WorkspaceSnapsh
   }catch(e){setError(e instanceof Error?e.message:'Push unavailable');throw e}finally{setBusy(false)}
  },[post,user])
  const changeDeviceClass=async(value:'desktop'|'mobile')=>{localStorage.setItem('nook.push.class.'+user,value);setDeviceClass(value);setBusy(true);try{if(enabled)await reconcile()}catch(e){setError(e instanceof Error?e.message:'Device settings unavailable')}finally{setBusy(false)}}
- return {request,privateSignal,deviceClass,changeDeviceClass,settings,permission,enabled,error,busy,change,enable,disable,install,standalone,installApp:()=>{void install?.prompt();setInstall(null)}}
+ const changePreview=async(value:PreviewLevel)=>{
+  if(!device.current)return
+  setBusy(true);setError('')
+  try{
+   const saved=await post('/api/devices/preview',{id:device.current,preview:value},'PATCH')
+   if(!privateSignal.aborted&&current.current===user){localStorage.setItem(previewKey,saved.preview);setPreview(saved.preview)}
+  }catch(e){if(!privateSignal.aborted)setError(e instanceof Error?e.message:'Preview setting was not saved')}
+  finally{if(!privateSignal.aborted)setBusy(false)}
+ }
+ const changePreviewCap=async(scope:keyof PreviewCaps,level:PreviewLevel)=>{
+  setBusy(true);setError('')
+  try{await post('/api/team/push-preview-policy',{scope,level},'PATCH');await loadSettings()}
+  catch(e){if(!privateSignal.aborted)setError(e instanceof Error?e.message:'Preview limit was not saved')}
+  finally{if(!privateSignal.aborted)setBusy(false)}
+ }
+ return {request,privateSignal,deviceClass,changeDeviceClass,preview,changePreview,changePreviewCap,settings,permission,enabled,error,busy,change,enable,disable,install,standalone,installApp:()=>{void install?.prompt();setInstall(null)}}
 }
