@@ -91,7 +91,7 @@ export async function publicAppJourney(){
   // Backup carries no capability secret or replay credential and restores no authority.
   const policy=await productPolicy(db),service=await createPortability({db,buckets:{FILES:await app.mf.getR2Bucket('FILES')},policy}),exportId=await service.exports.create(),archive=[];
   try{while((await service.exports.advance(exportId,{maxParts:16})).phase==='building'){}for await(const record of readArchive(await service.exports.download(exportId)))archive.push(record)}finally{await service.exports.abort(exportId)}
-  assert.ok(!archive[0].tables.some(t=>['nook_notification_capabilities','nook_notification_requests'].includes(t.name)));assert.ok(!JSON.stringify(archive).includes(secret));assert.ok(!JSON.stringify(archive).includes(grant.token));
+  assert.ok(!archive[0].tables.some(t=>['nook_notification_capabilities','nook_notification_managed_channels','nook_notification_requests'].includes(t.name)));assert.ok(!JSON.stringify(archive).includes(secret));assert.ok(!JSON.stringify(archive).includes(grant.token));
   restored=await installation(async()=>assert.fail('restore sends nothing'),{bootstrap:false,now});
   const restoredPolicy=await productPolicy(restored.db),importer=await createPortability({db:restored.db,buckets:{FILES:await restored.mf.getR2Bucket('FILES')},policy:restoredPolicy,migrations:migrationHistory(restoredPolicy)}),importId=await importer.imports.create(archive[0]);
   for(const record of archive)if(record.kind==='part')await importer.imports.uploadPart(importId,record.index,record);

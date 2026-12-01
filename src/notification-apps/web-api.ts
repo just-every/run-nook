@@ -9,11 +9,13 @@ import {AppContext,type Approval} from './context'
 import {appAuthors,identityValues} from './receipts'
 import {formatSlackPayload,UNSUPPORTED_NOTICE} from './slack-format'
 import {readText} from './body'
+import {channelMethods,manageAppChannel} from './channel-management'
+import {Fault} from '../family/team-chat/domain'
 // Slack's Web API at `/api/slack/<method>` for an approved app's channel token sent as `Authorization: Bearer`. Posts, edits and
 // deletes are forwarded to the notification-destination door exactly as the webhook forwards its posts, so the approval, app
 // identity, posting fence, rate limit and audit are the door's. Answers use Slack's envelope and error names.
 export const WEB_API='/api/slack/'
-const reads=new Set(['auth.test','chat.getPermalink','conversations.history','conversations.replies']),methods=new Set([...reads,'chat.postMessage','chat.update','chat.delete'])
+const reads=new Set(['auth.test','chat.getPermalink','conversations.history','conversations.replies']),methods=new Set([...reads,...channelMethods,'chat.postMessage','chat.update','chat.delete'])
 const MAX_BYTES=1024*1024
 class Refusal extends Error{constructor(readonly error:string,readonly retry?:string){super(error)}}
 function no(error:string,retry?:string):never{throw new Refusal(error,retry)}
@@ -55,7 +57,7 @@ async function refused(response:Response,method:string,thread=false):Promise<nev
 }
 export async function webApiRequest(bindings:StorageBindings,request:Request):Promise<Response>{
  const url=new URL(request.url),method=url.pathname.slice(WEB_API.length)
- // Every other method, including the rest the clause lists, answers before any token or body is read and writes nothing.
+ // Unknown methods answer before any token or body is read.
  if(!methods.has(method))return reply({ok:false,error:'unknown_method'})
  try{
   if(request.method!=='POST'&&!(request.method==='GET'&&reads.has(method)))no('invalid_arguments')
@@ -68,6 +70,17 @@ export async function webApiRequest(bindings:StorageBindings,request:Request):Pr
    // The app identity is the approved name/channel pair's first approval, as the door posts it; no person's data.
    const identity=(await bindings.DB.prepare(`${appAuthors} ORDER BY created,id LIMIT 1`).bind(...identityValues(app)).first<{id:string}>())!.id
    return reply({ok:true,url:url.origin+'/',team:branding.name,team_id:url.host,user:app.name,user_id:identity,bot_id:identity})
+  }
+  if(channelMethods.includes(method)){
+   if(!await env.DB.prepare('SELECT 1 FROM nook_notification_capabilities WHERE app=? AND manage_channels=1').bind(app.id).first())return reply({ok:false,error:'missing_scope',needed:'channels:manage',provided:''})
+   try{return reply(await manageAppChannel(env,app,method,a))}
+   catch(error){
+    if(!(error instanceof Fault))throw error
+    if(error.status===404||error.status===401)no('channel_not_found')
+    if(error.status===403||error.status===409)no('restricted_action')
+    if(error.status===400)no('invalid_arguments')
+    throw error
+   }
   }
   // Any conversation outside the token's grant reads as missing, never revealing whether it exists.
   if(a.channel!==app.conversation)no('channel_not_found')

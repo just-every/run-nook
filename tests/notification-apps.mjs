@@ -1,4 +1,5 @@
 import './file-policy-journey.mjs';
+import './notification-channel-management.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {installation,until} from './push/fixture.mjs';

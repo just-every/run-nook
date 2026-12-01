@@ -1,6 +1,9 @@
 const events:Record<string,string>={
  'session.started':'Signed in','session.revoked':'Revoked a session','membership.join':'Joined a channel or conversation','membership.leave':'Left a channel or conversation','membership.baseline':'Channel or conversation membership recorded','membership.access':'Changed workspace access','authority.role-status':'Changed a member’s role or status',
  'channel.created':'Created a conversation','channel.converted':'Converted a group conversation','invitation.cancelled':'Cancelled an invitation','post.admin-override':'Posted with admin permission',
+ 'notification-app.channel.create':'App created a channel','notification-app.channel.invite':'App added a channel member',
+ 'notification-app.channel.rename':'App renamed a channel','notification-app.channel.setTopic':'App changed a channel topic',
+ 'notification-app.channel.setPurpose':'App changed a channel description','notification-app.channel.archive':'App archived a channel',
  'policy.posting':'Changed posting permissions','policy.default-channels':'Changed default channels','policy.broadcast':'Changed channel mention permissions','policy.profile-fields':'Changed profile fields','policy.export':'Changed export permissions','policy.channels':'Changed channel permissions','policy.files':'Changed file permissions','policy.notifications':'Changed notification defaults','policy.notifications.adopt':'Applied notification defaults','policy.import-door':'Changed import access','policy.import-key-revoked':'Revoked an import key',
  'import.approved':'Approved an import','import.failed':'Import failed','import.withdrawn':'Withdrew an import plan','archive.import.complete':'Restored a backup','export.cancelled':'Cancelled an export','report.export':'Downloaded a report','bookmark.add':'Added a bookmark','bookmark.remove':'Removed a bookmark','bookmark.reorder':'Reordered bookmarks','forward.policy':'Changed forwarding permissions'
 }
