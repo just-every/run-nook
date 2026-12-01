@@ -6093,7 +6093,7 @@
       "executable": false
     },
     "src/exit/catalog.ts": {
-      "sha256": "13246edcf0a8357a2b31523341e673ff93cbb8b3efa159d7337926357c0e9749",
+      "sha256": "8e4ecb9c6da46cd24172ac7c6fb9234b02742fb36a6819c7497c211b72a7c0bd",
       "executable": false
     },
     "src/exit/client.ts": {
@@ -6945,7 +6945,7 @@
       "executable": false
     },
     "src/notes/export.ts": {
-      "sha256": "12aef7581b474243d4b1a7dc99a8aa27674d291fa70e7a84a280b2b344b24050",
+      "sha256": "26684c1beda55c6698074ebda9baad501e997b36371d5df4c10360fc114e50ac",
       "executable": false
     },
     "src/notes/index.ts": {
@@ -7257,7 +7257,7 @@
       "executable": false
     },
     "src/platform/storage/read.ts": {
-      "sha256": "5b509bb2b2be9d543917eb165f5b94af9998fc83bf68d665a142460f3d156551",
+      "sha256": "20e08de801b04e7e0ee4790b0fa764ff9c5808cdc27e8d0afb84058323f21905",
       "executable": false
     },
     "src/platform/storage/thread-badge.ts": {
@@ -8381,7 +8381,7 @@
       "executable": false
     },
     "tests/notes-journey.mjs": {
-      "sha256": "595df8ed943494879a88a18c0e91cea97473ba9a3cf75983674febe06094c9a4",
+      "sha256": "412d08a71f3c4ce014c6fe7020b7cb4fd9466e1177a3a0bb511cf5c23defddf0",
       "executable": false
     },
     "tests/notification-apps.mjs": {

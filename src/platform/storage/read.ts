@@ -72,17 +72,28 @@ export async function read(c:Context,action:string,id='',input:Record<string,any
  await c.check(id);return fail(404,'Not found')
 }
 export async function search(c:Context,input:Record<string,any>,source:'native'|'imported'='native'){return mixedSearch(c,input,source)}
+function attentionCandidates(state:'open'|'snoozed'){
+ const scope=`a.user=m.user AND a.conversation=m.conversation AND a.state='${state}' AND a.id>m.after`
+ return `SELECT j.value AS id FROM eligible m JOIN json_each((
+  SELECT json_group_array(id) FROM (
+   SELECT id FROM (SELECT a.id FROM nook_attention a WHERE ${scope} AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) ORDER BY a.id LIMIT 100)
+   UNION ALL
+   SELECT id FROM (SELECT a.id FROM nook_decision_reviews a WHERE ${scope} ORDER BY a.id LIMIT 100)
+  )
+ )) j`
+}
 async function attention(c:Context,input:Record<string,any>){
  const now=Date.now();await syncQuiet(c.db,now,c.uid)
  const [settings,rows,wake,reminders,personal]=await Promise.all([
  c.one('SELECT (SELECT dnd_until FROM nook_settings WHERE user=?) AS dnd_until,(SELECT quiet_until FROM nook_quiet_schedules WHERE user=?) AS schedule_until,(SELECT next_change FROM nook_quiet_schedules WHERE user=?) AS next_change,(SELECT ends FROM nook_vacations WHERE user=? AND starts<=? AND ends>?) AS vacation_until',[c.uid,c.uid,c.uid,c.uid,now,now]),
- // Each authorized conversation contributes at most 100 candidates per state.
- // Old/done/private history cannot make a page scan an unbounded inbox.
- c.rows(`WITH candidates AS (
- SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention_items a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='open' AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
- UNION ALL
- SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention_items a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='snoozed' AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
- ) SELECT a.*,${attentionLevel('a.user','a.conversation')} AS notificationLevel FROM candidates p JOIN nook_attention_items a ON a.id=p.id ORDER BY a.id LIMIT 100`,[input.after??'',c.uid,input.after??'',c.uid]),
+ // Take a bounded page from each indexed source before merging. Look up those
+ // IDs directly so the combined view does not scan historical inbox rows.
+ c.rows(`WITH eligible AS MATERIALIZED (
+  SELECT m.user,m.conversation,? AS after FROM nook_members m WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
+ ), candidates AS MATERIALIZED (
+  ${attentionCandidates('open')} UNION ALL ${attentionCandidates('snoozed')}
+ ) SELECT a.*,${attentionLevel('a.user','a.conversation')} AS notificationLevel FROM nook_attention_items a
+ WHERE a.id IN (SELECT id FROM candidates) ORDER BY a.id LIMIT 100`,[input.after??'',c.uid]),
  c.one(`SELECT MIN(deadline) AS deadline FROM (SELECT (SELECT a.snooze_until FROM nook_attention_items a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='snoozed' AND a.snooze_until>? ORDER BY a.snooze_until LIMIT 1) AS deadline FROM nook_members m WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')})`,[now,c.uid]),
  input.after?Promise.resolve({items:[],hasMore:false,deferredCount:0,nextWakeAt:null}):reminderAttention(c),
  input.after?Promise.resolve([]):personalReminderAttention(c),

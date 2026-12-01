@@ -64,6 +64,8 @@ export const datasets:Dataset[]=[
  {name:'posting_policy',sql:`SELECT json_array(p.conversation) AS _key,p.conversation,p.level,p.replies FROM nook_posting_policy p WHERE ${scoped('p')}`},
  {name:'posting_people',sql:`SELECT json_array(p.conversation,p.user) AS _key,p.conversation,p.user FROM nook_posting_people p WHERE ${scoped('p')}`},
  {name:'channel_history',sql:`SELECT json_array(a.conversation,a.id) AS _key,a.conversation,a.id,a.version,a.sequence,a.action,a.actor,a.subject,a.created,p.level,p.replies,p.people FROM nook_channel_actions a LEFT JOIN nook_posting_changes p ON p.action=a.id WHERE ${scoped('a')}`},
+ // An in-progress export stores the dataset index in its cursor. Append new datasets.
+ {name:'decision_evidence',sql:`SELECT json_array(n.conversation,e.outcome) AS _key,n.conversation,e.outcome,e.note FROM nook_decision_evidence e JOIN nook_notes n ON n.id=e.note WHERE ${scoped('n')}`},
 ]
 export function exportRecord(dataset:Dataset,row:Record<string,any>):ExportRecord {
  const {_key,...data}=row

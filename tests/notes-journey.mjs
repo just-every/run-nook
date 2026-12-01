@@ -193,6 +193,9 @@ test('NOOK-056 a linked note sends one version-cited review per decision and edi
   await call(path+'/notes/'+note.id,'PATCH',{...content,version:3,body:'A revision while the author is away.'},editor.cookie);
   await call(path+'/members','POST',{user:author.user.id},ownerCookie);
   assert.ok((await reviews()).every(item=>item.decisionReview.newVersion<4));
+  const unlinked=await call('/api/outcomes/'+linked.id,'PATCH',{version:linked.version,body:linked.body,evidenceNote:null},author.cookie);
+  assert.equal(unlinked.evidenceNote,null);
+  assert.ok(!(await reviews()).some(item=>item.outcome.id===linked.id));
   await call(path+'/notes/'+note.id,'DELETE',{version:4},editor.cookie);
   const cleared=await call('/api/attention','GET',undefined,author.cookie);
   assert.ok(![...cleared.items,...cleared.heldItems].some(item=>item.conversation===room.id));
