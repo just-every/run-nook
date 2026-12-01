@@ -610,7 +610,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "d5ab866cac520e176c7b26cd5ab11cd4711130423b7251081eb6cd11c08a5de9",
+      "sha256": "3891e28a7cec1cd537b1555cc88cd393dee4609ca2c56ea9ccb7e5d83c7f8fde",
       "executable": false
     },
     ".gitignore": {
@@ -1730,7 +1730,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "b4a8090e4f70e3c9d7c20350a0aa972600f350f782b68d44f4019b8236cb588e",
+      "sha256": "be3a9232f1e5a01dbddccf8c775dd09d02e8555e8627c9419b76efe8efff4319",
       "executable": false
     },
     "pnpm-lock.yaml": {
