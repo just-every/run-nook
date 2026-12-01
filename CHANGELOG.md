@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.3 — 2026-12-01
+
+The focused browser check keeps its built Worker, assets and generated Wrangler configuration available across test server restarts, including when another command rebuilds the same checkout.
+
 ## 0.6.2 — 2026-12-01
 
 Nook 0.6.2 pins rer 0.2.153. An outside agent deploys Nook with `mail.sender`'s answer in an owned 0600 `--env-file` and edits nothing: rer binds `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_RELAY_URL`, `TEXT_RELAY_URL` and `MAIL_API_KEY` as given, and a given `MAIL_FROM` wins over the checkout's default. AGENTS.md and OPERATIONS.md say mail settings go in the env file, never `owner-deployment.json`.

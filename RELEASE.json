@@ -1,12 +1,12 @@
 {
-  "version": "0.6.2",
-  "previousVersion": "0.6.1",
+  "version": "0.6.3",
+  "previousVersion": "0.6.2",
   "date": "2026-12-01",
-  "publicReleaseNotes": "## 0.6.2 — 2026-12-01\n\nNook 0.6.2 pins rer 0.2.153. An outside agent deploys Nook with `mail.sender`'s answer in an owned 0600 `--env-file` and edits nothing: rer binds `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_RELAY_URL`, `TEXT_RELAY_URL` and `MAIL_API_KEY` as given, and a given `MAIL_FROM` wins over the checkout's default. AGENTS.md and OPERATIONS.md say mail settings go in the env file, never `owner-deployment.json`.\n\nThe Base agent door moves to the Base of rer 0.2.153: a Business token is refused until a signed policy envelope binds this installation's Business, an installation with no Business settings row counts as stopped, and a relay pull's cursor passes every relay row it scanned.\n\nThere are no migrations. A redeploy keeps the Worker's held mail; to change it, run `rer deploy --env-file <file> --set-secret` with the names that change.",
+  "publicReleaseNotes": "## 0.6.3 — 2026-12-01\n\nThe focused browser check keeps its built Worker, assets and generated Wrangler configuration available across test server restarts, including when another command rebuilds the same checkout.",
   "contractChanges": {},
   "proseChanges": {},
   "extensionPointChanges": [],
   "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Updating from 0.6.1 to 0.6.2: no migrations and no data change. Update in place with the pinned rer 0.2.153; a redeploy keeps the held mail key and sender. Mail settings go in an owned 0600 --env-file, never owner-deployment.json."
+  "agentUpdateInstructions": "Upgrade in place from 0.6.2. This patch changes the local test fixture and has no migrations. Keep existing deployment identities and backups."
 }

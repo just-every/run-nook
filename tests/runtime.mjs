@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { request as httpRequest } from 'node:http'
 import {freePort,released} from './worker-ports.mjs'
-import { mkdtemp,readFile,readdir,writeFile,mkdir,rm,realpath,access } from 'node:fs/promises'
+import { cp,mkdtemp,readFile,readdir,writeFile,mkdir,rm,realpath,access } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve, dirname } from 'node:path'
 import { createRequire } from 'node:module'
@@ -34,7 +34,7 @@ const provider=mailEdge(request=>{
  outboundAttempts.push(request.url)
  throw Error('Unexpected outbound request at the test provider edge')
 });
-let worker,output = '',origin,checks = 0,bootstrapCookie,lossConfig
+let worker,output = '',origin,checks = 0,bootstrapCookie,lossConfig,runtimeRoot
 let scannerAvailable=true
 const setScannerAvailable=value=>{scannerAvailable=value;worker.scanner.setAvailable(value)}
 const setScannerResponse=value=>worker.scanner.setResponse(value)
@@ -49,7 +49,7 @@ async function start(port,{envFile}={}) {
  await released(port)
  origin=`http://127.0.0.1:${port}`; output=''
  const bindings=envFile?Object.fromEntries((await readFile(envFile,'utf8')).trim().split('\n').filter(line=>line.includes('=')).map(line=>{const at=line.indexOf('=');return [line.slice(0,at),line.slice(at+1)]})):{};
- worker=await mailRuntime({root,state,origin,bindings:{OWNER_EMAIL:'nativeowner@example.test',SESSION_SECRET:sessionSecret,SETUP_TOKEN:setupToken,RER_DEV_KEY:devKey,...bindings},configPath:lossConfig?.path,edge:provider});
+ worker=await mailRuntime({root:lossConfig?runtimeRoot:root,state,origin,bindings:{OWNER_EMAIL:'nativeowner@example.test',SESSION_SECRET:sessionSecret,SETUP_TOKEN:setupToken,RER_DEV_KEY:devKey,...bindings},configPath:lossConfig?.path,edge:provider});
  worker.scanner.setAvailable(scannerAvailable)
 }
 async function stop(){if(worker){const current=worker;worker=undefined;await current.close()}}
@@ -93,7 +93,11 @@ try {
  const port=await freePort()
  if(suite!=='installer'){
  await command(['d1','migrations','apply','DB','--local','--persist-to',state,'--config','dist/server/wrangler.json'])
- lossConfig=await(await import('./storage-hint-loss.mjs')).hintLossConfig(root);await start(port)
+ // A build in this checkout can replace dist while a browser journey is live.
+ // Keep the emitted app, assets and fault config together across worker restarts.
+ runtimeRoot=await mkdtemp(resolve(tmpdir(),'team-chat-runtime-'));states.push(runtimeRoot)
+ await Promise.all(['server','client'].map(dir=>cp(resolve(root,'dist',dir),resolve(runtimeRoot,'dist',dir),{recursive:true})))
+ lossConfig=await(await import('./storage-hint-loss.mjs')).hintLossConfig(runtimeRoot);await start(port)
  const beforeDenied=(await sql('SELECT count(*) AS n FROM workspace'))[0].n
  await request('/api/me',{status:401})
  assert.equal((await sql('SELECT count(*) AS n FROM workspace'))[0].n,beforeDenied,'denied empty-workspace read does not initialize state')
@@ -116,8 +120,8 @@ try {
  }
  await sql(`UPDATE oa_sessions SET expires_at=0 WHERE operator_id='${expired.user.id}'`)
  await request('/api/logout',{method:'POST',cookie:revoked.cookie,body:{}})
- const assets=await readdir(resolve(root,'dist/server/assets')); let fnId
- for(const file of assets.filter(x=>x.startsWith('loaders-')&&x.endsWith('.js'))) { const source=await readFile(resolve(root,'dist/server/assets',file),'utf8'); fnId=source.match(/id: "([a-f0-9]{64})",\s*name: "loadWorkspace"/)?.[1] ?? fnId }
+ const serverAssets=resolve(runtimeRoot,'dist/server/assets'),assets=await readdir(serverAssets);let fnId
+ for(const file of assets.filter(x=>x.startsWith('loaders-')&&x.endsWith('.js'))) { const source=await readFile(resolve(serverAssets,file),'utf8'); fnId=source.match(/id: "([a-f0-9]{64})",\s*name: "loadWorkspace"/)?.[1] ?? fnId }
  let broadcastFixture,reportFixture,runDirectory
  if(['all','core','core-api','core-api-product','core-browser'].includes(suite))await check('NOOK-058 overdue request states, current access and personal triage',async()=>{
   await(await import('./request-followup.mjs')).requestFollowupJourney({browser:!withoutBrowser&&['all','core','core-browser'].includes(suite)})
@@ -169,7 +173,7 @@ try {
  const patch=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'PATCH',body,cookie,status})
  const get=(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status})
  if(suite!=='core-api-product')await (await import('./operator-security.mjs')).runOperatorSecurity({origin,owner,member,setupToken,request,post,get,sql,facts,check})
- const restart=async(options={})=>{await stop();if(Object.hasOwn(options,'transferFaults')){await lossConfig.close();lossConfig=await(await import('./storage-hint-loss.mjs')).hintLossConfig(root,options.transferFaults)}await start(port)}
+ const restart=async(options={})=>{await stop();if(Object.hasOwn(options,'transferFaults')){await lossConfig.close();lossConfig=await(await import('./storage-hint-loss.mjs')).hintLossConfig(runtimeRoot,options.transferFaults)}await start(port)}
  const reconcile=async()=>{await stop();await new Promise((ok,bad)=>{const child=spawn(process.execPath,['scripts/storage/reconcile.mjs','--paused','--persist='+resolve(state,'v3'),'--discard-expired'],{cwd:root,env,stdio:['ignore','pipe','pipe']});let text='';child.stdout.on('data',value=>text+=value);child.stderr.on('data',value=>text+=value);child.once('error',bad);child.once('exit',code=>code===0?ok():bad(Error(text)))});await restart({transferFaults:null})}
  if(suite!=='core-api-product')await (await import('./storage-flows.mjs')).storageFlows({check,post,patch,get,request,sql,owner,member,outsider,c,origin:()=>origin,restart,reconcile,facts})
  const normalizedHarness={validateArchive,outboundAttempts,setScannerAvailable,setScannerResponse,check,post,patch,get,request,sql,owner,member,outsider,expired,revoked,registered,origin:()=>origin,restart:async()=>{await stop();await start(port)},facts,fnId,evidence,root};

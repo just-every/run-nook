@@ -45,7 +45,14 @@ export async function unreadsBrowser({origin,owner,member,outsider,destination='
    await page.goto(origin+'/app?conversation='+dm.id);await openConversationDetails(page)
    await page.getByLabel('Private channel name').fill('autumn-planning-'+width)
    await page.screenshot({animations:'disabled',path:resolve(destination,`convert-${width}.png`)})
-   await page.getByRole('button',{name:'Convert to private channel',exact:true}).click()
+   const [conversion]=await Promise.all([
+    page.waitForResponse(response=>response.url()===origin+`/api/conversations/${dm.id}/convert`&&response.request().method()==='POST'),
+    page.getByRole('button',{name:'Convert to private channel',exact:true}).click(),
+   ])
+   assert.equal(conversion.status(),200,'group conversion succeeded')
+   const {id:channelId}=await conversion.json()
+   assert.ok(channelId,'conversion returned the new channel')
+   await page.waitForURL(url=>url.searchParams.get('conversation')===channelId)
    await expect(page.getByRole('heading',{name:'autumn-planning-'+width,exact:true})).toBeVisible();await expect(page.getByText(/Please keep the launch discussion together/)).toBeVisible()
    await page.screenshot({animations:'disabled',path:resolve(destination,`channel-${width}.png`)})
    await openConversationDetails(page)

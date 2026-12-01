@@ -31,7 +31,7 @@
 
 # Nook
 
-The current release is **0.6.2**. See the [release notes](CHANGELOG.md#062--2026-12-01)
+The current release is **0.6.3**. See the [release notes](CHANGELOG.md#063--2026-12-01)
 and [updating guide](docs/updating.md) before upgrading an existing Nook.
 
 Nook is a team workspace with private channels, fixed-participant DMs, threads,
@@ -66,14 +66,14 @@ or `cd run-nook && rer dev`.
 
 If you already cloned the source to work on it, use `rer dev` **inside that
 checkout**. The `dev just-every/run-nook` form is for installing from GitHub.
-See [working in an existing checkout](#working-in-an-existing-checkout) for
+See [Start an existing checkout](#start-an-existing-checkout) for
 installing the launcher and recovering from a runtime download failure.
 
-To run the **0.6.2 release** instead, clone it in place of the line above,
+To run the **0.6.3 release** instead, clone it in place of the line above,
 then run `rer dev` from the cloned folder:
 
 ```sh
-git clone --branch v0.6.2 https://github.com/just-every/run-nook.git run-nook && cd run-nook
+git clone --branch v0.6.3 https://github.com/just-every/run-nook.git run-nook && cd run-nook
 ```
 
 The release tag checks out a fixed version. The `git pull --ff-only` update
