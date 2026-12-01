@@ -28,8 +28,8 @@ export async function setMobile(c:Context,input:Record<string,any>){
  await c.batch([c.sql('UPDATE nook_push_devices SET mobile_always=?,updated=? WHERE id=? AND user=?',input.mobileWhenActive==='always'?1:0,Date.now(),device,c.uid),c.sql("UPDATE nook_notify_queue SET due=max(created+?,min(due,?)) WHERE channel='push' AND user=? AND device=? AND state='pending'",PUSH_GATHER_MS,Date.now(),c.uid,device)]);await c.hint()
  return {id:device,mobileWhenActive:input.mobileWhenActive}
 }
-export async function setPreview(c:Context,input:Record<string,unknown>){
- if(Object.keys(input).sort().join()!=='id,preview')fail(400,'Choose a preview for this browser')
+export async function setPreview(c:Context,input:Record<string,unknown>|unknown[]){
+ if(Array.isArray(input)||Object.keys(input).sort().join()!=='id,preview')return fail(400,'Choose a preview for this browser')
  const device=id(input.id),preview=previewLevel(input.preview)
  const owned='id=? AND user=? AND session=?'
  const keys=[device,c.uid,c.session.id]
@@ -52,7 +52,7 @@ export async function register(c:Context,input:Record<string,any>){
  const reuse=old?.session===c.session.id&&old?.version===c.session.operator.version,device=reuse?old.id:crypto.randomUUID(),now=Date.now()
  await c.batch([...(old&&!reuse?[c.sql('DELETE FROM nook_push_devices WHERE id=? AND user=?',old.id,c.uid)]:[]),c.sql(`INSERT INTO nook_push_devices(id,user,session,version,transport,endpoint_hash,subscription,created,updated,device_class,name,preview) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET session=excluded.session,version=excluded.version,subscription=excluded.subscription,updated=excluded.updated,device_class=excluded.device_class,name=excluded.name`,device,c.uid,c.session.id,c.session.operator.version,'webpush',hash,JSON.stringify(sub),now,now,deviceClass,name.trim(),old?.preview??preview),c.sql('INSERT OR IGNORE INTO nook_notify_preferences(user,updated,push_initialized) VALUES(?,?,0)',c.uid,now),c.sql('UPDATE nook_notify_preferences SET push_mentions=1,push_direct=1,push_threads=1,push_keywords=1,push_initialized=1,updated=? WHERE user=? AND push_initialized=0',now,c.uid)],undefined,'NOT EXISTS(SELECT 1 FROM nook_push_devices WHERE endpoint_hash=? AND user<>?) AND (? OR (SELECT count(*) FROM nook_push_devices WHERE user=?)<10)',[hash,c.uid,old?1:0,c.uid])
  const saved=await c.one<{preview:PreviewLevel}>('SELECT preview FROM nook_push_devices WHERE id=? AND user=? AND session=?',[device,c.uid,c.session.id])
- if(!saved)fail(409,'Device changed during registration; enable push again')
+ if(!saved)return fail(409,'Device changed during registration; enable push again')
  await c.hint();return {id:device,transport:'webpush',preview:saved.preview}
 }
 export async function remove(c:Context,input:Record<string,any>){
