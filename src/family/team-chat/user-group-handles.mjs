@@ -4,9 +4,13 @@ const reserved=new Set(['channel','here','everyone']);
 export const isGroupHandle=value=>typeof value==='string'&&value.trim()===value&&handlePattern.test(value)&&!reserved.has(value);
 export const GROUP_MENTION_LIMIT=10;
 
+export function groupMentionTokens(body){
+ return Array.from(body.matchAll(/(?<![\p{L}\p{N}_@-])@([a-z][a-z0-9-]*)(?![\p{L}\p{N}_@-])/gu),match=>({handle:match[1],start:match.index,end:match.index+match[0].length}));
+}
+
 export function groupMentionsInBody(handles,body){
  if(!handles.length)return [];
- const tokens=new Set(Array.from(body.matchAll(/(?<![\p{L}\p{N}_@-])@([a-z][a-z0-9-]*)(?![\p{L}\p{N}_@-])/gu),match=>match[1]));
+ const tokens=new Set(groupMentionTokens(body).map(token=>token.handle));
  return handles.filter(handle=>tokens.has(handle));
 }
 

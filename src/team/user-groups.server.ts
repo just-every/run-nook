@@ -10,11 +10,12 @@ export const groupRecipient=(handles:string,user:string)=>`EXISTS(SELECT 1 FROM 
 
 export async function userGroups(c:Context){
  const result=await c.one<{groups:string}>(`
-  SELECT (SELECT json_group_array(json_object('handle',g.handle,'members',json(
-   (SELECT json_group_array(gm.user ORDER BY gm.user) FROM nook_user_group_members gm WHERE gm.handle=g.handle)
-  )) ORDER BY g.handle) FROM nook_user_groups g) AS groups WHERE ${owner('?')}`,[c.uid])
+  SELECT (SELECT json_group_array(json_object('handle',g.handle,
+   'members',json((SELECT json_group_array(gm.user ORDER BY gm.user) FROM nook_user_group_members gm WHERE gm.handle=g.handle)),
+   'memberNames',json((SELECT json_group_object(gm.user,a.name) FROM nook_user_group_members gm JOIN nook_actors a ON a.id=gm.user WHERE gm.handle=g.handle))
+  ) ORDER BY g.handle) FROM nook_user_groups g) AS groups WHERE ${owner('?')}`,[c.uid])
  if(!result)return fail(403,'Only owners can manage user groups')
- return JSON.parse(result.groups) as {handle:string;members:string[]}[]
+ return JSON.parse(result.groups) as {handle:string;members:string[];memberNames:Record<string,string>}[]
 }
 
 export async function createUserGroup(c:Context,input:Record<string,unknown>){

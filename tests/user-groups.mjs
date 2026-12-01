@@ -82,6 +82,7 @@ export async function userGroupsBrowser({post,origin,owner,member,outsider,check
      await composer.getByLabel('Find a mention').fill(handle)
      await composer.getByRole('group',{name:'User group mentions'}).getByRole('button',{name:'@'+handle,exact:true}).click()
      await expect(text).toHaveValue('Can you review this? @'+handle+' ')
+     await expect(composer.getByText('Channel-wide mentions', {exact:false})).toHaveCount(0)
      const preview=composer.getByRole('group',{name:'Group recipients',exact:true})
      await expect(preview).toContainText('Will notify '+owner.user.name)
      await expect(preview).not.toContainText(outsider.user.name)
@@ -95,6 +96,17 @@ export async function userGroupsBrowser({post,origin,owner,member,outsider,check
      await expect(message.getByText('Notified: '+owner.user.name,{exact:true})).toBeVisible()
      await settings.goto(origin+'/app?view=attention')
      await expect(settings.getByText('Can you review this? @'+handle,{exact:true})).toBeVisible()
+     if(width===1440){
+      const prefix='x'.repeat(39996),longText=prefix+'\t@'+handle
+      await text.fill(longText)
+      await composer.getByLabel('Find a mention').fill(handle)
+      await composer.getByRole('group',{name:'User group mentions'}).getByRole('button',{name:'@'+handle,exact:true}).click()
+      await expect(text).toHaveValue(longText)
+      await composer.getByRole('button',{name:'Split into messages'}).click()
+      await expect(text).toBeEmpty({timeout:15000})
+      const splitMention=chat.locator('.message').filter({has:chat.getByText('@'+handle,{exact:true})})
+      await expect(splitMention.getByText('Notified: '+owner.user.name,{exact:true})).toBeVisible()
+     }
     }finally{await Promise.all([settings.close(),chat.close()])}
    }
   }finally{await browser.close()}

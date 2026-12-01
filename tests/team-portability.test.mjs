@@ -191,6 +191,39 @@ async function exportedArchive(f,bucket=emptyBucket){
   const records=[];for await(const record of readArchive(await exporter.exports.download(exportId)))records.push(record);return records;
  }finally{await exporter.exports.abort(exportId)}
 }
+
+test('backup restores user groups, committed mention recipients and scheduled group intent',async()=>{
+ const f=await teamFixture();try{
+  const owner=f.owner.operatorId;
+  await f.accept(await f.invite('design@example.test',{scopes:['review']}));
+  const recipient=f.db.prepare("SELECT id FROM nook_actors WHERE email='design@example.test'").get().id;
+  const now=new Date().toISOString(),localAt=now.slice(0,16),due=Date.parse(localAt+'Z');
+  const payload={body:'Please review, @design',parent:null,attachments:[],mentions:[],urgent:false,urgentReason:null,groupMentions:['design']};
+  const legacyScheduledPayload={...payload,confirmBroadcast:true};
+  f.db.prepare("INSERT INTO nook_user_groups VALUES('design')").run();
+  f.db.prepare("INSERT INTO nook_user_group_members VALUES('design',?)").run(recipient);
+  f.db.prepare("INSERT INTO nook_messages VALUES('group-message','review',?,?,lower(?),NULL,1,0,?,'scheduled:design:1',?,1,1,1)").run(owner,payload.body,payload.body,now,JSON.stringify(legacyScheduledPayload));
+  f.db.prepare("INSERT INTO nook_revisions VALUES('group-message',1,?,?)").run(payload.body,now);
+  f.db.prepare("INSERT INTO nook_events VALUES('review',1,'message','group-message',?)").run(owner);
+  f.db.prepare("UPDATE nook_conversations SET seq=1,message_count=1 WHERE id='review'").run();
+  f.db.prepare("INSERT INTO nook_author_counts VALUES('review',?,1)").run(owner);
+  f.db.prepare("INSERT INTO nook_attention VALUES(?,?,'review',1,'group-message',NULL,'mention','done',NULL,?)").run('group-message.'+recipient,recipient,now);
+  const time={localAt,zone:'UTC',recurrence:'none',endDate:null},definition=JSON.stringify({...time,payload});
+  f.db.prepare("INSERT INTO nook_schedules VALUES('group-schedule',?,'review','schedule-intent',?,?,?,?, 'none',NULL,?,'active',1,1,1,NULL,?,?)").run(owner,definition,JSON.stringify(payload),localAt,'UTC',due,due,due);
+  await restoredArchive(await exportedArchive(f),{inspect:({db})=>{
+   assert.deepEqual(db.prepare('SELECT handle,user FROM nook_user_group_members').all().map(row=>({...row})),[{handle:'design',user:recipient}]);
+   assert.equal(db.prepare('SELECT handle FROM nook_user_groups').get().handle,'design');
+   assert.deepEqual(JSON.parse(db.prepare("SELECT payload FROM nook_messages WHERE id='group-message'").get().payload),legacyScheduledPayload);
+   assert.deepEqual({...db.prepare("SELECT user,reason,state FROM nook_attention WHERE message='group-message'").get()},{user:recipient,reason:'mention',state:'done'});
+   const schedule=db.prepare("SELECT definition,payload,state,reason FROM nook_schedules WHERE id='group-schedule'").get();
+   assert.deepEqual(JSON.parse(schedule.definition),JSON.parse(definition));
+   assert.deepEqual(JSON.parse(schedule.payload),payload);
+   assert.equal(schedule.state,'paused');
+   assert.match(schedule.reason,/Restored schedule/);
+   assert.equal(db.prepare('SELECT count(*) AS n FROM nook_notify_queue').get().n,0);
+  }});
+ }finally{f.close()}
+});
 async function restoredArchive(records,{inspect,rejection,label,bucket=emptyBucket}={}){
  const target=await teamFixture({bootstrap:false});try{
   const importer=await createPortability({db:target.adapter,buckets:{FILES:bucket},policy,migrations:migrationHistory(policy)});let importId,closing;
