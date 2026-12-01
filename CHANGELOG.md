@@ -4,7 +4,7 @@
 
 ## 0.6.3 — 2026-12-01
 
-The focused browser check keeps its built Worker, assets and generated Wrangler configuration available across test server restarts, including when another command rebuilds the same checkout.
+Pins rer 0.2.160. The focused browser check keeps its built Worker, assets and generated Wrangler configuration available across test server restarts, including when another command rebuilds the same checkout.
 
 ## 0.6.2 — 2026-12-01
 

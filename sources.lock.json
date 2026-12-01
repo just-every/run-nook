@@ -645,7 +645,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "4f178551a059825855ab0fac14e1d4e5d68815c0fda1831f56390f67e9b9197c",
+      "sha256": "230a9e6a1bd14b31e42aa0f4d4dc97a5725abe6283fd96bc6357905965dab826",
       "executable": false
     },
     "CLAUDE.md": {
@@ -861,19 +861,19 @@
       "executable": false
     },
     "evidence/device-routing/alerts-1440.png": {
-      "sha256": "d4ae6d865d7b1ea03702471119300851e46a707c5fdeb26f9281a896e3c69238",
+      "sha256": "e541c19920f47061f9859e5f60c2e0fbe8b254a9366e30196cbfa409a1e9dc52",
       "executable": false
     },
     "evidence/device-routing/alerts-390.png": {
-      "sha256": "592c7d3c69f9d3b22d99772fa50138c5766845a188fa3c114d2045397921e635",
+      "sha256": "0f73b90cdc424e7c39a2f3a5333af2069970b99db9fd3fb531ff81282c9a4640",
       "executable": false
     },
     "evidence/device-routing/delivery-1440.png": {
-      "sha256": "15119db4de827a220ed7b4cfd5997572f03bed9b26f21c05203215bcda4b5b71",
+      "sha256": "0f3a7e629bce9fec8597614b2e8428d6c56b2e36f1aa8a809d1d2e9bb8d57571",
       "executable": false
     },
     "evidence/device-routing/delivery-390.png": {
-      "sha256": "db2409a1d026c236030b214d41817218fd1adaf3eb96800c79f02aa9638a2c92",
+      "sha256": "784efeace211aa34449723fca318678e828929e65d70067c172b26eb1611a20e",
       "executable": false
     },
     "evidence/forwards/blocked-policy-1440.png": {
@@ -1633,7 +1633,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "80b310ee3b76885ff0a82e38480b2eb767b228d089a9fe0313a0839b5447094a",
+      "sha256": "43a88911cd83dd42f32764611765fae486e1372ba39b9cf89eb46f008b147c4f",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1641,11 +1641,11 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "a68c1d63d2da3ad5c55551d0d35df3c2897d7be349e61147fc7d795489a95725",
+      "sha256": "a83b07a6a243ffbed3697e7f0a0a267594ccbbb694d6dc993160ed2ac282196e",
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "cd5c9d9c771bb18adf7b7267948e4a67168861c25375ad014cb44d65a0f2f20d",
+      "sha256": "cee83ec4af47e211763dc77f8ff3c0b43c43f590b4c288b3f47d3cd202a7e17f",
       "executable": false
     },
     "public/brand/band.svg": {
@@ -1725,7 +1725,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "cf3d288e85a0044e66a1cde95ec49935d9a5a5fe6d01ca111fa88a88bcd96ae6",
+      "sha256": "6103b6a59a5836e8c180aa18bc321af20718db91b52391692d310f659e2dc043",
       "executable": false
     },
     "rer-project.json": {
@@ -8237,7 +8237,7 @@
       "executable": false
     },
     "tests/files-browser.mjs": {
-      "sha256": "77ce793c0be56390d07df45e89bf12f20ed8e1c652882107945b15c553505a1e",
+      "sha256": "5cdfa91e4cae793ce5e519eb40b79477e0d00346566313a2c07beafc91f32391",
       "executable": false
     },
     "tests/files.mjs": {
