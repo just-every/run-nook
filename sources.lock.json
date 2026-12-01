@@ -794,7 +794,7 @@
       "executable": false
     },
     "docs/verify.md": {
-      "sha256": "c55eb9d1f45e6ad7c1318274aaeba7905152268d4d1f4aaff18520298d582638",
+      "sha256": "2c41a75df678ef82ce24c6a3193e0c5fb8cd74233b55a67e27e2e88e0ca60dcf",
       "executable": false
     },
     "docs/your-team.md": {
@@ -2790,7 +2790,7 @@
       "executable": false
     },
     "src/agent-door/context.server.ts": {
-      "sha256": "54c7514e6a14e0cdf74315fc0493a37bb203f8cb6a9e1847e6327a6b16f6fbc8",
+      "sha256": "1f26454260cfd8a0e5d6e026ed05a47056dbf1210912bf17de380c40a8761459",
       "executable": false
     },
     "src/agent-door/index.server.ts": {
@@ -2802,7 +2802,7 @@
       "executable": false
     },
     "src/agent-door/registry.server.ts": {
-      "sha256": "6e9cd064acf05f1aec6c0b0fd2b1b8a994028f4548c77655d186b4cb4d7dcba5",
+      "sha256": "e6d9891f6e195e259b1a134d1d811d1a4970710f5afbea1c14a4adf11546eef5",
       "executable": false
     },
     "src/agent-door/resources.server.ts": {

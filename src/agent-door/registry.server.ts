@@ -59,16 +59,26 @@ export function nookTools(env:StorageBindings):ToolDefinition[]{
   {name:'nook.outcomes.read',description:'Open a decision or commitment under current conversation membership, including its truthful reported status.',scope:'conversations:read',clauses:['NOOK-004','NOOK-010'],input:object({id:string}),readOnly:true,run:(c,a)=>outcome(c,a.id),target:async(c,a)=>({kind:'outcome',id:(await outcome(c,a.id)).id})},
  ]
  return specs.map(spec=>{
-  const context=(ctx:ToolContext)=>nativeContext(env,ctx,spec.channelOnly)
+  // Base calls revision and run with the same validated arguments for a send.
+  // Approval execution rechecks the saved revision with its own argument object.
+  const checkedRevisions=new WeakMap<object,number>()
+  const context=(ctx:ToolContext,args?:Record<string,any>)=>{
+   const version=args&&checkedRevisions.get(args)
+   return nativeContext(env,ctx,spec.channelOnly,version===undefined?undefined:{version,parent:args?.parent})
+  }
   const destination=async(c:Ctx,a:Record<string,any>)=>spec.conversation
    ?internalConversation(c,await spec.conversation(c,a),spec.channelOnly)
    :null
   const tool:ToolDefinition={name:spec.name,title:spec.name.split('.').slice(1).join(' '),description:spec.description,scope:spec.scope,readOnly:!!spec.readOnly,inputSchema:spec.input,outputSchema:output,classes:spec.classes??['standard'],clauses:spec.clauses,untrusted:true,
    classify:async(a,ctx,completed)=>nativeCall(async()=>{const c=await context(ctx);await destination(c,a);if(spec.target&&!(spec.channelOnly&&completed))await spec.target(c,a);return spec.classes?.includes('commitment')?[{class:'commitment',facts:{measure:0,currency:'USD',counterparty:'internal'}}]:standard()}),
    summary:async(a,ctx)=>nativeCall(async()=>{const c=await context(ctx),conversation=await destination(c,a);return {target:{...(conversation?{id:conversation.id,name:conversation.name}:typeof a.id==='string'?{id:a.id}:{} )},items:[String(a.title??a.name??spec.description),...(typeof a.body==='string'?[a.body]:[]),...(Array.isArray(a.items)?a.items.map((item:any)=>`${item.checked?'Checked':'Open'}: ${item.text}`):[]),...(Array.isArray(a.links)?a.links.map((link:any)=>`${link.label}: ${link.url}`):[]),...(typeof a.pinned==='boolean'?[a.pinned?'Pinned':'Unpinned']:[])]}}),
-   run:async(a,ctx)=>nativeCall(async()=>{const c=await context(ctx);await destination(c,a);const record=await spec.run(c,a,ctx);return {result:{record},...(spec.resource?{resources:[spec.resource(record,a)]}:{})}}),
+   run:async(a,ctx)=>nativeCall(async()=>{const c=await context(ctx,a);await destination(c,a);const record=await spec.run(c,a,ctx);return {result:{record},...(spec.resource?{resources:[spec.resource(record,a)]}:{})}}),
   }
-  if(spec.revision)tool.revision=async(a,ctx)=>nativeCall(async()=>spec.revision!(await context(ctx),a))
+  if(spec.revision)tool.revision=async(a,ctx)=>nativeCall(async()=>{
+   const version=await spec.revision!(await context(ctx),a)
+   if(spec.channelOnly&&version!==null)checkedRevisions.set(a,version)
+   return version
+  })
   if(spec.target)tool.target=async(a,ctx)=>nativeCall(async()=>spec.target!(await context(ctx),a))
   return defineTool(tool)
  })

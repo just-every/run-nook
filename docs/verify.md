@@ -399,7 +399,7 @@ The statuses and citations below match the Status table in this revision of CONT
 
   Current evidence: No implementing source/test; journey pending.
 
-- **NOOK-070 — Conversation polls.** `tests/polls-journey.mjs` and `tests/polls-browser.mjs` prove vote changes and final counts in two sessions at 1440 and 390, including named ballots in authorized readable exports, anonymous aggregates, access refusal, and erasure. Operational restore preserves named ballots and their poll deadlines and closures. Anonymous polls restore as closed aggregate snapshots. `tests/named-polls-upgrade.test.mjs` checks that migration 0109 preserves existing anonymous results and repairs their scope after a group conversion.
+- **NOOK-070 — Conversation polls.** `tests/polls-journey.mjs` and `tests/polls-browser.mjs` prove vote changes and final counts in two sessions at 1440 and 390, including named ballots in authorized readable exports, anonymous aggregates, access refusal, and erasure. Operational restore preserves named ballots and their poll deadlines and closures. Anonymous polls restore as closed aggregate snapshots. `tests/named-polls-upgrade.test.mjs` checks that migration 0112 preserves existing anonymous results and repairs their scope after a group conversion.
 
 - **NOOK-117–120 — GIFs, thread broadcast, bookmarks and translation.** Post a GIF through search under the rating cap, then disable GIFs as admin and see the picker gone. Send a thread reply also to the channel, edit then delete it and see both places update once. Add, reorder and remove channel bookmarks as a permitted member and be refused as a restricted one. Translate a Spanish message into English and return to the original. Inherited: `/gif thumbs up` (NOOK-017) returns a choice here.
 

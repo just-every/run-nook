@@ -3,10 +3,13 @@ import {Context,type StorageBindings} from '../platform/storage/context'
 import type {Session} from '../base/modules/operator-auth/index.mjs'
 import {productAccess} from '../team/access'
 import {Fault} from '../family/team-chat/domain'
+import {liveThreadRoots} from '../platform/storage/threads'
+
+type SendTarget = {version: number; parent?: string}
 
 /** A native service principal, like IntegrationContext, never a browser session. */
 class AgentContext extends Context {
- constructor(env:StorageBindings,session:Session,readonly invocation:ToolContext,readonly channelOnly:boolean){super(env,session)}
+ constructor(env:StorageBindings,session:Session,readonly invocation:ToolContext,readonly channelOnly:boolean,readonly sendTarget?:SendTarget){super(env,session)}
  override get agentMessageKey(){
   const {agent,idempotencyKey}=this.invocation
   return idempotencyKey===null?null:{agent:agent.id,key:idempotencyKey}
@@ -27,7 +30,12 @@ class AgentContext extends Context {
    ${paired?"AND EXISTS(SELECT 1 FROM bs_settings WHERE singleton=1 AND stopped=0 AND json_extract(document,'$.business')=json_extract(s.envelope,'$.business'))":''})
    AND EXISTS(SELECT 1 FROM nook_conversations WHERE id=? AND kind IN ('channel','private'))
    AND NOT EXISTS(${externalAudience})`:''
-  await super.batch(statements,conversation,`(${condition}) AND ${guard}${channelGuard}`,[...values,...(paired?[state?.envelope??'',who.agent.id,who.consent??'']:[state?.local_revision??-1]),who.agent.id,who.person.id,...(this.channelOnly?[who.operationId,conversation,conversation]:[])])
+  const target=this.sendTarget
+  const targetGuard=target?.parent
+   ? ` AND EXISTS(SELECT 1 FROM (${liveThreadRoots}) WHERE conversation=? AND id=? AND version=?)`
+   : target ? ' AND EXISTS(SELECT 1 FROM nook_conversations WHERE id=? AND version=?)' : ''
+  const targetBindings=target ? [conversation,...(target.parent ? [target.parent] : []),target.version] : []
+  await super.batch(statements,conversation,`(${condition}) AND ${guard}${channelGuard}${targetGuard}`,[...values,...(paired?[state?.envelope??'',who.agent.id,who.consent??'']:[state?.local_revision??-1]),who.agent.id,who.person.id,...(this.channelOnly?[who.operationId,conversation,conversation]:[]),...targetBindings])
  }
  override attribution(resource:string){
   const who=this.invocation
@@ -36,10 +44,10 @@ class AgentContext extends Context {
    ON CONFLICT(operation,resource) DO UPDATE SET version=excluded.version`,who.operationId,who.agent.id,who.agent.name,who.person.id,who.person.name,JSON.stringify(who.approvers),resource,resource,resource,new Date().toISOString())]
  }
 }
-export async function nativeContext(env:StorageBindings,ctx:ToolContext,channelOnly=false){
+export async function nativeContext(env:StorageBindings,ctx:ToolContext,channelOnly=false,sendTarget?:SendTarget){
  const operator=await env.DB.prepare('SELECT id,email,display_name AS displayName,role,status,version FROM oa_operators WHERE id=?').bind(ctx.person.id).first<Session['operator']>()
  if(!operator||operator.status!=='active')throw new ToolRefusal('unauthenticated')
- const c=new AgentContext(env,{id:ctx.operationId,operatorId:operator.id,operator} as Session,ctx,channelOnly)
+ const c=new AgentContext(env,{id:ctx.operationId,operatorId:operator.id,operator} as Session,ctx,channelOnly,sendTarget)
  await c.check()
  return c
 }
