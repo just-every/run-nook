@@ -532,6 +532,12 @@
       "name": "0108_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0109_request_agreements.sql",
+      "sha256": "e6655e553f600b4d93c92ce9f54c16ec82884898005acaacf31a9e00e38bcb19",
+      "sql": "DROP VIEW nook_outcome_history;\nALTER TABLE nook_outcomes ADD COLUMN agreement TEXT;\nALTER TABLE nook_outcomes ADD COLUMN agreement_version INTEGER;\n\nCREATE VIEW nook_outcome_history AS\nSELECT id,conversation,author,assignee,kind,body,source,source_version,version,status,deadline,agreement,agreement_version,0 AS erased FROM nook_outcomes\nUNION ALL SELECT id,conversation,NULL,NULL,kind,'',NULL,NULL,version,status,NULL,NULL,NULL,1 FROM nook_erased_outcomes;\n\nCREATE INDEX nook_outcome_agreement ON nook_outcomes(agreement) WHERE agreement IS NOT NULL;\nCREATE TRIGGER nook_outcome_agreement_erased AFTER DELETE ON nook_messages BEGIN\n UPDATE nook_outcomes SET agreement=NULL WHERE agreement=OLD.id;\nEND;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
