@@ -785,7 +785,7 @@
       "executable": false
     },
     "docs/verify.md": {
-      "sha256": "2fa9822146c9ab9faf0ba0629651e45aefa9d692d500330efc3883b4c5c37362",
+      "sha256": "dbccc20534789b69853b8d5d6220d8384d0ad4461d4d3648c59bd6cd39c1513d",
       "executable": false
     },
     "docs/your-team.md": {
@@ -8370,6 +8370,10 @@
     },
     "tests/migration-history.mjs": {
       "sha256": "47d56c976a26a985979696cba737ffe43c446e22e926b350319473a17cce21a6",
+      "executable": false
+    },
+    "tests/named-polls-upgrade.test.mjs": {
+      "sha256": "2d4c946eb42e5b3995e209c37cb042217c42f7326583348df4d9114cf9deca2a",
       "executable": false
     },
     "tests/notes-browser.mjs": {
