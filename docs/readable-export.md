@@ -85,10 +85,10 @@ each set’s observed count against its source count.
   state, posting policies, pins and recorded channel actions are included. Whole
   workspace exports also include non-secret workspace defaults, broadcast policy
   and export policy; credential-bearing local configuration stays excluded.
-- Workflow/app definitions and agent run history: this release does not
-  implement these artifacts. Their absence is named rather than represented by
-  invented records. Future implementations must add a documented dataset and
-  source-revision coverage before claiming that their exit is supported.
+- Reaction workflow definitions and runs are management records. Whole-workspace
+  exports include them as `reaction_workflows` and `reaction_workflow_runs`.
+  Member exports omit them. Other workflow types, agent run history and
+  unsupported app definitions are unavailable in this format.
 - Missing external artifacts and source files: each unavailable received file
   reference is listed on its imported message with its source ID, available
   name and reason. Source URLs remain inert references and are never fetched.

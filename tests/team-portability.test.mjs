@@ -14,6 +14,39 @@ import {slackPortabilityFlow} from './slack-import/portability.mjs';
 import {normalizedPortability} from '../src/platform/storage/portability.mjs';
 const policy={product:'team-chat/team-workspace',replaceableTables:['schema_migrations','nook_storage'],...normalizedPortability};
 const emptyBucket={async list(){return {objects:[],truncated:false}},async get(){return null}};
+
+test('reaction workflow backup preserves source fields and restore reports inert workflow state',async()=>{
+ const f=await teamFixture();try{
+  const owner=f.owner.operatorId,now=new Date().toISOString(),body='A historical record';
+  f.db.prepare("INSERT INTO nook_messages VALUES('source','review',?,?,?,NULL,1,0,?,'intent',?,1,1,1)")
+   .run(owner,body,body.toLowerCase(),now,JSON.stringify({body,parent:null,attachments:[],mentions:[],urgent:false,urgentReason:null}));
+  f.db.prepare("INSERT INTO nook_revisions VALUES('source',1,?,?)").run(body,now);
+  f.db.prepare("UPDATE nook_conversations SET seq=1,message_count=1 WHERE id='review'").run();
+  f.db.prepare("INSERT INTO nook_author_counts VALUES('review',?,1)").run(owner);
+  f.db.prepare("INSERT INTO nook_events VALUES('review',1,'message','source',?)").run(owner);
+  f.db.prepare("INSERT INTO nook_reaction_workflows VALUES('review',2,'published','👀',?,?,'Review the request')").run(owner,owner);
+  f.db.prepare("INSERT INTO nook_reaction_workflow_runs VALUES('review','source',2,1234,'pending',NULL,NULL)").run();
+
+  const records=await exportedArchive(f);
+  const definition={...f.db.prepare('SELECT * FROM nook_reaction_workflows').get()};
+  const run={...f.db.prepare('SELECT * FROM nook_reaction_workflow_runs').get()};
+  const exported=table=>records.flatMap(r=>r.items??[]).find(item=>item.table===table).row;
+  assert.deepEqual(exported('nook_reaction_workflows'),definition);
+  assert.deepEqual(exported('nook_reaction_workflow_runs'),run);
+  await restoredArchive(records,{inspect:(target,status)=>{
+   assert.deepEqual({...target.db.prepare('SELECT * FROM nook_reaction_workflows').get()},{...definition,state:'paused'});
+   const reason='Restored workflow: review and publish to handle new reactions.';
+   assert.deepEqual({...target.db.prepare('SELECT * FROM nook_reaction_workflow_runs').get()},{...run,state:'stopped',reason});
+   assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_outcomes').get().n,0);
+   assert.deepEqual(status.safetyChanges.filter(change=>change.table.startsWith('nook_reaction_workflow')),[
+    {table:'nook_reaction_workflow_runs',column:'state',value:'stopped',rows:1},
+    {table:'nook_reaction_workflow_runs',column:'reason',value:reason,rows:1},
+    {table:'nook_reaction_workflows',column:'state',value:'paused',rows:1},
+   ]);
+  }});
+ }finally{f.close()}
+});
+
 test('recovery validates current guest scope and fixed DM attribution while preserving deactivated and regranted history',async()=>{
  const f=await teamFixture();try{
   await f.accept(await f.invite('recover@example.test',{mode:'guest',scopes:['review']}));
@@ -207,6 +240,6 @@ async function restoredArchive(records,{inspect,rejection,label,bucket=emptyBuck
    await assert.rejects(finalize,rejection,label);
    for(const table of ['nook_messages','nook_actors','nook_members','nook_import_records','nook_imports','nook_import_reviews','ik_jobs','oa_operators','oa_sessions'])assert.equal(target.db.prepare('SELECT count(*) AS n FROM '+table).get().n,0,label+' changed '+table);
    await importer.imports.abort(importId);
-  }else{await finalize();await inspect(target)}
+  }else{await finalize();await inspect(target,await importer.imports.status(importId))}
  }finally{target.close()}
 }

@@ -64,6 +64,10 @@ export const datasets:Dataset[]=[
  {name:'posting_policy',sql:`SELECT json_array(p.conversation) AS _key,p.conversation,p.level,p.replies FROM nook_posting_policy p WHERE ${scoped('p')}`},
  {name:'posting_people',sql:`SELECT json_array(p.conversation,p.user) AS _key,p.conversation,p.user FROM nook_posting_people p WHERE ${scoped('p')}`},
  {name:'channel_history',sql:`SELECT json_array(a.conversation,a.id) AS _key,a.conversation,a.id,a.version,a.sequence,a.action,a.actor,a.subject,a.created,p.level,p.replies,p.people FROM nook_channel_actions a LEFT JOIN nook_posting_changes p ON p.action=a.id WHERE ${scoped('a')}`},
+ // Management records have the same whole-workspace export boundary as the
+ // administrative audit. Append datasets to preserve existing page cursors.
+ {name:'reaction_workflows',sql:`SELECT json_array(w.conversation) AS _key,w.* FROM nook_reaction_workflows w WHERE ${scoped('w')} AND EXISTS(SELECT 1 FROM job WHERE workspace_policy_version IS NOT NULL)`},
+ {name:'reaction_workflow_runs',sql:`SELECT json_array(r.conversation,r.source) AS _key,r.* FROM nook_reaction_workflow_runs r WHERE ${scoped('r')} AND EXISTS(SELECT 1 FROM job WHERE workspace_policy_version IS NOT NULL)`},
 ]
 export function exportRecord(dataset:Dataset,row:Record<string,any>):ExportRecord {
  const {_key,...data}=row

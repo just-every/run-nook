@@ -157,6 +157,11 @@ stopped destination and `--yes`. `reset --yes` removes exactly the inventory it
 lists: local D1 state, `.rer/local`, `.seed/installer` and the generated
 `.dev.vars` files.
 
+Operational backups record reaction workflow definitions and run history as they
+were at export. Import reports published definitions restored as paused and
+queued runs restored as stopped, with the replacement reason. Previously created
+requests and other completed run records are restored with their saved fields.
+
 `rer export` is local-only and refuses a hosted origin. From a checkout with
 its dependencies installed, call Nook's existing helper with the private owner
 session file prepared in [Backups and export](docs/backups.md#export-a-hosted-nook):

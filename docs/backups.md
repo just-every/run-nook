@@ -86,6 +86,10 @@ Only audit history, export time, part boundaries and the excluded
 bookkeeping tables export no rows. Audit's table definition remains included.
 No archive member is deleted or modified.
 
+If an import reports published reaction workflows restored as paused or queued
+runs restored as stopped, the content comparison reports a difference. Keep
+the import summary with the archive to record these state and reason changes.
+
 Separately, the comparison requires every original audit row to survive unchanged
 and exactly one additional restore-origin row with actor, time, source digest and
 counts. Consequently, identical content has a different whole-archive
