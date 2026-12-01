@@ -123,21 +123,10 @@ test("Selected channel categories survive operational archive restore and upgrad
      assert.equal(target.db.prepare("SELECT category FROM nook_channel_categories WHERE conversation='review'").get().category, investigation)
     }],
     ['a backup taken before channel categories restores into the migrated schema', async t => {
-     const source = await teamFixture()
+     const source = await teamFixture({beforeMigration: '0123_channel_categories.sql', migrationLedger: true})
      t.after(() => source.close())
-     const target = await teamFixture({bootstrap: false})
+     const target = await teamFixture({bootstrap: false, migrationLedger: true})
      t.after(() => target.close())
-     // Removing the new table also removes all three of its attached triggers.
-     source.db.exec('DROP TABLE nook_channel_categories')
-     const {names} = await migrationHistory(policy)()
-     for (const f of [source, target]) {
-      f.db.exec('CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY, name TEXT, applied_at TEXT)')
-      const record = f.db.prepare("INSERT INTO d1_migrations (name,applied_at) VALUES (?, '2026-12-01')")
-      for (const name of names) {
-       if (f === source && name === '0123_channel_categories.sql') break
-       record.run(name)
-      }
-     }
      await restore(source, target)
      assert.equal(target.db.prepare("SELECT name FROM nook_conversations WHERE id='review'").get().name, 'Review')
      assert.deepEqual(target.db.prepare('SELECT * FROM nook_channel_categories').all(), [])

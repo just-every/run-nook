@@ -9254,7 +9254,7 @@
       "executable": false
     },
     "tests/workspace-profile.test.mjs": {
-      "sha256": "7845ee6c5ec994a937749800def1139046f6d871fa17c399ebc5660b0e6e3988",
+      "sha256": "f37967c9db66e667bf08d14dfa08d878fc7891f2f57aab3c5d1a1bf50c37c9b6",
       "executable": false
     },
     "tests/workspaces-browser.mjs": {
