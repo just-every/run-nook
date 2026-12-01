@@ -8333,7 +8333,7 @@
       "executable": false
     },
     "tests/integration-tokens-browser.mjs": {
-      "sha256": "f500acf3b971aa5e9640292b7d0802d2fb870dd3daeb421680ca7186edf4f827",
+      "sha256": "e9ff708e4642f98eeb1b40c79e0c3b678fe00826d8f284f7b588ab3f0e67f5ac",
       "executable": false
     },
     "tests/integration-tokens.mjs": {
