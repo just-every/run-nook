@@ -47,6 +47,21 @@ test('reaction workflow backup preserves source fields and restore reports inert
  }finally{f.close()}
 });
 
+test('guest grants from before expiry was supported restore with an open deadline',async()=>{
+ const f=await teamFixture({beforeMigration:'0118_guest_access_expiry.sql',migrationLedger:true});
+ try{
+  const response=await f.accept(await f.invite('legacy-guest@example.test',{mode:'guest',scopes:['review']}));
+  assert.equal(response.status,303);
+  const guest=f.db.prepare("SELECT id FROM oa_operators WHERE email='legacy-guest@example.test'").get().id;
+  await restoredArchive(await exportedArchive(f),{migrationLedger:true,inspect:target=>{
+   const access=target.db.prepare('SELECT mode,active,guest_expires_at FROM nook_access WHERE user=?').get(guest);
+   assert.equal(access.mode,'guest');
+   assert.equal(access.active,1);
+   assert.equal(access.guest_expires_at,null);
+   assert.equal(target.db.prepare('SELECT conversation FROM nook_guest_grants WHERE user=?').get(guest).conversation,'review');
+  }});
+ }finally{f.close()}
+});
 test('recovery validates current guest scope and fixed DM attribution while preserving deactivated and regranted history',async()=>{
  const f=await teamFixture();try{
   await f.accept(await f.invite('recover@example.test',{mode:'guest',scopes:['review']}));
@@ -79,6 +94,9 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_integration_audit VALUES('audit-1','family-1','token-1','Vane reports',?,'post',?,'review','m',NULL,NULL)").run(Date.now(),f.owner.operatorId);
   const read=async table=>f.db.prepare('SELECT * FROM '+table).all();
   await validateTeamArchive({read});
+  for(const [user,expiry] of [[f.owner.operatorId,Date.now()],[guest,-1],[guest,'1700000000000']]){
+   await assert.rejects(validateTeamArchive({read:async table=>(await read(table)).map(row=>table==='nook_access'&&row.user===user?{...row,guest_expires_at:expiry}:row)}),/invalid_guest_access_expiry/);
+  }
   await assert.rejects(validateTeamArchive({read:async table=>table==='nook_guest_grants'?[{user:guest,conversation:'launch'}]:read(table)}),/invalid_guest_scope/);
   await assert.rejects(validateTeamArchive({read:async table=>table==='nook_events'?[...await read(table),{conversation:'launch',kind:'reaction',object:'m'}]:read(table)}),/invalid_reaction_event_scope/);
   assert.equal((await f.call('/auth/operator/status',{operatorId:guest,status:'inactive'},f.ownerCookie)).status,200);
@@ -87,6 +105,8 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   assert.equal(f.db.prepare('SELECT count(*) AS n FROM nook_actors WHERE id=?').get(guest).n,1);
   await f.accept(await f.invite('still-scoped@example.test',{mode:'guest',scopes:['review']}));
   const activeOutsider=f.db.prepare("SELECT id FROM oa_operators WHERE email='still-scoped@example.test'").get().id;
+  const guestExpiry=Date.now()+86_400_000;
+  f.db.prepare('UPDATE nook_access SET guest_expires_at=? WHERE user=?').run(guestExpiry,activeOutsider);
   await f.accept(await f.invite('creator@example.test',{scopes:['review']}));
   const creator=f.db.prepare("SELECT id FROM oa_operators WHERE email='creator@example.test'").get().id;
   f.db.prepare("INSERT INTO nook_conversations(id,name,kind,owner) VALUES('old-private','Historical private','private',?),('old-dm','Historical DM','dm',?)").run(creator,creator);
@@ -169,7 +189,7 @@ test('recovery validates current guest scope and fixed DM attribution while pres
    const conversation='old-dm', additions=[];
    for(let i=0;i<49;i++){
     const user='extra-dm-'+i;
-    additions.push({table:'nook_actors',row:{id:user,name:'Extra participant '+i,email:user+'@example.test',role:'member',active:historical?0:1}},{table:'nook_access',row:{user,mode:'member',active:historical?0:1,generation:1}},{table:'nook_dm_roster',row:{conversation,user}});
+    additions.push({table:'nook_actors',row:{id:user,name:'Extra participant '+i,email:user+'@example.test',role:'member',active:historical?0:1}},{table:'nook_access',row:{user,mode:'member',active:historical?0:1,generation:1,guest_expires_at:null}},{table:'nook_dm_roster',row:{conversation,user}});
     if(!historical)additions.push({table:'nook_members',row:{conversation,user}});
    }
    // Update transport inventories and reseal; rejection is the product graph.
@@ -212,6 +232,7 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   }
   await restoredArchive(records,{inspect:async target=>{
    assert.equal(target.db.prepare('SELECT state FROM nook_default_admissions WHERE user=?').get(unvisited).state,'pending');
+   assert.equal(target.db.prepare('SELECT guest_expires_at FROM nook_access WHERE user=?').get(activeOutsider).guest_expires_at,guestExpiry);
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM oa_sessions').get().n,0);assert.equal(target.db.prepare('SELECT count(*) AS n FROM oa_operators').get().n,0);
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_reactions WHERE user=?').get(guest).n,1);assert.equal(target.db.prepare('SELECT active FROM nook_access WHERE user=?').get(guest).active,0);
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_guest_grants').get().n,1);assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_invite_plans').get().n,0);
@@ -230,6 +251,7 @@ test('recovery validates current guest scope and fixed DM attribution while pres
      assert.deepEqual(recovered.prepare('SELECT conversation FROM nook_members WHERE user=?').all(unvisited).map(row=>row.conversation),['review']);
      assert.equal(recovered.prepare('SELECT count(*) AS n FROM oa_sessions').get().n,0);
      assert.equal(recovered.prepare('SELECT status FROM oa_operators WHERE id=?').get(guest).status,'inactive');
+     assert.equal(recovered.prepare('SELECT guest_expires_at FROM nook_access WHERE user=?').get(activeOutsider).guest_expires_at,guestExpiry);
      assert.deepEqual(recovered.prepare('SELECT conversation FROM nook_members WHERE user=?').all(creator).map(r=>r.conversation),['launch']);
      assert.equal(recovered.prepare('SELECT count(*) AS n FROM nook_guest_grants').get().n,1);
     }finally{recovered.close()}
@@ -306,8 +328,8 @@ test('backup restores user groups, committed mention recipients and scheduled gr
   }});
  }finally{f.close()}
 });
-async function restoredArchive(records,{inspect,rejection,label,bucket=emptyBucket}={}){
- const target=await teamFixture({bootstrap:false});try{
+async function restoredArchive(records,{inspect,rejection,label,migrationLedger,bucket=emptyBucket}={}){
+ const target=await teamFixture({bootstrap:false,migrationLedger});try{
   const importer=await createPortability({db:target.adapter,buckets:{FILES:bucket},policy,migrations:migrationHistory(policy)});let importId,closing;
   const source=new Blob([records.map(record=>JSON.stringify(record)).join('\n')+'\n']).stream();
   for await(const record of readArchive(source)){if(record.kind==='manifest')importId=await importer.imports.create(record);else if(record.kind==='part')await importer.imports.uploadPart(importId,record.index,record);else closing=record}

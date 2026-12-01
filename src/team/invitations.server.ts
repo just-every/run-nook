@@ -26,20 +26,21 @@ async function checkChannels(c:Context,cfg:ReturnType<typeof configuration>){
 }
 const availableAddress=`NOT EXISTS(SELECT 1 FROM oa_operators WHERE email=? AND (status='active' OR status='inactive' AND NOT EXISTS(SELECT 1 FROM oa_invitation_cancellations WHERE operator_id=oa_operators.id)))`
 const activeChannels=`NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN nook_channel_settings s ON s.conversation=j.value WHERE s.archived=1)`
-function insertPlan(c:Context,id:string,email:string,cfg:ReturnType<typeof configuration>,scopes:string){
- return c.sql(`INSERT INTO nook_invite_plans(id,email,role,mode,scopes,generation,issuer,issuer_version,issuer_session,state) SELECT ?,?,?,?,?,COALESCE(max(generation),0)+1,?,?,?,'prepared' FROM nook_invite_plans WHERE email=?`,id,email,cfg.role,cfg.mode,scopes,c.uid,c.session.operator.version,c.session.id,email)
+function insertPlan(c:Context,id:string,email:string,cfg:ReturnType<typeof configuration>,scopes:string,guestExpiresAt:number|null=null){
+ return c.sql(`INSERT INTO nook_invite_plans(id,email,role,mode,scopes,generation,issuer,issuer_version,issuer_session,state,guest_expires_at) SELECT ?,?,?,?,?,COALESCE(max(generation),0)+1,?,?,?,'prepared',? FROM nook_invite_plans WHERE email=?`,id,email,cfg.role,cfg.mode,scopes,c.uid,c.session.operator.version,c.session.id,guestExpiresAt,email)
 }
-export async function prepareInvitation(c:Context,input:Record<string,any>){
+export async function prepareInvitation(c:Context,input:Record<string,any>,guestExpiresAt:number|null=null){
  const email=normalizeEmail(input.email),cfg=configuration(input);requireManager(c,cfg.role)
+ if(guestExpiresAt!==null&&(cfg.mode!=='guest'||!Number.isSafeInteger(guestExpiresAt)||guestExpiresAt<=Date.now()))fail(400,'Choose a future expiry for a guest')
  const scopes=await checkChannels(c,cfg)
  const current=await c.one("SELECT * FROM nook_invite_plans WHERE email=? AND state<>'cancelled'",[email]);
  if(current){
-  if(current.state==='accepted'||current.role!==cfg.role||current.mode!==cfg.mode||current.scopes!==scopes||current.issuer!==c.uid||current.issuer_version!==c.session.operator.version)fail(409,'Cancel the pending invitation before changing its scope')
+  if(current.state==='accepted'||current.role!==cfg.role||current.mode!==cfg.mode||current.scopes!==scopes||current.guest_expires_at!==guestExpiresAt||current.issuer!==c.uid||current.issuer_version!==c.session.operator.version)fail(409,'Cancel the pending invitation before changing its scope or expiry')
   await c.batch([],undefined,`${manager} AND ${fullMember('?')} AND EXISTS(SELECT 1 FROM nook_invite_plans WHERE id=? AND state='prepared' AND issuer=? AND issuer_version=?)`,[c.uid,c.uid,current.id,c.uid,c.session.operator.version]);
   return {prepared:true,email,role:cfg.role,generation:current.generation}
  }
  const id=crypto.randomUUID();
- await c.batch([insertPlan(c,id,email,cfg,scopes)],undefined,`${managingMember} AND ${availableAddress} AND ${activeChannels}`,[c.uid,c.uid,email,scopes]);
+ await c.batch([insertPlan(c,id,email,cfg,scopes,guestExpiresAt)],undefined,`${managingMember} AND ${availableAddress} AND ${activeChannels}`,[c.uid,c.uid,email,scopes]);
  return {prepared:true,email,role:cfg.role,generation:(await c.one('SELECT generation FROM nook_invite_plans WHERE id=?',[id])).generation}
 }
 
@@ -59,8 +60,9 @@ function sendPreparedInvitation(c:Context,request:Request,plan:string,email:stri
   `INSERT INTO nook_guard VALUES(?,EXISTS(
    SELECT 1 FROM nook_invite_plans p
    WHERE p.id=? AND p.state='prepared' AND p.issuer=? AND p.issuer_version=? AND ${fullMember('p.issuer')}
+    AND (p.guest_expires_at IS NULL OR p.guest_expires_at>?)
     AND (? IS NULL OR EXISTS(SELECT 1 FROM nook_invitation_requests r WHERE r.id=? AND r.plan=p.id AND r.state='sending'))
-  ))`,[plan,plan,event.actorId,c.session.operator.version,requestId??null,requestId??null],
+  ))`,[plan,plan,event.actorId,c.session.operator.version,Date.now(),requestId??null,requestId??null],
  ],['DELETE FROM nook_guard WHERE id=?',[plan]]])
 }
 
@@ -72,8 +74,9 @@ async function recordInvitationSent(c:Context,plan:string){
 export async function resendInvitation(c:Context,request:Request,input:Record<string,any>){
  requireManager(c)
  if(Object.keys(input).some(k=>k!=='email'))fail(400,'Choose an invitation to resend')
- const email=normalizeEmail(input.email),plan=await c.one("SELECT p.id,p.issuer,p.issuer_version,p.role,o.display_name AS name FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
+ const email=normalizeEmail(input.email),plan=await c.one("SELECT p.id,p.issuer,p.issuer_version,p.role,p.guest_expires_at,o.display_name AS name FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
  if(!plan)fail(404,'No pending invitation for this address')
+ if(plan.guest_expires_at!==null&&plan.guest_expires_at<=Date.now())fail(409,'Guest access has expired. Revoke the invitation before sending one with a new expiry.')
  if(plan.issuer!==c.uid||plan.issuer_version!==c.session.operator.version)fail(403,'The original inviter can resend this invitation while their authority is current. Otherwise, cancel the invitation and prepare a new one.')
  const response=await sendPreparedInvitation(c,request,plan.id,email,plan.name,plan.role)
  if(response?.status!==202)fail(response?.status===403?403:409,'The invitation could not be resent')
@@ -171,9 +174,15 @@ export async function reviewInvitationRequest(c:Context,request:Request,id:strin
  if(!updated)fail(404,'Invitation request unavailable')
  return {status:updated.status}
 }
-export async function teamDirectory(c:Context){
+export async function teamDirectory(c:Context,page?:{after:string;q:string;limit:number}){
  requireManager(c);await c.batch([],undefined,manager,[c.uid]);
- return c.rows(`SELECT o.id,o.display_name AS name,o.email,o.role,o.status,COALESCE(a.mode,'unprovisioned') AS mode,COALESCE(a.active,0) AS productActive FROM oa_operators o LEFT JOIN nook_access a ON a.user=o.id ORDER BY o.created_at,o.id LIMIT 1000`)
+ const people=`SELECT o.id,o.display_name AS name,o.email,o.role,o.status,
+  COALESCE(a.mode,p.mode,'unprovisioned') AS mode,COALESCE(a.active,0) AS productActive,
+  COALESCE(a.guest_expires_at,p.guest_expires_at) AS guestExpiresAt
+  FROM oa_operators o LEFT JOIN nook_access a ON a.user=o.id
+  LEFT JOIN nook_invite_plans p ON p.email=o.email AND p.state='prepared' AND o.status='invited'`
+ if(!page)return c.rows(people+' ORDER BY o.created_at,o.id LIMIT 1000')
+ return c.rows(people+' WHERE o.id>? AND (instr(lower(o.display_name),lower(?))>0 OR instr(lower(o.email),lower(?))>0) ORDER BY o.id LIMIT ?',[page.after,page.q,page.q,page.limit])
 }
 export async function regrant(c:Context,input:Record<string,any>){
  const user=text(input.user,128),cfg=configuration(input),scopes=JSON.stringify(cfg.scopes);await targetAuthority(c,user)
@@ -184,7 +193,7 @@ export async function regrant(c:Context,input:Record<string,any>){
  await c.batch([
   ...former.flatMap(row=>channelDeparture(c,row.id,user)),
   c.sql('DELETE FROM nook_members WHERE user=?',user),c.sql('DELETE FROM nook_guest_grants WHERE user=?',user),
-  c.sql('INSERT INTO nook_access VALUES(?,?,1,1) ON CONFLICT(user) DO UPDATE SET mode=excluded.mode,active=1,generation=nook_access.generation+1',user,cfg.mode),
+  c.sql('INSERT INTO nook_access(user,mode,active,generation) VALUES(?,?,1,1) ON CONFLICT(user) DO UPDATE SET mode=excluded.mode,active=1,generation=nook_access.generation+1,guest_expires_at=NULL',user,cfg.mode),
   c.sql('UPDATE nook_actors SET active=1 WHERE id=?',user),
   ...(cfg.mode==='guest'?[c.sql('INSERT INTO nook_guest_grants SELECT ?,value FROM json_each(?)',user,scopes)]:[]),
   c.sql('INSERT INTO nook_members SELECT value,? FROM json_each(?)',user,scopes)
