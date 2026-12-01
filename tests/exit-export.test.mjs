@@ -20,6 +20,7 @@ import {freePort} from './worker-ports.mjs';
 import {devKey} from './dev-key.mjs';
 import {recoverNormalized} from '../scripts/storage/recover-identities.mjs';
 import {cleanScanner} from './scanner-edge.mjs';
+import {workerEnvironment} from './worker-environment.mjs';
 
 // One public hosted-export -> offline import journey. D1 and R2 are real local
 // Cloudflare bindings. No application, archive, search or file implementation is replaced.
@@ -112,7 +113,7 @@ async function localPersonaRestore({root,local,execute,t}){
  const {RER_LOCAL_OPERATION:_,...environment}={...process.env,CI:'true',WRANGLER_SEND_METRICS:'false',RER_DEV_KEY:devKey,RER_DEV_ORIGIN:origin};
  let worker,closed;
  async function start(){
-  worker=spawn(process.execPath,[join(root,'node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port',new URL(origin).port,'--strictPort'],{cwd:local,env:environment,stdio:'ignore'});
+  worker=spawn(process.execPath,[join(root,'node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port',new URL(origin).port,'--strictPort'],{cwd:local,env:workerEnvironment(environment),stdio:'ignore'});
   closed=new Promise(ok=>worker.once('close',ok));
   for(let attempt=0;attempt<600;attempt++){
    assert.equal(worker.exitCode,null,'local dev worker stays running');

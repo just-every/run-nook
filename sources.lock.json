@@ -8514,7 +8514,7 @@
       "executable": false
     },
     "tests/exit-export.test.mjs": {
-      "sha256": "308269a17f97f75dab98ef0ef3f5bbe7e7baf3126fd5d56bc7a6b4d6efcc2d4c",
+      "sha256": "2edf0d08948dea1245928d030f2e3234f8bef80f5487d2f23d4c6cab17c6a920",
       "executable": false
     },
     "tests/fake-account.mjs": {
