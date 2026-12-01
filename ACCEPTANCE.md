@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 1 | 88 | 51 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 1 | 105 | 53 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -725,7 +725,7 @@ Core · target · **missing** · Cites BASE-SIGNIN-001, BASE-ROLE-001 · Rules D
 
 #### NOOK-038 — Retention, legal hold and preservation
 
-Core · target · **missing** · Cites BASE-DATA-002, BASE-DATA-006 · Rules D-1
+Core · target · **partial** · Cites BASE-DATA-002, BASE-DATA-006 · Rules D-1
 
 **Requirement.** Authorized admins set workspace/conversation policies for messages, versions, files, clips, conversation notes with their version history, checklist proposals and saved links (NOOK-053), Web Push and native routing records (NOOK-073, NOOK-125; they have no time expiry until such a policy is set) and derived AI data, preview what expires and when, and run/resume durable deletion with failures shown. Authorized custodians place/release a scoped legal hold over people, conversations, date ranges and artifacts with immutable reason/history; it preserves covered revisions and bytes against ordinary edits/deletion/retention. For a covered conversation note it preserves the note and every snapshot, including title, text, checklist items, links, pin and attribution, against note deletion, thread-root erasure, member erasure and retention, while participants see the ordinary NOOK-053 result. User-visible deletion still removes ordinary access, while preserved copies stay in a separate custodian boundary. Hold release re-evaluates pending deletion without restoring messages to chat.
 
@@ -738,9 +738,10 @@ Core · target · **missing** · Cites BASE-DATA-002, BASE-DATA-006 · Rules D-1
 6. A note Ana wrote alone, and Lee's note on a thread Ana started, clear for participants while the custodian copy keeps every snapshot of both; deleting another held note clears it for participants the same way.
 7. Ana's erasure receipt names the hold exception and the pending disposition.
 8. Releasing the hold completes the pending anonymization and clearing of the preserved copies with audited counts and restores nothing to chat. Preview a retention policy for routing records (NOOK-073, NOOK-125) and see which records would expire.
+9. In Channel details, an owner with current access previews native messages and their expiry times, then saves a retention window. At expiry after a Worker restart, the old message and revisions are cleared from chat and search, its attachment is unavailable and its bytes are removed, and newer replies stay readable.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `src/team/ChannelRetention.tsx`; `src/team/channel-retention.server.ts`; `src/team/erasure/retention.ts`; `src/platform/storage/live.ts`; `migrations/0109_channel_message_retention.sql`; `tests/channel-retention.mjs`
+**Gap.** Owners with channel access can preview and set native message retention. The durable alarm erases due content and attached bytes. Workspace-wide and other artifact policies, operator-visible job failures, legal holds and custodian access are pending.
 
 #### NOOK-039 — Compliance search and controlled exports
 

@@ -1,9 +1,10 @@
 import type {Context} from '../platform/storage/context'
+import type {ErasureStorage} from '../team/erasure/portability'
 /** Collect before native file deletion. Parent passes keys to f.row(), places
  * before ahead of EVERY clip/history/native DELETE, and after last in that batch.
  * The guard refuses a correction racing key collection, including a lazily
  * created first transcript. No R2 copy or retention authority belongs here. */
-export async function clipErasurePlan(c:Context,attachments:string[]){
+export async function clipErasurePlan(c:ErasureStorage,attachments:string[]){
  const ids=JSON.stringify(attachments)
  const rows=await c.rows<{kind:'clip'|'history';attachment:string;version:number}>(`SELECT 'clip' AS kind,attachment,version FROM nook_clips WHERE attachment IN (SELECT value FROM json_each(?)) UNION ALL SELECT 'history' AS kind,attachment,version FROM nook_clip_transcripts WHERE attachment IN (SELECT value FROM json_each(?))`,[ids,ids])
  const snapshots=JSON.stringify(rows.filter(row=>row.kind==='clip').map(({attachment,version})=>({attachment,version}))),guard=crypto.randomUUID()

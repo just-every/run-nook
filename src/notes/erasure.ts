@@ -1,12 +1,12 @@
 import type {Context} from '../platform/storage/context'
-import {fenceService,type Sql} from '../team/erasure/portability'
+import {fenceService,type ErasureStorage,type Sql} from '../team/erasure/portability'
 import {sql,audit,fencedRows} from '../team/erasure/statements'
 import {getNote} from './read'
 import {exact,version} from './input'
 /** Redact all snapshots rather than leaving erased text in version history.
  * The enclosing operation invalidates transfers once in its atomic batch.
  * A checkpoint invalidates archives and staged copies predating this redaction. */
-export async function eraseNoteRows(c:Context,f:Awaited<ReturnType<typeof fenceService>>,where:string,params:any[]):Promise<Sql[]>{
+export async function eraseNoteRows(c:ErasureStorage,f:Awaited<ReturnType<typeof fenceService>>,where:string,params:any[]):Promise<Sql[]>{
  const notes=await c.rows(`SELECT id,conversation,version FROM nook_notes WHERE deleted=0 AND (${where}) LIMIT 30`,params)
  if(!notes.length)return []
  const ids=JSON.stringify(notes.map(n=>n.id)),inSet='IN (SELECT value FROM json_each(?))',guard=crypto.randomUUID()

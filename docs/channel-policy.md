@@ -15,3 +15,9 @@ A native private channel’s current manager can preview conversion in Details. 
 Conversion keeps current members, posts a visible system notice and records an administrator audit entry. The manager must be permitted to post the notice. Erased content stays erased and is excluded from the visible counts. Imported channels, channels moved from group DMs and channels with retained-erasure bodies cannot currently be converted; their custody stays private. Legal holds remain unbuilt under NOOK-039. Public-to-private conversion is unavailable.
 
 Delegated policy permissions, custom roles and groups, guest expiry, invitation/domain policy and links, message edit/delete windows, custom emoji, group defaults and organization notification defaults remain incomplete. Existing posting and broadcast settings retain their own controls.
+
+## Message retention
+
+An owner who can read a public or private channel can open **Details → Message retention**. Enter a window of 1–3,650 days, or leave the field blank to keep messages indefinitely. **Preview expiry** shows how many messages are already due and lists messages with their expiry times, oldest first. Select **Save message retention** to apply the window.
+
+The worker uses each message’s original posting time. When a message expires, it removes the message text, revisions, attached files and forwarded copies. A newer reply remains readable in its thread. Imported history and direct conversations have no channel retention setting. Turning expiry off stops future deletions. Operational backups preserve the window.
