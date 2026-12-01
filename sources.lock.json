@@ -1258,7 +1258,7 @@
       "executable": false
     },
     "examples/juniper-legal/README.md": {
-      "sha256": "8588eda65936d16eab21ab54337fb2088e7ff75cc06aa5d0d149cabece422f66",
+      "sha256": "068c8e15b954c860b6f16be7b2ea5e6566b167d6b4bc6fc6f185d50ded4c49a8",
       "executable": false
     },
     "examples/juniper-legal/workspace-profile.json": {
@@ -1714,7 +1714,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "37ef7dc28f58f8b6533c0894451a0e5b6a82f161271998faa9d70acec84ecb3c",
+      "sha256": "eae2fe6ea76c8c2700a49f65837986fe310f91af133c8207c7b22b9dd974006e",
       "executable": false
     },
     "release-history/0.4.0.json": {

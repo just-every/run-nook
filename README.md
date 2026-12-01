@@ -305,8 +305,10 @@ The seed starts with an empty profile.
 | `brand` | `name`, six-digit hex `primaryColor` and one line of `welcome` copy on the empty Channels page. The profile takes precedence over installer branding on the workspace, setup and sign-in. The run site and seed attribution carry the Nook product identity. |
 | `channelCategory` | A `label` and 1–30 case-insensitively distinct string `options` (up to 64 characters each). The optional selection is available on public and private channels. |
 
-Use **Channels → Create channel** to pick a category and **Details** to change
-it. The Channels list shows it next to the name. **Jump to…** (Ctrl+K or Cmd+K)
+On desktop, use **Create channel** in the sidebar’s **Channels** group. On a
+phone, open **Channels** in the bottom navigation to find that control. Pick a
+category when creating the channel or change it in **Details**. The channel list
+shows it next to the name. **Jump to…** (Ctrl+K or Cmd+K)
 finds readable channels by category, including private channels the current user
 can read. **Browse public channels** also searches by category. General message
 search searches messages. Public category values are visible to workspace members

@@ -22,8 +22,10 @@ creating any conversations to see the practice-team welcome.
 
 ## Set the channel creation policy
 
-As the owner, create a private channel called `MAT-2026-014`, select
-**Workplace investigation** under **Matter type** and choose **Create channel**.
+As the owner, choose **Create channel** in the sidebar’s **Channels** group.
+On a phone, find the control under **Channels** in the bottom navigation. Name
+the private channel `MAT-2026-014`, select **Workplace investigation** under
+**Matter type** and submit.
 Open **Details → Workspace policy**. Set public creation to **Owners and admins**,
 private creation to **All full members**, and archive to **Owners and admins**.
 The form requires an explicit archive choice when saving for the first time.
