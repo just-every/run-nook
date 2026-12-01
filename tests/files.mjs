@@ -1,12 +1,11 @@
 import {withRestoredArchive} from './archive-roundtrip.mjs'
-import {importedPreviewFiles} from './file-preview-fixture.mjs'
+import {documentPreviewOrigin,documentPreviewSamples,importedPreviewFiles,uploadPreviewDocument,wordPreviewFixture} from './file-preview-fixture.mjs'
 import {zipFixture} from './slack-import/fixture.mjs'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {sourceDoor} from './import-fixture.mjs'
-import {searchPdf} from './search.mjs'
 
-export async function filesJourney({owner,registered,post,patch,get,request,check,restart,origin,sql,validateArchive}){
+export async function filesJourney({owner,registered,post,patch,get,request,check,restart,origin,sql,validateArchive,outboundAttempts}){
  await check('NOOK-061 ordered multipart resumes after restart and verifies bytes before one binding',async()=>{
   const base=typeof origin==='function'?origin():origin,room=(await post('/api/conversations',{name:'synthetic-nook multipart custody',kind:'private',participants:[]})).data;
   const call=async(path,{method='GET',body,status=200,type='application/json'}={})=>{const response=await fetch(base+path,{method,headers:{Connection:'close',cookie:owner.cookie,Origin:base,'Content-Type':type},body:body===undefined?undefined:body instanceof Uint8Array?body:JSON.stringify(body)});const result=await response.json();assert.equal(response.status,status,JSON.stringify(result));return result};
@@ -55,20 +54,7 @@ export async function filesJourney({owner,registered,post,patch,get,request,chec
   const current=(await get('/api/team/file-policy')).data;await patch('/api/team/file-policy',{...current,maxBytes:policy.maxBytes,blockedExtensions:policy.blockedExtensions});
  });
  await inertPreviewJourney({owner,registered,post,get,check,origin})
- await check('NOOK-061 PDF text uses the private preview route',async()=>{
-  const member=await registered('PdfPreviewColleague')
-  const room=(await post('/api/conversations',{name:'PDF previews',kind:'private',participants:[member.user.id]})).data
-  const text='Synthetic PDF rollout notes'
-  const file=(await post(`/api/conversations/${room.id}/attachments`,{name:'rollout.pdf',mime:'application/pdf',data:searchPdf(text).toString('base64'),intent:crypto.randomUUID()})).data
-  await post(`/api/conversations/${room.id}/messages`,{body:'PDF preview sample',attachments:[file.id],intent:crypto.randomUUID()})
-  const path=`/api/attachments/${file.id}/preview`
-  const preview=await get(path,member.cookie)
-  assert.equal(preview.raw,text)
-  assert.match(preview.response.headers.get('content-type'),/^text\/plain/)
-  assert.equal(preview.response.headers.get('cache-control'),'private, no-store')
-  await post(`/api/conversations/${room.id}/members`,{user:member.user.id,remove:true})
-  await get(path,member.cookie,404)
- })
+ await documentPreviewJourney({owner,registered,post,get,check,origin,outboundAttempts})
  const member=await registered('FilesColleague'),outside=await registered('FilesOutside')
  const room=(await post('/api/conversations',{name:'Customer launch files',kind:'private',participants:[member.user.id]})).data
  const upload=async(name,body,person=owner,mime='text/plain')=>(await post(`/api/conversations/${room.id}/attachments`,{name,mime,data:Buffer.from(body).toString('base64'),intent:crypto.randomUUID()},person.cookie)).data
@@ -179,5 +165,51 @@ export async function inertPreviewJourney({owner,registered,post,get,check,origi
   await post(`/api/conversations/${imported.conversation}/members`,{user:member.user.id,remove:true})
   for(const file of records)await get(`/api/attachments/${file.id}/preview`,member.cookie,404)
   assert.equal((await get(`/api/attachments/${records[1].id}/download`)).raw,csv)
+ })
+}
+
+async function documentPreviewJourney({owner,registered,post,get,check,origin,outboundAttempts}){
+ await check('NOOK-061 private PDF and Office text previews, bounds and access removal',async()=>{
+  const base=typeof origin==='function'?origin():origin
+  const member=await registered('DocumentPreviewColleague'),outside=await registered('DocumentPreviewOutsider')
+  const room=(await post('/api/conversations',{name:'Synthetic document previews',kind:'private',participants:[member.user.id]})).data
+  const samples=documentPreviewSamples()
+  const upload=sample=>uploadPreviewDocument(base,owner,room.id,sample)
+  const files=[]
+  for(const sample of samples)files.push(await upload(sample))
+  const previewPath=file=>`/api/attachments/${file.id}/preview`
+  await get(previewPath(files[0]),member.cookie,404)
+  await post(`/api/conversations/${room.id}/messages`,{body:'Synthetic preview samples',attachments:files.map(file=>file.id),intent:crypto.randomUUID()})
+  for(const [index,file] of files.entries()){
+   const {text,bytes}=samples[index]
+   const preview=await get(previewPath(file),member.cookie)
+   assert.equal(preview.raw,text)
+   assert.match(preview.response.headers.get('content-type'),/^text\/plain/)
+   assert.equal(preview.response.headers.get('cache-control'),'no-store')
+   assert.equal(preview.response.headers.get('x-content-type-options'),'nosniff')
+   assert.equal(preview.response.headers.get('content-security-policy'),"default-src 'none'; sandbox")
+   assert.equal(preview.response.headers.get('x-nook-preview-truncated'),'false')
+   await get(previewPath(file),outside.cookie,404)
+   const download=await fetch(base+`/api/attachments/${file.id}/download`,{headers:{cookie:member.cookie}})
+   assert.equal(download.status,200)
+   assert.match(download.headers.get('content-disposition'),/^attachment;/)
+   assert.deepEqual(Buffer.from(await download.arrayBuffer()),bytes)
+  }
+  const wordMime=samples[1].mime
+  const long=await upload({name:'long.docx',mime:wordMime,bytes:wordPreviewFixture('x'+'€'.repeat(30000)+' END',{deflate:false})})
+  const bounded=await get(previewPath(long))
+  assert.equal(bounded.response.headers.get('x-nook-preview-truncated'),'true')
+  assert.equal(bounded.raw,'x'+'€'.repeat(21845))
+  const entity=zipFixture([['word/document.xml',`<!DOCTYPE document [<!ENTITY external SYSTEM "${documentPreviewOrigin}/entity">]>
+   <document xmlns="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><p><r><t>&external;</t></r></p></document>`]])
+  const refused=[
+   {name:'external-entity.docx',bytes:entity},
+   {name:'broken.docx',bytes:Buffer.from('Not a ZIP')},
+   {name:'over-limit.docx',bytes:wordPreviewFixture('Valid text over the entry limit',{extraEntries:Array.from({length:509},(_,i)=>[`part${i}.xml`,''])})},
+  ]
+  for(const sample of refused)await get(previewPath(await upload({...sample,mime:wordMime})),owner.cookie,415)
+  await post(`/api/conversations/${room.id}/members`,{user:member.user.id,remove:true})
+  for(const file of files)await get(previewPath(file),member.cookie,404)
+  assert.deepEqual(outboundAttempts.filter(url=>url.startsWith(documentPreviewOrigin+'/')),[])
  })
 }
