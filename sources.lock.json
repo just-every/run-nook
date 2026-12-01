@@ -7490,7 +7490,7 @@
       "executable": false
     },
     "src/platform/storage/workspace-signature.ts": {
-      "sha256": "8e6a959cf419a3c3fa9b4a9680b9726cefd5a852ebe75e3e5e04543f3f27fe73",
+      "sha256": "664dd49323b368e0605f89aff3f745d92ca36c044bce3cf92c4cb266f4568ff4",
       "executable": false
     },
     "src/platform/storage/workspace.ts": {
