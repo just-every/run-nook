@@ -7537,7 +7537,7 @@
       "executable": false
     },
     "src/scheduled/archive.mjs": {
-      "sha256": "82f433b03e475b12e930df1e9483ad5df6559077eb3e08891b95b022b7f84bb4",
+      "sha256": "8c9b1ea0b34704dc206c0635dd86b2f4a29306581a8f94225065f444b8998256",
       "executable": false
     },
     "src/scheduled/erasure.ts": {
@@ -8221,11 +8221,11 @@
       "executable": false
     },
     "tests/erasure.test.mjs": {
-      "sha256": "7882b4308e22b335247ff4e947fca01b70e87085014e045ed5c7dbcc93fc09a7",
+      "sha256": "758e256f832a8b0bfe374efb9f31f31dd07c81d7a95f3b84186d29cd6db5d523",
       "executable": false
     },
     "tests/exit-export.test.mjs": {
-      "sha256": "06894c7d4ab8c0639e926c9a1cfd094b5e6c474164db5c5c1fce64967f5b66e6",
+      "sha256": "308269a17f97f75dab98ef0ef3f5bbe7e7baf3126fd5d56bc7a6b4d6efcc2d4c",
       "executable": false
     },
     "tests/fake-account.mjs": {
@@ -8653,7 +8653,7 @@
       "executable": false
     },
     "tests/readable-export.test.mjs": {
-      "sha256": "ef3972e4c642bfdac22308805e88c0bdf56908e85600d566ebb5203cbb8dc0ca",
+      "sha256": "f0669224f23117ed39fac1d0f2940065fae5da7465c4cadcb3cb3da9cca4c9d1",
       "executable": false
     },
     "tests/readme-journey.mjs": {
@@ -8713,7 +8713,7 @@
       "executable": false
     },
     "tests/scanner-edge.mjs": {
-      "sha256": "1469b5e3fc7b070c05895379df72700e10aa58c834b70c58905a94cabeabb1f5",
+      "sha256": "b7ddd5f5beb7aaf86fdeff67d71ff89c0161e1536720fc3c26b9009b0f1343d6",
       "executable": false
     },
     "tests/scheduled-browser.mjs": {

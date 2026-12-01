@@ -12,6 +12,20 @@ export const eicar = Buffer.from('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-AN
 const endpoint = 'https://nook-scanner.example.test/scan'
 const eicarHash = createHash('sha256').update(eicar).digest('hex')
 
+// Isolate the scanner network edge for Node-bundled product tests that already
+// run against their own D1 and R2 fixtures. The runtime journey uses the bridge.
+export function cleanScanner(mock) {
+ const bindings = {NOOK_SCANNER_URL:endpoint,NOOK_SCANNER_TOKEN:randomUUID()}
+ const networkFetch = globalThis.fetch
+ const scannerFetch = mock.method(globalThis,'fetch',async (url,options)=>{
+  if (String(url)!==endpoint) return networkFetch(url,options)
+  assert.ok(options.headers.Authorization==='Bearer '+bindings.NOOK_SCANNER_TOKEN)
+  await options.body.cancel()
+  return new Response(null,{status:204})
+ })
+ return {bindings,close:()=>scannerFetch.mock.restore()}
+}
+
 // With no system clamd, the fixture substitutes only the daemon's Unix socket.
 // It exercises the production HTTP bridge, framing, size and SHA-256 checks.
 function fixtureDaemon() {

@@ -1,5 +1,5 @@
 import {migrationHistory} from './migration-history.mjs';
-import {test,after} from 'node:test';
+import {test,after,mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mkdtemp,rm,readFile} from 'node:fs/promises';
@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createPortability,readArchive} from '../src/base/modules/portability/index.mjs';
 import {teamFixture} from './team-sql-support.mjs';
+import {cleanScanner} from './scanner-edge.mjs';
 const require=createRequire(import.meta.url),wranglerRequire=createRequire(require.resolve('wrangler'));
 const {build}=wranglerRequire('esbuild');
 const dir=await mkdtemp(join(tmpdir(),'nook-erasure-'));
@@ -19,9 +20,12 @@ async function compiled(name,changes={}){
 const standard=await compiled('default'),retaining=await compiled('retain',{"memberMessageBodies = 'erase'":"memberMessageBodies = 'retain'"}),restricted=await compiled('restricted',{'operatorChannelMessageErasure = true':'operatorChannelMessageErasure = false','protectEveryOwnerFromErasure = false':'protectEveryOwnerFromErasure = true'});
 const {discardExpiredFiles,Context,erase,advance,receipt,preview,send,edit,removeFile,teamRoute,createOutcome,reviseOutcome,historyWindow,portabilityPolicy}=standard;
 after(()=>rm(dir,{recursive:true,force:true}));
+const scanner=cleanScanner(mock);
+after(scanner.close);
 async function fixture(options){
- const f=await teamFixture(options),objects=new Map(),removed=[];f.db.exec('PRAGMA foreign_keys=ON');let interrupted=false;
- const env={DB:f.adapter,SESSION_SECRET:'synthetic-test-secret-at-least-thirty-two-characters',FILES:{async put(key,bytes){objects.set(key,new Uint8Array(bytes))},async get(key){const bytes=objects.get(key);return bytes?{body:new ReadableStream({start(c){c.enqueue(bytes);c.close()}}),arrayBuffer:async()=>bytes.buffer,size:bytes.length}:null},async head(key){return objects.has(key)?{size:objects.get(key).length}:null},async delete(key){if(interrupted)throw Error('network interruption');objects.delete(key);removed.push(key)},async list(){return {objects:[...objects.keys()].map(key=>({key,size:objects.get(key).length})),truncated:false}}},CHAT_HUB:{idFromName:()=>'',get:()=>({fetch:async()=>new Response()})}};
+ const f=await teamFixture(options),objects=new Map(),metadata=new Map(),removed=[];f.db.exec('PRAGMA foreign_keys=ON');let interrupted=false;
+ const env={DB:f.adapter,SESSION_SECRET:'synthetic-test-secret-at-least-thirty-two-characters',FILES:{async put(key,bytes,options){objects.set(key,new Uint8Array(bytes));metadata.set(key,options?.customMetadata)},async get(key){const bytes=objects.get(key);return bytes?{body:new ReadableStream({start(c){c.enqueue(bytes);c.close()}}),arrayBuffer:async()=>bytes.buffer,size:bytes.length,customMetadata:metadata.get(key)}:null},async head(key){return objects.has(key)?{size:objects.get(key).length,customMetadata:metadata.get(key)}:null},async delete(key){if(interrupted)throw Error('network interruption');objects.delete(key);metadata.delete(key);removed.push(key)},async list(){return {objects:[...objects.keys()].map(key=>({key,size:objects.get(key).length})),truncated:false}}},CHAT_HUB:{idFromName:()=>'',get:()=>({fetch:async()=>new Response()})}};
+ Object.assign(env,scanner.bindings);
  const context=session=>new Context(env,session);
  async function person(name,options={}){const accepted=await f.accept(await f.invite(name.toLowerCase()+'@example.test',options));const cookie=accepted.headers.get('set-cookie').split(';')[0];return f.auth.getSession(f.request('/auth/session',null,cookie))}
  return {...f,env,objects,removed,context,person,interrupt:value=>{interrupted=value}};
@@ -65,6 +69,7 @@ test('public member erasure removes scheduled templates and their private bytes 
   const member=await f.person('SCHEDULECANARYPERSON'),c=f.context(member),owner=f.context(f.owner);
   const schedule=async(actor,body,name,bytes,intent)=>{
    const file=await standard.upload(actor,'launch',{name,mime:'text/plain',bytes:new TextEncoder().encode(bytes),intent:intent+'-file'});
+   assert.equal(file.scan_status,'clean');
    const key=f.db.prepare('SELECT object_key FROM nook_attachments WHERE id=?').get(file.id).object_key;
    const response=await teamRoute(actor,new Request('https://fixture.test/api/conversations/launch/scheduled',{method:'POST',headers:{origin:'https://fixture.test'}}),{body,attachments:[file.id],intent,localAt:new Date(Date.now()+86400000).toISOString().slice(0,16),zone:'UTC',recurrence:'none'});
    assert.equal(response.status,200);const {id}=await response.json();

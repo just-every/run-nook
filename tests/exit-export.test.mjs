@@ -19,6 +19,7 @@ import {assertRestoreAudit} from './archive-content.mjs';
 import {freePort} from './worker-ports.mjs';
 import {devKey} from './dev-key.mjs';
 import {recoverNormalized} from '../scripts/storage/recover-identities.mjs';
+import {cleanScanner} from './scanner-edge.mjs';
 
 // One public hosted-export -> offline import journey. D1 and R2 are real local
 // Cloudflare bindings. No application, archive, search or file implementation is replaced.
@@ -52,7 +53,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
    catch{res.writeHead(500);res.end()}
   });
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
-  const settings={AUTH_LOCAL:'true',AUTH_ORIGIN:origin,OWNER_EMAIL:'owner@example.test',SESSION_SECRET:crypto.randomUUID()+crypto.randomUUID(),SETUP_TOKEN:crypto.randomUUID()+crypto.randomUUID(),MAIL_PROVIDER:'development',MAIL_FROM:'nook@localhost.test'};
+  const settings={...cleanScanner(t.mock).bindings,AUTH_LOCAL:'true',AUTH_ORIGIN:origin,OWNER_EMAIL:'owner@example.test',SESSION_SECRET:crypto.randomUUID()+crypto.randomUUID(),SETUP_TOKEN:crypto.randomUUID()+crypto.randomUUID(),MAIL_PROVIDER:'development',MAIL_FROM:'nook@localhost.test'};
   env={...proxy.env,...settings,CHAT_HUB:hub};
   const authRequest=(path,body,cookie)=>new Request(origin+path,{method:'POST',headers:{Host:new URL(origin).host,Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});
   const boot=await app.authRoute(env,authRequest('/auth/bootstrap',{token:settings.SETUP_TOKEN,displayName:'Morgan'}));assert.equal(boot.status,303);
@@ -87,7 +88,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
   const restoredSchedule=await env.DB.prepare('SELECT state,reason,payload FROM nook_schedules WHERE id=?').bind(schedule.id).first();
   const restoredReminder=await env.DB.prepare('SELECT state,text FROM nook_reminders WHERE id=?').bind(reminder.id).first();assert.equal(restoredReminder.state,'paused');assert.equal(restoredReminder.text,'verify the room booking');
   assert.equal(restoredSchedule.state,'paused');assert.match(restoredSchedule.reason,/review/i);assert.equal(JSON.parse(restoredSchedule.payload).body,'Send the weekly room-booking prompt after review.');
-  const restoredTemplate=await env.DB.prepare('SELECT object_key FROM nook_schedule_files WHERE schedule=? AND attachment=?').bind(schedule.id,scheduleFile.id).first();assert.ok(restoredTemplate);assert.deepEqual(Buffer.from(await (await env.FILES.get(restoredTemplate.object_key)).arrayBuffer()),bytes);
+  const restoredTemplate=await env.DB.prepare('SELECT object_key,scan_status FROM nook_schedule_files WHERE schedule=? AND attachment=?').bind(schedule.id,scheduleFile.id).first();assert.ok(restoredTemplate);assert.equal(restoredTemplate.scan_status,'clean');assert.deepEqual(Buffer.from(await (await env.FILES.get(restoredTemplate.object_key)).arrayBuffer()),bytes);
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM nook_schedule_occurrences').first()).n,0,'restore sends no old scheduled occurrence');
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM oa_sessions').first()).n,1,'old sessions do not travel');
   await proxy.dispose();proxy=null;
