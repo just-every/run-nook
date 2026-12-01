@@ -8569,7 +8569,7 @@
       "executable": false
     },
     "tests/push/broadcast.mjs": {
-      "sha256": "f60d7ce6c5cb40a90493923cb45db27d38310b82494104106d2c584dc927e375",
+      "sha256": "0064626d408d9f8aa16916188bb0096f20f1dd1ae19dbaf1373077fa1a8de4b9",
       "executable": false
     },
     "tests/push/delivery-browser.mjs": {
@@ -8605,7 +8605,7 @@
       "executable": false
     },
     "tests/push/previews.mjs": {
-      "sha256": "ad426a40c5250ee1a373633707ac5b2a04c74700bde38a591fa58aa1579fc290",
+      "sha256": "979076d8832d22885ebd5dc4ea6aaf9b5490f695903aa0fc58ccddf792a1396d",
       "executable": false
     },
     "tests/push/quiet.mjs": {

@@ -27,7 +27,7 @@ async function openYou(browser,origin,person,width,device){
 
 export async function previewJourney(t){
  const {app,context}=await world(t);
- const {call,origin,member,sender,device,ownerCookie,register,room,send,rows,delivered}=context;
+ const {call,origin,member,sender,device,ownerCookie,register,room,send,rows,delivered,received}=context;
  try{
   const senderOnly=await register(member,'sender browser'),generic=await register(member,'generic browser');
   assert.equal(device.preview,'full','new browser subscriptions default to full');
@@ -38,6 +38,9 @@ export async function previewJourney(t){
   await call(policy,'PATCH',{scope:'channel',level:'generic'},ownerCookie,400);
   await call(policy,'PATCH',{scope:'private',level:'unknown'},ownerCookie,400);
   await call(devicePreview,'PATCH',{id:senderOnly.id,preview:'sender'},member.cookie);
+  const renewed=await call('/api/devices','POST',{transport:'webpush',subscription:senderOnly.subscription,preview:'full'},member.cookie);
+  assert.equal(renewed.id,senderOnly.id);
+  assert.equal(renewed.preview,'sender','reconciliation preserves the stored browser choice');
 
   const setup=await fetch(origin+'/setup',{method:'POST',redirect:'manual',headers:{cookie:ownerCookie,origin,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'});
   assert.equal(setup.status,303);
@@ -66,12 +69,21 @@ export async function previewJourney(t){
    const alerts=async message=>Object.fromEntries((await delivered(message,3)).map(({endpoint,value})=>[endpoint,value]));
    const pick=(notifications,target)=>notifications[target.subscription.endpoint];
    const firstRoom=await room('Preview revisions');
+   const revokedRoom=await room('Revoked preview access');
    await hold();
    const first=await send(firstRoom,{body:'Original wording removed before delivery',mentions:[member.user.id]});
+   const deleted=await send(firstRoom,{body:'Deleted before delivery',mentions:[member.user.id]});
+   const revoked=await send(revokedRoom,{body:'Membership ended before delivery',mentions:[member.user.id]});
+   assert.equal((await rows(deleted)).length,3);
+   assert.equal((await rows(revoked)).length,3);
    const excerpt='Latest permitted wording '+ '🧪'.repeat(135);
    const latest=await call('/api/messages/'+first.id,'PATCH',{body:excerpt+' hidden after the limit',version:first.version},sender.cookie);
    assert.equal(latest.version,first.version+1);
    assert.equal([...excerpt].length,160);
+   await call('/api/messages/'+deleted.id,'PATCH',{delete:true,version:deleted.version},sender.cookie);
+   await call(`/api/conversations/${revokedRoom.id}/members`,'POST',{user:member.user.id,remove:true},ownerCookie);
+   assert.deepEqual(await rows(deleted),[]);
+   assert.deepEqual((await rows(revoked)).map(row=>row.state),['cancelled','cancelled','cancelled']);
    await release();
    const firstPackets=await alerts(first);
    assert.equal(Object.keys(firstPackets).length,3);
@@ -106,6 +118,8 @@ export async function previewJourney(t){
    assert.equal(pick(publicPackets,device).body,'sender mentioned you in #Public previews\nPublic text stays full');
    assert.equal(pick(publicPackets,senderOnly).body,'sender in #Public previews');
    assert.equal(pick(publicPackets,generic).body,'New message in Nook');
+   assert.ok(received.every(({value})=>![deleted.id,revoked.id].includes(new URL(value.url).searchParams.get('focus'))),
+    'deleted and revoked messages never reached a browser');
   }finally{await browser.close()}
  }finally{await app.close()}
 }
