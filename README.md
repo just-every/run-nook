@@ -64,6 +64,11 @@ export PATH="$HOME/.local/bin:$PATH"
 To start it again later, run the same line from the same folder,
 or `cd run-nook && rer dev`.
 
+If you already cloned the source to work on it, use `rer dev` **inside that
+checkout**. The `dev just-every/run-nook` form is for installing from GitHub.
+See [working in an existing checkout](#working-in-an-existing-checkout) for
+installing the launcher and recovering from a runtime download failure.
+
 To run the **0.6.2 release** instead, clone it in place of the line above,
 then run `rer dev` from the cloned folder:
 
@@ -236,6 +241,40 @@ hosted owner sign-in grants). Export before updating; `rer setup` applies them
 locally and `rer deploy` applies them to the existing hosted database. Keep your
 private settings and every previously applied migration; never reset populated
 state to update.
+
+## Working in an existing checkout
+
+With Node 22 or later and npm already available, install the launcher once and
+run the checkout's pinned commands from its root.
+
+```sh
+npx -y @runeditrun/rer cli install
+export PATH="$HOME/.local/bin:$PATH"
+rer dev
+```
+
+If the launcher's pnpm or Node download fails but npm can reach your registry,
+install the pinned versions into a user-owned directory and put them on `PATH`
+before retrying. Read the pins from `package.json` so these commands also work
+when the project changes versions. Keep this `PATH` for setup, dev and verify.
+
+```sh
+node_pin=$(node -p 'require("./package.json").engines.node')
+pnpm_pin=$(node -p 'require("./package.json").packageManager.split("@")[1]')
+tool_dir="$HOME/.local/share/nook-toolchain"
+npm install --prefix "$tool_dir" --no-save "node@$node_pin" "pnpm@$pnpm_pin"
+export PATH="$tool_dir/node_modules/.bin:$HOME/.local/bin:$PATH"
+node --version
+pnpm --version
+rer dev
+```
+
+`rer dev --foreground` stays attached for logs. The app binds to loopback,
+including in a remote development container. Run browser checks in the same
+environment, or use a local port forward. Keep the `RER_OPEN` link private in
+either case. For `rer verify` on a fresh machine, install the pinned Playwright
+Chromium once with `pnpm exec playwright install chromium` after dev has
+installed dependencies. See [verification methods](docs/verify.md).
 
 ## Where things live
 

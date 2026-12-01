@@ -5,11 +5,13 @@
 Start the app in any checkout with `rer dev` (install `rer` once with
 `npx -y @runeditrun/rer cli install`). Nook runs in package mode: `rer` runs the
 exact `@runeditrun/rer` devDependency this checkout pins, with the Node and pnpm
-versions it declares.
+versions it declares. Put `$HOME/.local/bin` on `PATH` after installing `rer`.
+See README's **Working in an existing checkout** for a pinned npm fallback if
+runtime downloads fail and for the browser prerequisite for verify.
 
 ```sh
 rer dev          # installs, sets up a placeholder local owner on first launch, opens signed in through RER_OPEN (lands on /setup first); --as admin|member|guest|signed-out; --login uses the same automatic entry
-rer setup --owner-email you@example.com   # optional: a real local owner; stop dev first, keeps the owner ID and data
+rer setup --owner-email you@example.com   # optional: replace the generated local placeholder; stop dev first
 rer verify
 rer reset --yes
 rer export --output exports/nook.rer
