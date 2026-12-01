@@ -13,9 +13,12 @@ export async function installation(edge,{bootstrap=true,migrate=true,origin:conf
  const origin=configuredOrigin??'http://127.0.0.1:'+port,secret=crypto.randomUUID()+crypto.randomUUID(),token=crypto.randomUUID()+crypto.randomUUID();
  const modules=[{type:'ESModule',path:resolve('dist/server/index.js')},...(await readdir('dist/server/assets')).filter(name=>name.endsWith('.js')).map(name=>({type:'ESModule',path:resolve('dist/server/assets',name)}))];
  // A test-only entry module injects deterministic time inside the real Worker; production has no clock input.
- if(now!==undefined){assert.ok(Number.isSafeInteger(now));modules.unshift({type:'ESModule',path:resolve('dist/server/pinned-clock.js'),contents:`import worker from './index.js'; export {ChatHub} from './index.js'; let clock=${now}; Date.now=()=>clock; export default {...worker,fetch(request,...args){const pinned=request.headers.get('x-test-clock'); clock=pinned===null?clock+1:Number(pinned);return worker.fetch(request,...args)}};`})}
+ const clockModules=initial=>{
+  assert.ok(Number.isSafeInteger(initial));
+  return [{type:'ESModule',path:resolve('dist/server/pinned-clock.js'),contents:`import worker from './index.js'; export {ChatHub} from './index.js'; let clock=${initial}; Date.now=()=>clock; export default {...worker,fetch(request,...args){const pinned=request.headers.get('x-test-clock'); clock=pinned===null?clock+1:Number(pinned);return worker.fetch(request,...args)}};`},...modules]
+ };
  const mail=mailEdge(edge),scanner=await scannerEdge();let unregister,mf;
- const options={port,host:'127.0.0.1',name:'nook-push-test',routes:['*/*'],modules,modulesRoot:resolve('dist/server'),compatibilityDate:'2026-09-08',compatibilityFlags:['nodejs_compat'],d1Databases:['DB'],r2Buckets:['FILES'],durableObjects:{CHAT_HUB:{className:'ChatHub',useSQLite:true}},bindings:{AUTH_ORIGIN:origin,AUTH_LOCAL:'true',OWNER_EMAIL:'owner@example.test',SESSION_SECRET:secret,SETUP_TOKEN:token,...mailBindings,...scanner.bindings},outboundService:request=>request.url===scanner.endpoint?scanner.fetch(request):mail.fetch(request),log:new Log(LogLevel.ERROR)};
+ const options={port,host:'127.0.0.1',name:'nook-push-test',routes:['*/*'],modules:now===undefined?modules:clockModules(now),modulesRoot:resolve('dist/server'),compatibilityDate:'2026-09-08',compatibilityFlags:['nodejs_compat'],d1Databases:['DB'],r2Buckets:['FILES'],durableObjects:{CHAT_HUB:{className:'ChatHub',useSQLite:true}},bindings:{AUTH_ORIGIN:origin,AUTH_LOCAL:'true',OWNER_EMAIL:'owner@example.test',SESSION_SECRET:secret,SETUP_TOKEN:token,...mailBindings,...scanner.bindings},outboundService:request=>request.url===scanner.endpoint?scanner.fetch(request):mail.fetch(request),log:new Log(LogLevel.ERROR)};
  Object.assign(options,{...workerOptions,bindings:{...options.bindings,...workerOptions.bindings}});
  async function close(){unregister?.();try{await mf?.dispose()}finally{await scanner.close()}}
  try{
@@ -34,11 +37,16 @@ export async function installation(edge,{bootstrap=true,migrate=true,origin:conf
  const confirmLatest=async()=>{const message=mail.messages.at(-1);assert.ok(message,'fake provider accepted the sign-in');const link=new URL(message.text.trim().split('\n').at(-1));const accepted=await raw('/auth/confirm','POST',{token:link.searchParams.get('token')});assert.equal(accepted.status,303);const cookie=accepted.headers.get('set-cookie').split(';')[0];return {cookie,user:await call('/api/me','GET',undefined,cookie)}};
  const signIn=async email=>{await call('/auth/magic-link','POST',{email,returnTo:'/app'},'',202);return confirmLatest()};
  const withRotatedSecret=async work=>{await mf.setOptions(convertV4MiniflareOptions({...options,bindings:{...options.bindings,SESSION_SECRET:crypto.randomUUID()+crypto.randomUUID()}}));database=await mf.getD1Database('DB');try{return await work()}finally{await mf.setOptions(convertV4MiniflareOptions(options));database=await mf.getD1Database('DB')}};
+ const restartAt=async clock=>{
+  options.modules=clockModules(clock)
+  await mf.setOptions(convertV4MiniflareOptions(options))
+  database=await mf.getD1Database('DB')
+ };
  if(!bootstrap)return {mf,db,raw,call,origin,signIn,close};
  const initial=await raw('/auth/bootstrap','POST',{token,displayName:'Owner'});assert.equal(initial.status,303);const ownerCookie=initial.headers.get('set-cookie').split(';')[0];
  const owner=await call('/api/me','GET',undefined,ownerCookie);
  const invite=async(name,conversation,mode='member')=>{const email=name+'@example.test';await call('/api/team/invitations','POST',{email,role:'member',mode,scopes:[conversation]},ownerCookie);await call('/auth/invite','POST',{email,displayName:name,role:'member'},ownerCookie,202);return confirmLatest()};
- return {mf,db,raw,call,owner,ownerCookie,invite,signIn,withRotatedSecret,origin,close};
+ return {mf,db,raw,call,owner,ownerCookie,invite,signIn,withRotatedSecret,restartAt,origin,close};
  }catch(error){await close();throw error}
 }
 export async function until(check,label,timeout=25_000){const end=Date.now()+timeout;while(Date.now()<end){const value=await check();if(value)return value;await new Promise(resolve=>setTimeout(resolve,100))}throw Error('Timed out: '+label)}

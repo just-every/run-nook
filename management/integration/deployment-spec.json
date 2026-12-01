@@ -610,6 +610,12 @@
       "name": "0121_attachment_scan_export_revision.sql",
       "sha256": "0e51ecad21781926fc4da4ed0e1e5b9c23def30b7bf40e4e953c4d140b52ad14",
       "sql": "-- A scan lease changes only internal retry timing. Keep an in-progress\n-- readable export valid until a verdict or other attachment field changes.\nDROP TRIGGER nook_exit_change_nook_attachments_update;\nCREATE TRIGGER nook_exit_change_nook_attachments_update AFTER UPDATE OF\n id,conversation,author,message,name,mime,size,sha256,expires,state,created,object_key,intent,position,scan_status\n ON nook_attachments\n BEGIN\n  INSERT INTO nook_exit_changes(conversation,revision) SELECT OLD.conversation,1\n   WHERE OLD.conversation IS NOT NULL ON CONFLICT(conversation) DO UPDATE SET revision=revision+1;\n  INSERT INTO nook_exit_changes(conversation,revision) SELECT NEW.conversation,1\n   WHERE NEW.conversation IS NOT NULL ON CONFLICT(conversation) DO UPDATE SET revision=revision+1;\n END;\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0122_channel_message_retention.sql",
+      "sha256": "ddaa855f3e3124a559208e4eb9315476b0a91fbb1adabd560867c44c677073c4",
+      "sql": "CREATE TABLE nook_channel_retention(\n conversation TEXT PRIMARY KEY REFERENCES nook_conversations(id) ON DELETE CASCADE,\n days INTEGER CHECK(days IS NULL OR (typeof(days)='integer' AND days BETWEEN 1 AND 3650)),\n version INTEGER NOT NULL CHECK(version>0)\n);\nCREATE INDEX nook_message_retention_age ON nook_messages(conversation,created,id) WHERE deleted=0;\nCREATE INDEX nook_retained_message_age ON nook_erased_messages(conversation,created,id);\n\n-- The optional former-member body policy still leaves readable native messages.\n-- Structural tombstones without a retained body and imported history are absent.\nCREATE VIEW nook_retention_messages AS\n SELECT id,conversation,created,version,body,0 AS retained FROM nook_messages WHERE deleted=0\n UNION ALL\n SELECT m.id,m.conversation,m.created,m.version,b.body,1 FROM nook_erased_messages m\n JOIN nook_retained_message_bodies b ON b.id=m.id;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

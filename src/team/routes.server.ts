@@ -3,6 +3,7 @@ import {filePolicy,updateFilePolicy} from '../files/policy.server'
 import {updatePreviewCap} from '../push/preferences'
 import {directoryRoute} from './directory-route.server'
 import {publicChannelPreview,makeChannelPublic} from './channel-public.server'
+import {channelRetention,previewChannelRetention,updateChannelRetention} from './channel-retention.server'
 import {workspacePolicy,updateWorkspacePolicy} from './workspace-policy.server'
 import {channelGroupAudience,createUserGroup,userGroups} from './user-groups.server'
 import {reportsRoute} from '../reports/server'
@@ -131,6 +132,11 @@ export async function teamRoute(c:Context,request:Request,input:Record<string,an
   if(parts.length===5&&parts[4]==='preview'&&method==='POST')return Response.json(await previewReactionWorkflow(c,parts[2],input))
  }
  if(parts[1]==='channels'&&parts.length===4){
+  if(parts[3]==='retention'){
+   if(method==='GET')return Response.json(await channelRetention(c,parts[2]))
+   if(method==='POST')return Response.json(await previewChannelRetention(c,parts[2],input))
+   if(method==='PATCH')return Response.json(await updateChannelRetention(c,parts[2],input))
+  }
   if(parts[3]==='posting'&&method==='GET')return Response.json(await postingPermissions(c,parts[2]))
   if(parts[3]==='posting'&&method==='PATCH')return Response.json(await updatePosting(c,parts[2],input))
   if(parts[3]==='public-preview'&&method==='GET')return Response.json(await publicChannelPreview(c,parts[2]))

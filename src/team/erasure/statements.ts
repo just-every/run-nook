@@ -3,14 +3,14 @@ import {eraseNoteRows} from '../../notes/erasure'
 import {erasedIntent} from './intent.mjs'
 import {graph} from './graph'
 import type {Context} from '../../platform/storage/context'
-import {fenceService,type Sql} from './portability'
+import {fenceService,type ErasureStorage,type Sql} from './portability'
 export const sql=(sql:string,...params:any[]):Sql=>({sql,params})
-export async function fencedRows(c:Context,f:Awaited<ReturnType<typeof fenceService>>,table:string,keys:string[],where:string,params:any[]){
+export async function fencedRows(c:ErasureStorage,f:Awaited<ReturnType<typeof fenceService>>,table:string,keys:string[],where:string,params:any[]){
  const rows=await c.rows(`SELECT ${keys.join(',')} FROM ${table} WHERE ${where}`,params)
  const result:Sql[]=[];for(const row of rows)result.push(...await f.row(table,row));return result
 }
 export function audit(scope:string,params:any[]){return [sql(`UPDATE nook_conversations SET seq=seq+1 WHERE id IN (${scope})`,...params),sql(`INSERT INTO nook_events SELECT id,seq,'erasure',lower(hex(randomblob(16))),NULL FROM nook_conversations WHERE id IN (${scope})`,...params)]}
-export async function files(c:Context,f:Awaited<ReturnType<typeof fenceService>>,operation:string,where:string,params:any[]){
+export async function files(c:ErasureStorage,f:Awaited<ReturnType<typeof fenceService>>,operation:string,where:string,params:any[]){
  let rows=await c.rows(`SELECT * FROM nook_attachments WHERE ${where}`,params);const result:Sql[]=[];if(!rows.length)return result
  if(rows.length){const copies=await c.rows(`WITH RECURSIVE copies(id) AS (SELECT value FROM json_each(?) UNION SELECT f.attachment FROM nook_forward_files f JOIN copies p ON f.source_attachment=p.id) SELECT a.* FROM nook_attachments a JOIN copies p ON p.id=a.id`,[JSON.stringify(rows.map(r=>r.id))]);rows=copies;const all=JSON.stringify(rows.map(r=>r.id));result.push(...await fencedRows(c,f,'nook_forward_files',['attachment'],'attachment IN (SELECT value FROM json_each(?)) OR source_attachment IN (SELECT value FROM json_each(?))',[all,all]),sql('DELETE FROM nook_forward_files WHERE attachment IN (SELECT value FROM json_each(?)) OR source_attachment IN (SELECT value FROM json_each(?))',all,all))}
  const bookmarked=JSON.stringify(rows.map(row=>row.id));result.push(...await fencedRows(c,f,'nook_bookmarks',['id'],"kind='file' AND target IN (SELECT value FROM json_each(?))",[bookmarked]),sql("DELETE FROM nook_bookmarks WHERE kind='file' AND target IN (SELECT value FROM json_each(?))",bookmarked))
@@ -26,7 +26,7 @@ export async function files(c:Context,f:Awaited<ReturnType<typeof fenceService>>
  if(conversations.length)result.push(...audit('SELECT value FROM json_each(?)',[JSON.stringify(conversations)]))
  return result
 }
-export async function messages(c:Context,f:Awaited<ReturnType<typeof fenceService>>,operation:string,ids:string[],retain=false){
+export async function messages(c:ErasureStorage,f:Awaited<ReturnType<typeof fenceService>>,operation:string,ids:string[],retain=false){
  if(!ids.length)return []
  const retainedIds=JSON.stringify(ids);ids=(await c.rows<{id:string}>(`WITH RECURSIVE copies(id) AS (SELECT value FROM json_each(?) UNION SELECT f.message FROM nook_forwards f JOIN copies p ON f.source=p.id) SELECT id FROM copies`,[retainedIds])).map(r=>r.id)
  const set=JSON.stringify(ids),where='message IN (SELECT value FROM json_each(?))',result:Sql[]=[]

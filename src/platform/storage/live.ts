@@ -6,6 +6,8 @@ import {drainReactionWorkflows,workflowSweepMs} from '../../reaction-workflows/r
 import {drainSavedReminders} from '../../team/saved-reminders.server'
 import {drainPush} from '../../push/run'
 import {continueErasures} from '../../team/erasure/continuation'
+import {drainRetention} from '../../team/erasure/retention'
+import type {RetentionCursor} from '../../family/team-chat/retention'
 import {drainBlobs} from '../../team/erasure/blobs'
 import {allowedGrant} from '../../team/access'
 import {DurableObject} from 'cloudflare:workers'
@@ -79,16 +81,24 @@ export class ChatHub extends DurableObject<StorageBindings>{
   let workflowNext:number|null=null;try{workflowNext=await drainReactionWorkflows(this.env)}catch{console.error('Reaction workflow pass failed');workflowNext=Date.now()+workflowSweepMs}
   let reminderNext:number|null=null;try{reminderNext=await drainSavedReminders(this.env)}catch{console.error('Saved reminder scheduling failed');reminderNext=Date.now()+60_000}
   let digestNext:number|null=null;try{digestNext=await drainDigests(this.env)}catch{console.error('Digest scheduling failed');digestNext=Date.now()+60000}
+  let retentionNext:number|null=null
+  try{
+   const cursor=await this.ctx.storage.get<RetentionCursor>('retention-cursor')
+   const next=await drainRetention(this.env,cursor??null)
+   retentionNext=next.at
+   if(next.cursor)await this.ctx.storage.put('retention-cursor',next.cursor)
+   else if(cursor)await this.ctx.storage.delete('retention-cursor')
+  }catch{console.error('Channel retention scheduling failed');retentionNext=Date.now()+60_000}
   await this.broadcast();await recoverDeletes(this.env);await drainBlobs(this.env);await continueErasures(this.env);
   // C14 email: an away member has no socket, so pending queue rows keep the alarm
   // armed until they are sent, cancelled or given up. The queue lives in D1, so a
   // restarted Worker resumes it.
   let next:number|null=null;try{next=await drainNotifications(this.env,mailSend(this.env))}catch(error){console.error('Notification delivery pass failed',error instanceof Error?error.message:'');next=Date.now()+60_000}
   let pushNext:number|null=null;try{pushNext=await drainPush(this.env)}catch{console.error('Push delivery pass failed');pushNext=Date.now()+60_000}
-  const live=this.ctx.getWebSockets().length||(await this.env.DB.prepare('SELECT object_key FROM nook_object_deletes UNION ALL SELECT operation FROM nook_erasure_work LIMIT 1').first())?Date.now()+1000:null
+  const live=this.ctx.getWebSockets().length||(await this.env.DB.prepare('SELECT object_key FROM nook_object_deletes UNION ALL SELECT operation FROM nook_erasure_work UNION ALL SELECT operation FROM nook_erasure_blobs LIMIT 1').first())?Date.now()+1000:null
   const multipart=await this.env.DB.prepare('SELECT MIN(expires) AS expires FROM nook_multipart_uploads').first<{expires:number|null}>();
   const multipartNext=multipart?.expires==null?null:Math.max(multipart.expires,Date.now()+60000);
-  const at=[multipartNext,live,next,pushNext,reminderNext,scheduleNext,workflowNext,personalNext,digestNext].filter((value):value is number=>value!==null);if(at.length)await this.soon(Math.max(Math.min(...at)-Date.now(),1000))
+  const at=[multipartNext,live,next,pushNext,reminderNext,scheduleNext,workflowNext,personalNext,digestNext,retentionNext].filter((value):value is number=>value!==null);if(at.length)await this.soon(Math.max(Math.min(...at)-Date.now(),1000))
  }
  async webSocketMessage(socket:WebSocket){await this.deliver(socket,true)}
  // The configured compatibility date lets the runtime complete the close handshake.
