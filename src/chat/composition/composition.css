@@ -1,6 +1,9 @@
 .nook-app .composer { grid-template-areas: "routing routing routing routing" "mentions mentions mentions mentions" "staged staged staged staged" "tools tools tools tools" "text attach options send" "preview preview preview preview" "commands commands commands commands" "schedule schedule schedule schedule" "notes notes notes notes"; }
 .nook-app .composition-mentions { grid-area: mentions; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: var(--fs-meta); }
-.nook-app .composition-mentions > span { display: inline-flex; align-items: center; gap: 6px; }
+.nook-app .composition-person-mentions { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.nook-app .composition-group-mentions { flex-basis: 100%; overflow-wrap: anywhere; }
+.nook-app .composition-group-mentions p { margin: 0 0 4px; }
+.nook-app .composition-person-mentions > span { display: inline-flex; align-items: center; gap: 6px; }
 .nook-app .composition-tools { grid-area: tools; min-width: 0; color: var(--ink-soft); font-size: var(--fs-meta); }
 .nook-app .composition-tools > summary { width: fit-content; cursor: pointer; padding: 4px 0; }
 .nook-app .composition-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding-bottom: 6px; }

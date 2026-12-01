@@ -532,6 +532,12 @@
       "name": "0108_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0109_user_groups.sql",
+      "sha256": "45ff90193f9544cddace478c4e0a50a9a78ae9a6c1a37842d16e77d0f22bf92d",
+      "sql": "CREATE TABLE nook_user_groups(\n handle TEXT PRIMARY KEY CHECK(length(handle) BETWEEN 1 AND 32 AND handle GLOB '[a-z]*' AND handle NOT GLOB '*[^a-z0-9-]*' AND substr(handle,-1)<>'-' AND handle NOT IN ('channel','here','everyone'))\n);\n\nCREATE TABLE nook_user_group_members(\n handle TEXT NOT NULL REFERENCES nook_user_groups(handle),\n user TEXT NOT NULL REFERENCES nook_actors(id),\n PRIMARY KEY(handle,user)\n);\nCREATE INDEX nook_user_group_members_by_user ON nook_user_group_members(user,handle);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

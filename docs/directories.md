@@ -6,4 +6,10 @@ Workspace people, channel members and the administrator’s Team list load their
 
 API clients can request `page=1` on `/api/users`, `/api/team` and `/api/conversations/{id}/members`, with `after` (the last id), `limit` and optional `q`. Responses contain `items`, `hasMore`, `cursor` and a named `warning` where applicable. Legacy array responses retain their shape and include continuation headers; the administrative array links to the complete collection because its historical creation-time ordering differs from the stable id order used for paging. `/api/channels` accepts the same cursor, limit and name search without `page=1`.
 
-Local synthetic journeys cover 1,150 people and 5,150 channels. Hosted capacity and latency measurements, availability and recovery objectives remain unproven. User groups and an app marketplace are not built. The existing combined DM-name roster has a separate 50,000-row bound and is not claimed unbounded.
+Local synthetic journeys cover 1,150 people and 5,150 channels. Hosted capacity and latency measurements, availability and recovery objectives remain unproven. The existing combined DM-name roster has a separate 50,000-row bound and is not claimed unbounded.
+
+## Mentioning a user group
+
+Owners can create a group in **Team → User groups**. Choose a handle such as `design`, select the people, and choose **Create user group**.
+
+In a channel or thread, open **Format, mention or emoji** and select `@design` under user group mentions. The composer lists the people who will receive Attention. Nook checks current channel access again when it sends. A group membership gives no access to a channel or direct conversation.
