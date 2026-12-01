@@ -7,7 +7,10 @@ import {Fault} from '../family/team-chat/domain'
 /** A native service principal, like IntegrationContext, never a browser session. */
 class AgentContext extends Context {
  constructor(env:StorageBindings,session:Session,readonly invocation:ToolContext,readonly channelOnly:boolean){super(env,session)}
- override get agentOperationId(){return this.invocation.operationId}
+ override get agentMessageKey(){
+  const {agent,idempotencyKey}=this.invocation
+  return idempotencyKey===null?null:{agent:agent.id,key:idempotencyKey}
+ }
  override get credentials(){return [this.uid,this.session.operator.version]}
  override get fence(){return `EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=? AND o.version=? AND o.status='active' AND ${productAccess('o.id')})`}
  override async batch(statements:D1PreparedStatement[],conversation?:string,condition='1',values:any[]=[]){

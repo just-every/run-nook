@@ -2689,7 +2689,7 @@
       "executable": false
     },
     "src/agent-door/context.server.ts": {
-      "sha256": "f4e1040b496b75cccff4195d12ca28b8a056d213ae6e7fcb36d8203bcd42519d",
+      "sha256": "8d6345cd27d158e349ad695ca2353c544775255f7c7b1791606d229b5d54961b",
       "executable": false
     },
     "src/agent-door/index.server.ts": {
@@ -7197,7 +7197,7 @@
       "executable": false
     },
     "src/platform/storage/context.ts": {
-      "sha256": "998665406c2bf56186845f6d3b5143348d420b36e48be60efd3eb60df82a3d1e",
+      "sha256": "a240ec4b2694bf86e510dd0f4d1cfe2e327832dc5d06045dade8eb650392fc5a",
       "executable": false
     },
     "src/platform/storage/directories.ts": {
@@ -7224,12 +7224,16 @@
       "sha256": "bf2349dc70dd126f82150446f8ecf94888d3c93df96d753d37c87dc969fd6576",
       "executable": false
     },
+    "src/platform/storage/message-attribution.ts": {
+      "sha256": "5cbd1caa85f635ddcbc102e9559ff62005242e02bd7b63ffa79e15bd1a942708",
+      "executable": false
+    },
     "src/platform/storage/message-statements.ts": {
       "sha256": "f5b7c7a010e018bd9e7c021fd17582fe643e9efc9aa51d639c9a120c6f0b1bd3",
       "executable": false
     },
     "src/platform/storage/messages.ts": {
-      "sha256": "34096fc97a24d4d7df7ca747981e7ac547cc3cc5cfb7c79d2e6b22aadbae7fba",
+      "sha256": "b2017241b5fd77328438f20a40ad4d49b89db79ce6d4eb9f7b3f9acfdf1a0272",
       "executable": false
     },
     "src/platform/storage/outcome-history.ts": {
@@ -8069,7 +8073,7 @@
       "executable": false
     },
     "tests/agent-resource-evidence.mjs": {
-      "sha256": "a56a58e1a664aa735c8029a4babc43576c090a36c29527799893d5442fcc4cff",
+      "sha256": "30dd188b577b4e64c2c759b57300af4cd7da3751198f581a3ae1da752e4348ac",
       "executable": false
     },
     "tests/archive-content.mjs": {

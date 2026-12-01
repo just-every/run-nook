@@ -91,6 +91,8 @@ export async function resourceEvidence(){
   const receipt=retried.result._meta['com.runeditrun/receipt']
   assert.equal(receipt.prepared_by.label,attribution)
   assert.deepEqual(receipt.approved_by,[root.author])
+  const {body:changed}=await mcp('tools/call',{...reply,arguments:{...reply.arguments,body:'Changed reply'}})
+  assert.equal(changed.result?._meta?.[ERROR]?.code,'idempotency_conflict')
   assert.deepEqual((await window(cookie,root.id)).items,afterApproval)
   const later={...reply,arguments:{...reply.arguments,body:'Reply after access changes',idempotency_key:randomUUID()}}
   const approveLater=await approvalFor(later)

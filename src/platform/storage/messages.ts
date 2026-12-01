@@ -19,10 +19,13 @@ export async function send(c:Context,id:string,input:Record<string,any>,extra?:M
  if(input.adminOverride!==undefined&&typeof input.adminOverride!=='boolean')fail(400,'adminOverride must be boolean')
  if(input.channelBroadcast!==undefined&&typeof input.channelBroadcast!=='boolean')fail(400,'channelBroadcast must be boolean');
  if(input.channelBroadcast&&!input.parent)fail(400,'Only a thread reply can also be sent to the channel');
- const agentOperation=c.agentOperationId
- const body=messageBody(input.body),intent=agentOperation?`agent:${agentOperation}`:text(input.intent,128);if(input.parent!==undefined&&input.parent!==null&&typeof input.parent!=='string')fail(400,'Invalid parent');const parent=input.parent||null;
+ const agentKey=c.agentMessageKey
+ const body=messageBody(input.body)
+ // The native intent also survives a retry after the door lost its first outcome.
+ const intent=agentKey?`agent:${await erasedIntent(agentKey.agent,agentKey.key)}`:text(input.intent,128)
+ if(input.parent!==undefined&&input.parent!==null&&typeof input.parent!=='string')fail(400,'Invalid parent');const parent=input.parent||null;
  // Only the server principal can add this marker, including on native retries.
- const ids=input.attachments??[];if(!Array.isArray(ids)||ids.length>5||ids.some(x=>typeof x!=='string')||new Set(ids).size!==ids.length)fail(400,'Invalid attachment IDs');const attention=messageAttentionInput(input),payload=JSON.stringify({body,parent,attachments:ids,...attention,...(input.adminOverride?{adminOverride:true}:{}),...(input.channelBroadcast?{channelBroadcast:true}:{}),...(agentOperation?{agentOperation}:{})});
+ const ids=input.attachments??[];if(!Array.isArray(ids)||ids.length>5||ids.some(x=>typeof x!=='string')||new Set(ids).size!==ids.length)fail(400,'Invalid attachment IDs');const attention=messageAttentionInput(input),payload=JSON.stringify({body,parent,attachments:ids,...attention,...(input.adminOverride?{adminOverride:true}:{}),...(input.channelBroadcast?{channelBroadcast:true}:{}),...(agentKey?{agent:true}:{})});
  const digest=await erasedIntent(c.uid,intent,id)
  const [erased,old]=await Promise.all([
   c.one('SELECT 1 FROM nook_erased_messages WHERE intent_digest=?',[digest],id),
