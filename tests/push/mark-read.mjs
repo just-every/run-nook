@@ -66,12 +66,19 @@ export async function notificationReadJourney(t){
      badge:self.testBadge,notices:(await self.registration.getNotifications()).length,
     }))).toEqual({badge,notices:0});
     await expect(page.getByText(message.body,{exact:true})).toHaveCount(0);
-    await expect(page.getByText(later.body,{exact:true})).toBeVisible();
+    if(later)await expect(page.getByText(later.body,{exact:true})).toBeVisible();
     assert.equal(new URL(page.url()).searchParams.get('view'),'unreads','marking read leaves the open page in place');
    }));
   };
   const mentions=[member.user.id],path='/api/devices/mark-read';
   const unread=async conversation=>(await call('/api/unreads?conversation='+conversation.id,'GET',undefined,second.cookie)).items.map(item=>item.id);
+  const soloChannel=await room('Clear the last unread alert');
+  const solo=await send(soloChannel,{body:'The only unread alert',mentions});
+  await display(solo,1);
+  await click();
+  await assertRead(solo,null,0);
+  assert.deepEqual(await unread(soloChannel),[]);
+
   const channel=await room('Read from a Web Push notice');
   const message=await send(channel,{body:'The message shown in the channel alert',mentions});
   const later=await send(channel,{body:'A later channel message in the same alert',mentions});

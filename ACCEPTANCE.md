@@ -1119,8 +1119,8 @@ Core · target · **partial** · From NOOK-062
 2. Remove the member from the channel and reply from a stale notification: the reply is refused with a visible failure.
 3. Mark as read from a notification and see unread, badge and the other device's notice clear.
 
-**Evidence.** `public/sw.js`; `src/push/mark-read.ts`; `tests/push-journey.mjs` and `tests/push/mark-read.mjs` — two Chromium sessions, conversation and thread frontiers, notice and badge synchronization, later unread messages, and refusal after revocation
-**Gap.** Web Push mark-read is covered while browser clients are active. Native Reply and Mark as read, real-device notification actions and clearing while devices sleep remain unproved.
+**Evidence.** `public/sw.js`; `src/push/mark-read.ts`; `tests/push-journey.mjs` and `tests/push/mark-read.mjs` — two Chromium sessions, conversation and thread frontiers, notice and badge synchronization including zero unread, later unread messages, and refusal after revocation; `tests/push-service-worker.test.mjs` — action limits, Open and read feedback
+**Gap.** Web Push mark-read is covered while browser clients are active. Where action slots are limited, the notification body opens the message. Native Reply and Mark as read, real-device notification actions and clearing while devices sleep remain unproved.
 
 #### NOOK-063 — Slack-compatible incoming webhooks
 

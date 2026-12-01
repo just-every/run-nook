@@ -17,10 +17,17 @@ self.addEventListener('push',event=>{
  // WebKit revokes a subscription when a push does not show a notification.
  const thread=typeof value.thread==='string'&&/^[a-zA-Z0-9-]{1,160}$/.test(value.thread)?value.thread:null;
  const data={thread,url:safeURL(value.url),user:typeof value.user==='string'?value.user:'',ids:Array.isArray(value.ids)?value.ids.filter(id=>typeof id==='string').slice(0,100):[]};
+ const limit=self.Notification?.maxActions??2;
+ const markable=data.user&&data.ids.length===1&&new URL(data.url).searchParams.get('focus');
+ const threadAction=thread?{action:'unfollow',title:'Unfollow thread'}:{action:'threads',title:'Manage threads'};
  const actions=[];
- if(data.user&&data.ids.length===1&&new URL(data.url).searchParams.has('focus'))actions.push({action:'mark-read',title:'Mark as read'});
- actions.push({action:thread?'unfollow':'threads',title:thread?'Unfollow thread':'Manage threads'});
- await self.registration.showNotification('Nook',{body:typeof value.body==='string'?value.body.slice(0,500):'Open Nook to view new activity.',icon:'/icons/nook-192.png',badge:'/icons/nook-192.png',tag:typeof value.tag==='string'&&value.tag?value.tag:'nook',renotify:true,actions,data});
+ if(markable)actions.push({action:'mark-read',title:'Mark as read'});
+ // The notification body always opens its destination. Where space is tight,
+ // keep the thread's Unfollow action, which has no equivalent on the body.
+ if(thread||!markable)actions.push(threadAction);
+ actions.push({action:'open',title:'Open'});
+ if(!thread&&markable)actions.push(threadAction);
+ await self.registration.showNotification('Nook',{body:typeof value.body==='string'?value.body.slice(0,500):'Open Nook to view new activity.',icon:'/icons/nook-192.png',badge:'/icons/nook-192.png',tag:typeof value.tag==='string'&&value.tag?value.tag:'nook',renotify:true,actions:actions.slice(0,limit),data});
  await badge(value.badge);
 })())});
 self.addEventListener('notificationclick',event=>{event.waitUntil((async()=>{
@@ -29,13 +36,17 @@ self.addEventListener('notificationclick',event=>{event.waitUntil((async()=>{
  const data=event.notification.data;
  let url=safeURL(data?.url);
  if(event.action==='mark-read'){
+  let response;
   try{
-   const response=await fetch('/api/devices/mark-read',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({delivery:data?.ids?.[0],message:new URL(url).searchParams.get('focus')})});
+   response=await fetch('/api/devices/mark-read',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({delivery:data?.ids?.[0],message:new URL(url).searchParams.get('focus')})});
    if(!response.ok)throw Error('Push notification unavailable');
-   const snapshot=await response.json();
-   event.notification.close();
-   await syncNotices(data.user,snapshot);
-  }catch{await self.registration.showNotification('Message not marked as read',{body:'Open Nook to check your connection, sign-in and conversation access.',data:{url},tag:'nook-mark-read-failed'});}
+  }catch{
+   await self.registration.showNotification('Message not marked as read',{body:'Open Nook to check your connection, sign-in and conversation access.',data:{url},tag:'nook-mark-read-failed'});
+   return;
+  }
+  event.notification.close();
+  const snapshot=await response.json().catch(()=>null);
+  if(snapshot)await syncNotices(data.user,snapshot).catch(()=>badge(snapshot.badge));
   return;
  }
  event.notification.close();
