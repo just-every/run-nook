@@ -1,7 +1,7 @@
 import {channelDeparture} from './channel-departure'
 import {channelWritable} from './channel-policy'
 import {fail,text} from '../family/team-chat/domain'
-import {Context} from '../platform/storage/context'
+import type {Context} from '../platform/storage/context'
 // @ts-ignore Base's canonical mailbox normalization, unchanged.
 import {normalizeEmail} from '../base/modules/operator-auth/policy.mjs'
 import {fullMember} from './access'
@@ -28,14 +28,15 @@ export async function prepareInvitation(c:Context,input:Record<string,any>,guest
  await c.batch([c.sql(`INSERT INTO nook_invite_plans(id,email,role,mode,scopes,generation,issuer,issuer_version,issuer_session,state,guest_expires_at) SELECT ?,?,?,?,?,COALESCE(max(generation),0)+1,?,?,?,'prepared',? FROM nook_invite_plans WHERE email=?`,id,email,cfg.role,cfg.mode,scopes,c.uid,c.session.operator.version,c.session.id,guestExpiresAt,email)],undefined,`${manager} AND ${fullMember('?')} AND NOT EXISTS(SELECT 1 FROM oa_operators WHERE email=? AND (status='active' OR status='inactive' AND NOT EXISTS(SELECT 1 FROM oa_invitation_cancellations WHERE operator_id=oa_operators.id))) AND NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN nook_channel_settings s ON s.conversation=j.value WHERE s.archived=1)`,[c.uid,c.uid,email,scopes]);
  return {prepared:true,email,role:cfg.role,generation:(await c.one('SELECT generation FROM nook_invite_plans WHERE id=?',[id])).generation}
 }
-export async function teamDirectory(c:Context){
+export async function teamDirectory(c:Context,page?:{after:string;q:string;limit:number}){
  requireManager(c);await c.batch([],undefined,manager,[c.uid]);
- return c.rows(`SELECT o.id,o.display_name AS name,o.email,o.role,o.status,
+ const people=`SELECT o.id,o.display_name AS name,o.email,o.role,o.status,
   COALESCE(a.mode,p.mode,'unprovisioned') AS mode,COALESCE(a.active,0) AS productActive,
   COALESCE(a.guest_expires_at,p.guest_expires_at) AS guestExpiresAt
   FROM oa_operators o LEFT JOIN nook_access a ON a.user=o.id
-  LEFT JOIN nook_invite_plans p ON p.email=o.email AND p.state='prepared' AND o.status='invited'
-  ORDER BY o.created_at,o.id LIMIT 1000`)
+  LEFT JOIN nook_invite_plans p ON p.email=o.email AND p.state='prepared' AND o.status='invited'`
+ if(!page)return c.rows(people+' ORDER BY o.created_at,o.id LIMIT 1000')
+ return c.rows(people+' WHERE o.id>? AND (instr(lower(o.display_name),lower(?))>0 OR instr(lower(o.email),lower(?))>0) ORDER BY o.id LIMIT ?',[page.after,page.q,page.q,page.limit])
 }
 export async function regrant(c:Context,input:Record<string,any>){
  const user=text(input.user,128),cfg=configuration(input),scopes=JSON.stringify(cfg.scopes);await targetAuthority(c,user)

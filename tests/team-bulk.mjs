@@ -94,6 +94,8 @@ export async function runBulkInvitations({origin,call,json,launch,review,member,
  const pendingGuest=(await people()).find(p=>p.email===email(56));
  assert.equal(pendingGuest.status,'invited','late confirmation did not admit the guest');
  assert.equal(pendingGuest.guestExpiresAt,expires,'Team retains the expired pending deadline for the owner');
+ const paged=await json('/api/team?page=1&q='+encodeURIComponent(email(56)));
+ assert.deepEqual(paged.items,[pendingGuest],'the paginated directory used by Team includes the same deadline');
  assert.equal((await people()).find(p=>p.email===email(55)).guestExpiresAt,expires,'Team retains the accepted deadline after a resend');
  await post('/auth/invite/cancel',{operatorId:pendingGuest.id});
  const replacementCsv=row(56,futureDate);

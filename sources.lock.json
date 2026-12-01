@@ -7205,7 +7205,7 @@
       "executable": false
     },
     "src/platform/storage/directories.ts": {
-      "sha256": "15fc55afe555fee47da32bce40ec98ce9bea794c84b12b3ec574bb8819d98d21",
+      "sha256": "e17bec5a2788f4a6239675c67c20430e836bf8b68d19aa492fe3fa88c2164245",
       "executable": false
     },
     "src/platform/storage/files.ts": {
@@ -7885,7 +7885,7 @@
       "executable": false
     },
     "src/team/invitations.server.ts": {
-      "sha256": "10154b143163e4e570e1d2b2509bfb1cab7d46206cc23d7f048272a39359c9c0",
+      "sha256": "42e40b003193adb47dcb6a4847c3c04ad777443dc04a84f79c556e123756b79e",
       "executable": false
     },
     "src/team/legacy-recovery.mjs": {
@@ -8817,7 +8817,7 @@
       "executable": false
     },
     "tests/team-bulk.mjs": {
-      "sha256": "f6f18b8339d037e3531d9f225e7d90f7bea9acc466bd72a33fceb62cef5954b0",
+      "sha256": "c82361960eaceed90698221427cee8403c3d53506480247632149b304c1e692a",
       "executable": false
     },
     "tests/team-image.test.mjs": {
