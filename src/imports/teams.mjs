@@ -10,6 +10,7 @@ const check = (ok, reason) => { if (!ok) throw Error('TEAMS_INVALID: ' + reason)
 const object = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const text = (value, max) => typeof value === 'string' && value.isWellFormed() && value.length <= max && !value.includes('\0');
 const graphId = value => text(value, 512) && value.trim() === value && value.length > 0;
+const tenantId = value => typeof value === 'string' && /^[a-z0-9-]{1,128}$/i.test(value);
 const identifier = value => 'teams-' + importDigest(value).slice(0, 40);
 export const teamsMessageKey = (tenant, channel, id, parent) =>
     `${tenant}:${channel}:${identifier(parent ?? id)}${parent ? ':' + identifier(id) : ''}`;
@@ -45,7 +46,7 @@ function messageBody(body, omit) {
 /** Local reader for a single tenant's saved Graph channel message collections. */
 export function inspectTeamsExport(bytes, localUsers = []) {
     const document = strictJson(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-    check(object(document) && typeof document.tenantId === 'string' && /^[a-z0-9-]{1,128}$/i.test(document.tenantId)
+    check(object(document) && tenantId(document.tenantId)
         && Array.isArray(document.channels) && document.channels.length > 0 && document.channels.length <= 50, 'expected a tenant and 1–50 channels');
     const namespace = document.tenantId.toLowerCase();
     const channels = [], omissions = [], people = new Map(), seenChannels = new Set();
@@ -67,19 +68,25 @@ export function inspectTeamsExport(bytes, localUsers = []) {
         check(!seenChannels.has(id), 'duplicate Graph channel');
         seenChannels.add(id);
         const omitChannel = reason => omissions.push({ kind: 'channel', key: id, reason, detail: `${name} — ${reason}` });
+        if (channel.tenantId != null && (!tenantId(channel.tenantId) || channel.tenantId.toLowerCase() !== namespace)) {
+            omitChannel('channel belongs to a different or invalid source tenant');
+            continue;
+        }
         if (!['standard', 'private'].includes(channel.membershipType)) { omitChannel('shared or unknown channel type'); continue; }
         const roster = channel.audience?.members;
         if (channel.audience?.complete !== true || !Array.isArray(roster) || !roster.length || roster.length > 50
             || roster.some(member => !graphId(member?.userId) || member.tenantId != null
-                && (typeof member.tenantId !== 'string' || member.tenantId.toLowerCase() !== namespace))
+                && (!tenantId(member.tenantId) || member.tenantId.toLowerCase() !== namespace))
             || new Set(roster.map(member => member.userId)).size !== roster.length) {
             omitChannel('historical audience unknown');
             continue;
         }
         const page = channel.messages;
         check(object(page) && Array.isArray(page.value) && page.value.every(object), 'Graph channel messages must have a value array');
-        if (page['@odata.nextLink'] || page.value.some(message => message['replies@odata.nextLink']
-            || (message.messageType ?? 'message') === 'message' && message.replies === undefined)) {
+        if (page['@odata.nextLink'] || page.value.some(message => message['@odata.nextLink'] || message['replies@odata.nextLink']
+            || (message.messageType ?? 'message') === 'message' && !Array.isArray(message.replies)
+            || Array.isArray(message.replies) && message.replies.some(reply => reply?.['@odata.nextLink']
+                || reply?.['replies@odata.nextLink'] || reply?.replies != null && (!Array.isArray(reply.replies) || reply.replies.length)))) {
             omitChannel('saved Graph message or reply pages are incomplete');
             continue;
         }
@@ -104,7 +111,7 @@ export function inspectTeamsExport(bytes, localUsers = []) {
             check(!root || compareSourceMessages({ channel: id, sourceTimestamp: ts, key }, root) > 0, 'reply predates its Graph root');
             const user = message.from?.user, application = message.from?.application;
             const tenant = user?.tenantId ?? namespace;
-            check(typeof tenant === 'string' && /^[a-z0-9-]{1,128}$/i.test(tenant), 'invalid Graph author tenant');
+            check(tenantId(tenant), 'invalid Graph author tenant');
             const actor = user ? person(user, 'user', tenant.toLowerCase()) : application ? person(application, 'application') : person(null, 'unknown');
             const body = deleted !== null ? '' : messageBody(message.body, omit);
             for (const field of ['attachments', 'hostedContents', 'mentions', 'reactions']) {

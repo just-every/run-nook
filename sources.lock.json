@@ -6885,7 +6885,7 @@
       "executable": false
     },
     "src/imports/teams.mjs": {
-      "sha256": "c386d7c9ee7d03c3b69f349b7032cb0d5c146c8c236c21fe0453dda2ab7abaa0",
+      "sha256": "6ad544ce97713792d407bceaa52dd8a2cd21b801682b00eb1843a9ce87830b46",
       "executable": false
     },
     "src/imports/timestamps.d.mts": {
@@ -8850,6 +8850,10 @@
     },
     "tests/team-sql-support.mjs": {
       "sha256": "740828986158ed38bcd32e231d137a0faa1e4bffd46dd6e50089b7ee37e5df3a",
+      "executable": false
+    },
+    "tests/teams-import.mjs": {
+      "sha256": "a2ed5f3a6308198f36986c75e7aa9329f64275aebf12da3e66762f3247f4de00",
       "executable": false
     },
     "tests/thread-delivery.mjs": {

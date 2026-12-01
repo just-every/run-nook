@@ -47,6 +47,16 @@ export async function teamsJourney({ origin, owner, member, outsider, sql, resta
         const mismatched = JSON.parse(fixture);
         mismatched.channels[0].messages.value[0].channelIdentity = { teamId: 'source-team', channelId: 'another-channel' };
         await assert.rejects(door.inspect(JSON.stringify(mismatched)), /belongs to a different conversation/);
+        const foreign = JSON.parse(fixture);
+        foreign.channels[0].tenantId = 'different-tenant';
+        const foreignInspection = await door.inspect(JSON.stringify(foreign));
+        assert.ok(!foreignInspection.channels.some(channel => channel.name === primary));
+        assert.ok(foreignInspection.omissions.some(item => item.reason === 'channel belongs to a different or invalid source tenant'));
+        const incomplete = JSON.parse(fixture);
+        incomplete.channels[0].messages.value[0].replies[0]['replies@odata.nextLink'] = 'https://graph.microsoft.test/more';
+        const incompleteInspection = await door.inspect(JSON.stringify(incomplete));
+        assert.ok(!incompleteInspection.channels.some(channel => channel.name === primary));
+        assert.equal(incompleteInspection.omissions.filter(item => item.reason === 'saved Graph message or reply pages are incomplete').length, 2);
         const source = await door.inspect(fixture);
         assert.deepEqual(source.channels.map(c => c.name), [primary, 'Teams member-only history']);
         assert.deepEqual(source.omissions.map(item => item.reason), ['historical audience unknown', 'saved Graph message or reply pages are incomplete']);
