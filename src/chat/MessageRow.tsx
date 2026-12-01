@@ -44,7 +44,7 @@ export function MessageRow({message:m,user,onThread,onAsk,onDecision,onEdit,onDe
  useEffect(()=>setCanTranslate(Boolean(browserTranslator())),[])
  const body=m.immutable?m.slack?.text??m.body:m.body
  const translation=team.translation
- const scope=translation?.enabled&&canTranslate&&user.mode==='member'&&!m.deleted&&body.trim()?JSON.stringify([user.id,team.accessEpoch,m.id,m.version,translation.version]):''
+ const scope=translation?.enabled&&canTranslate&&user.mode==='member'&&!m.deleted&&body.trim()?JSON.stringify([user.id,team.accessEpoch,m.conversation,m.id,m.version,translation.version]):''
  const translating=scope!==''&&scope===translationScope
  const original=m.deleted?<p className="message-body">Message deleted</p>:m.immutable?<p className="message-body">{body}</p>:<div className="message-body"><SafeMarkdown text={body}/></div>
  const reactions=useReactions(m.id,team.request,team.revision,team.accessEpoch,!m.immutable&&!m.deleted,m.reactions)
@@ -56,7 +56,7 @@ export function MessageRow({message:m,user,onThread,onAsk,onDecision,onEdit,onDe
   {erasing&&<ErasureDialog kind={m.retainedSource==='native'?'message':m.immutable?'imported-message':'message'} target={m.id} returnFocus={eraseTrigger.current} request={team.request} onClose={()=>setErasing(false)} onChanged={()=>{}}/>}
   {continued?<span className="avatar-gutter" aria-hidden="true"/>:<Avatar person={{id:m.author??m.id,name:m.authorName}}/>}
   <div className="message-content"><div className="message-meta"><strong className={continued?'sr-only':undefined}>{m.authorName}</strong>{!!m.nativeContinuation&&<span className="edited">Posted in Nook</span>}{!!m.app&&<span className="message-via">App</span>}{m.via&&<span className="message-via">via {m.via}</span>}<time className={continued?'reveal':undefined} dateTime={m.created} title={time.toLocaleString([],{dateStyle:'full',timeStyle:'short'})}>{time.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</time>{!!m.adminOverride&&!m.deleted&&<span className="edited">Admin override</span>}{!!m.immutable&&<span className="edited">{m.retainedSource?'Retained body · read only':'Imported · read only'}</span>}{m.version>1&&!m.deleted&&!m.retainedSource&&<span className="edited">edited</span>}</div>
-   {translating&&translation?<MessageTranslation key={scope} body={body} original={original} version={translation.version} request={team.request} onClose={()=>{setTranslationScope('');moreTrigger.current?.focus({preventScroll:true})}}/>:original}
+   {translating&&translation?<MessageTranslation key={scope} body={body} original={original} message={m} policyVersion={translation.version} request={team.request} onClose={()=>{setTranslationScope('');moreTrigger.current?.focus({preventScroll:true})}}/>:original}
    {!m.deleted&&<>
     {!!m.channelBroadcast&&!!m.parent&&<a className="text-button" href={`/app?conversation=${encodeURIComponent(m.conversation)}&thread=${encodeURIComponent(m.parent)}&focus=${encodeURIComponent(m.id)}`}>Also sent to channel · View thread</a>}
     <ForwardCard message={m}/>

@@ -4,7 +4,6 @@ import type {TeamRequest} from '../team/types'
 
 type LanguagePair={sourceLanguage:string;targetLanguage:string}
 type BrowserTranslator={
- availability:(pair:LanguagePair)=>Promise<'unavailable'|'downloadable'|'downloading'|'available'>
  create:(options:LanguagePair & {signal:AbortSignal})=>Promise<{
   translate:(text:string,options:{signal:AbortSignal})=>Promise<string>
   destroy:()=>void
@@ -23,7 +22,7 @@ const languages=[
  ['uk','Ukrainian'],['vi','Vietnamese'],
 ]
 
-export function MessageTranslation({body,original,version,request,onClose}:{body:string;original:React.ReactNode;version:number;request:TeamRequest;onClose:()=>void}){
+export function MessageTranslation({body,original,message,policyVersion,request,onClose}:{body:string;original:React.ReactNode;message:{id:string;version:number};policyVersion:number;request:TeamRequest;onClose:()=>void}){
  const [source,setSource]=useState(''),[target,setTarget]=useState('en'),[translation,setTranslation]=useState(''),[pending,setPending]=useState(false),[notice,setNotice]=useState('')
  const active=useRef<AbortController|null>(null),form=useRef<HTMLFormElement>(null),restore=useRef<HTMLButtonElement>(null),focusResult=useRef(false)
  useEffect(()=>()=>active.current?.abort(),[])
@@ -33,18 +32,18 @@ export function MessageTranslation({body,original,version,request,onClose}:{body
   event.preventDefault()
   const browser=browserTranslator()
   if(!browser||!source||source===target||active.current)return
-  const controller=new AbortController(),{signal}=controller
+  const controller=new AbortController(),timeout=AbortSignal.timeout(120_000)
+  const signal=AbortSignal.any([controller.signal,timeout])
   const pair={sourceLanguage:source,targetLanguage:target}
   active.current=controller;setPending(true);setNotice('Preparing translation…')
   const allowed=async()=>{
-   const policy=await request<{enabled:boolean;version:number}>('/api/translation/policy',{signal})
+   const policy=await request<{enabled:boolean;version:number}>(`/api/messages/${encodeURIComponent(message.id)}/translation?version=${message.version}`,{signal})
    signal.throwIfAborted()
-   return policy.enabled&&policy.version===version
+   return policy.enabled&&policy.version===policyVersion
   }
   try{
-   if(!await allowed()){setNotice('The workspace translation policy changed.');return}
-   if(await browser.availability(pair)==='unavailable'){setNotice('This browser cannot translate between these languages.');return}
-   signal.throwIfAborted()
+   // Downloading a model can require the submit click's transient activation.
+   // Creation receives only language codes. Recheck access before sending text to the model.
    const translator=await browser.create({...pair,signal})
    try{
     if(!await allowed()){setNotice('The workspace translation policy changed.');return}
@@ -54,11 +53,14 @@ export function MessageTranslation({body,original,version,request,onClose}:{body
     focusResult.current=Boolean(form.current?.contains(document.activeElement))
     setTranslation(result);setNotice('')
    }finally{translator.destroy()}
-  }catch{
-   if(!signal.aborted)setNotice('Translation could not be completed. Try again.')
+  }catch(error){
+   if(controller.signal.aborted)return
+   if(timeout.aborted)setNotice('Translation took too long. Try again.')
+   else if(error instanceof DOMException&&error.name==='NotSupportedError')setNotice('This browser cannot translate between these languages.')
+   else setNotice('Translation could not be completed. Try again.')
   }finally{
    active.current=null
-   if(!signal.aborted)setPending(false)
+   if(!controller.signal.aborted)setPending(false)
   }
  }
 

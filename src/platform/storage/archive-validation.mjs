@@ -41,6 +41,10 @@ function groups(rows,key){const map=new Map();for(const row of rows){const id=ke
 const deadline=d=>d===null||typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&time(d);
 export async function validateNormalizedArchive({read,manifest,db,tables:stagedTables}){
  const rawRead=archiveRead(read,manifest);await validateRetainedBodies(rawRead);read=erasureArchiveRead(rawRead);
+ if(!manifest||manifest.tables.some(table=>table.name==='nook_translation_policy')){
+  const policies=await read('nook_translation_policy');
+  check(policies.length<=1&&policies.every(row=>row.id===1&&[0,1].includes(row.enabled)&&integer(row.version,1)),'invalid_translation_policy');
+ }
  const history=await validateTeamArchive({read,manifest});
  const names=['workspace','nook_storage','nook_upload_attempts','nook_object_deletes','nook_actors','nook_conversations','nook_members','nook_messages','nook_revisions','nook_events','nook_author_counts','nook_reads','nook_outcomes','nook_outcome_versions','nook_preferences','nook_thread_follows','nook_thread_unfollows','nook_thread_reads','nook_settings','nook_attention','nook_attachments','nook_imports','nook_import_channels','nook_import_actors','nook_import_records','nook_import_files','nook_import_receipts'];
  const tables={};

@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "1c1baee567ca06d98011d0c73633bfbd64e3794041b740d5a46064def9cddadc",
+      "sha256": "257c43148868403ae58f5c2bdfb30fcdc0a776566e1f76ab31d8e1699d2fbcd3",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "a7ed51488d62cd79ad9a494a0235264d61e54526617bc91f289468b64ad7d5c8",
+      "sha256": "a5f70c12b825748922bd4593c08584f41a33ad66fecec7ff282392c3b4fbb7cc",
       "executable": false
     },
     "DEMO.md": {
@@ -769,7 +769,7 @@
       "executable": false
     },
     "docs/readable-export.md": {
-      "sha256": "59c000113a997fb48c110e79069ce6c31ab681aed12ecc5af8234bb54f4a6055",
+      "sha256": "2887939184952e96e22564ab52b8b798dfd3a4101e9f305d3c8debbf4fc0a10e",
       "executable": false
     },
     "docs/reports.md": {
@@ -5697,11 +5697,11 @@
       "executable": false
     },
     "src/chat/MessageRow.tsx": {
-      "sha256": "3825d76bbbff45df65e66176d29245e4cdf65dd1d820ad4d15e8b1354387d09b",
+      "sha256": "3327504a618bfcf2d6b3a5e568840ebea49ca2a4ff4d3e81d2f511ac94a80a89",
       "executable": false
     },
     "src/chat/MessageTranslation.tsx": {
-      "sha256": "08cdeac67341b9792a6dd84019824c4638623bfc2cb00a5a6a45d26dd847f6c5",
+      "sha256": "bc3894908409632965b1f74f5859439f87ec28245f3462c0bdf4d167a5608eb3",
       "executable": false
     },
     "src/chat/Navigation.tsx": {
@@ -6097,7 +6097,7 @@
       "executable": false
     },
     "src/exit/catalog.ts": {
-      "sha256": "13246edcf0a8357a2b31523341e673ff93cbb8b3efa159d7337926357c0e9749",
+      "sha256": "76492e99df3d222e275ddbea0841ebe3582520ef353626ef0f928af52fa7f38c",
       "executable": false
     },
     "src/exit/client.ts": {
@@ -6121,7 +6121,7 @@
       "executable": false
     },
     "src/exit/policy.ts": {
-      "sha256": "02e2ac7afed4c7507f2206bf60c56b3a5c07ccb5c25e86e701c713d9c9c1d99a",
+      "sha256": "6ed922770d7a12433f6f489620218b885fc3e0c7b937fd23f732126ab84ce33e",
       "executable": false
     },
     "src/exit/readable-export.css": {
@@ -7197,7 +7197,7 @@
       "executable": false
     },
     "src/platform/storage/archive-validation.mjs": {
-      "sha256": "c28b9e7f9a7f2de193b84576c4a7b4a54b4b9a230bd9459040a45bd3712f3fbd",
+      "sha256": "e6b5d5c3f1ea82b36816c2aac5fe3fcb118ce67258ba9955e12393e6f4a126c7",
       "executable": false
     },
     "src/platform/storage/commands.ts": {
@@ -7605,7 +7605,7 @@
       "executable": false
     },
     "src/server.ts": {
-      "sha256": "d1e3f09ac850fefa949aebcbc769a088a032d23799bb99418e392a2275e3e251",
+      "sha256": "45f9e388523d931fc7c053528a3253c17937005158be4b395903375f70aa0d61",
       "executable": false
     },
     "src/site/contract-context.ts": {
@@ -8001,7 +8001,7 @@
       "executable": false
     },
     "src/team/translation-policy.server.ts": {
-      "sha256": "33a9348aef00b915fd4d716b19e2235079e99cde1cb8132090d9956fa06517eb",
+      "sha256": "55761c5e5a611b3bf2a8464a364d7fc18d21a78cae5fcd9af2b3d96ee087b69a",
       "executable": false
     },
     "src/team/TranslationPolicy.tsx": {
@@ -8225,7 +8225,7 @@
       "executable": false
     },
     "tests/exit-export.test.mjs": {
-      "sha256": "06894c7d4ab8c0639e926c9a1cfd094b5e6c474164db5c5c1fce64967f5b66e6",
+      "sha256": "ea30143deea5d3e443ac73ef07b271a428f943d3eab66686f8d15e6355527b75",
       "executable": false
     },
     "tests/fake-account.mjs": {
@@ -8653,7 +8653,7 @@
       "executable": false
     },
     "tests/readable-export.test.mjs": {
-      "sha256": "ef3972e4c642bfdac22308805e88c0bdf56908e85600d566ebb5203cbb8dc0ca",
+      "sha256": "c3fbe17c49cc801d76e02efdfc450dfb1dcf2712413419dec9b71da9e4f21673",
       "executable": false
     },
     "tests/readme-journey.mjs": {
@@ -8697,7 +8697,7 @@
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "2b0d9a1cf79e7322a489413ac2baf14f373f4fe3588b493c43c9950e281c0174",
+      "sha256": "0b718666e7fff715e15e2d1b2e1ff3a2845cb2e754b49bc076bb35d26acd59d9",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {
@@ -8865,7 +8865,7 @@
       "executable": false
     },
     "tests/translation-browser.mjs": {
-      "sha256": "0a3f0e7886885a6ff8f7c910ebca31f1d9edaa9259710fdd93d0e00e6f1b25a2",
+      "sha256": "c89b965682522bcf7d536cfdf978f379d42ab02e22a0594c2983fc0cd601b27a",
       "executable": false
     },
     "tests/unreads-browser.mjs": {

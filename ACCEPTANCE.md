@@ -1348,7 +1348,7 @@ Core · target · **partial** · From NOOK-070
 **Acceptance.**
 1. Translate a Spanish message into English and return to the original.
 
-**Evidence.** `tests/translation-browser.mjs` (Spanish to English and Show original at 1440 and 390 through the emitted Worker, with a browser Translator fixture, unchanged stored body and version, workspace policy enforcement and unsupported-browser coverage); `src/chat/MessageRow.tsx`; `src/team/translation-policy.server.ts`
+**Evidence.** `tests/translation-browser.mjs` (Spanish to English and Show original at 1440 and 390 through the emitted Worker, with a browser Translator fixture, first-use activation, unchanged stored body and revision history, current message access, workspace policy enforcement and unsupported-browser coverage); `tests/exit-export.test.mjs` (translation policy survives a hosted backup and restore); `tests/readable-export.test.mjs` (owner-scoped policy export); `src/chat/MessageRow.tsx`; `src/team/translation-policy.server.ts`
 **Gap.** A run using the browser’s downloaded translation model is unverified. Broader organization AI policy remains under NOOK-040.
 
 #### NOOK-071 — Followed Threads view

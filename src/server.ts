@@ -15,7 +15,7 @@ import {readableExportRoute} from './exit/routes'
 import {broadcastRecipients} from './broadcast/recipients'
 import {BroadcastConfirmation,BroadcastDenied,previewBroadcast} from './broadcast/audience'
 import {broadcastPolicy,updateBroadcastPolicy,readIgnore,updateIgnore} from './broadcast/settings'
-import {translationPolicy,updateTranslationPolicy} from './team/translation-policy.server'
+import {messageTranslationPolicy,translationPolicy,updateTranslationPolicy} from './team/translation-policy.server'
 import {broadcastPresence} from './broadcast/presence'
 import {unreads,markUnreads} from './platform/storage/unreads'
 import {withDemo} from './base/modules/demo/index.mjs'
@@ -80,6 +80,7 @@ api.all('/api/*', async c => {
   if(req.method==='GET')return c.json(await translationPolicy(session))
   if(req.method==='PATCH')return c.json(await updateTranslationPolicy(session,input as Record<string,unknown>))
  }
+ if(action==='messages'&&id&&sub==='translation'&&p.length===4&&req.method==='GET')return c.json(await messageTranslationPolicy(session,id,url.searchParams.get('version')))
  const team=await teamRoute(session,req,input);if(team)return team
  if(['ai-search','recaps'].includes(action)&&req.headers.has('signature-agent'))fail(403,'AI search is not available to agents')
  const transcript=await transcriptRoute(session,req.method,p,input as Record<string,unknown>,req.headers.has('signature-agent'));if(transcript)return c.json(transcript)

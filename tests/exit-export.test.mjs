@@ -27,7 +27,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
  let proxy,server;
  try{
   const require=createRequire(import.meta.url),{build}=createRequire(require.resolve('wrangler'))('esbuild'),bundle=join(directory,'routes.mjs');
-  await build({stdin:{contents:"export {portabilityRoute} from './src/platform/portability.server';export {authRoute} from './src/platform/operator-auth.server';export {context} from './src/platform/storage/context';export {write} from './src/platform/storage/commands';export {read} from './src/platform/storage/read';export {upload,download} from './src/platform/storage/files';export {createSchedule} from './src/scheduled/service';export {createReminder,reminderPreview} from './src/reminders/service'",resolveDir:root},bundle:true,platform:'node',format:'esm',outfile:bundle,logLevel:'silent'});
+  await build({stdin:{contents:"export {portabilityRoute} from './src/platform/portability.server';export {authRoute} from './src/platform/operator-auth.server';export {context} from './src/platform/storage/context';export {write} from './src/platform/storage/commands';export {read} from './src/platform/storage/read';export {upload,download} from './src/platform/storage/files';export {createSchedule} from './src/scheduled/service';export {createReminder,reminderPreview} from './src/reminders/service';export {translationPolicy,updateTranslationPolicy} from './src/team/translation-policy.server'",resolveDir:root},bundle:true,platform:'node',format:'esm',outfile:bundle,logLevel:'silent'});
   const app=await import(bundle);
   async function installation(name,migrate=true){
    const path=join(directory,name);await mkdir(path);await symlink(join(root,'migrations'),join(path,'migrations'));
@@ -57,6 +57,8 @@ test('an owner can export a hosted workspace and restore messages, files, search
   const authRequest=(path,body,cookie)=>new Request(origin+path,{method:'POST',headers:{Host:new URL(origin).host,Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});
   const boot=await app.authRoute(env,authRequest('/auth/bootstrap',{token:settings.SETUP_TOKEN,displayName:'Morgan'}));assert.equal(boot.status,303);
   let cookie=boot.headers.get('set-cookie').split(';')[0],c=await app.context(env,new Headers({Cookie:cookie,Host:new URL(origin).host}));const owner=c.uid;
+  assert.deepEqual(await app.translationPolicy(c),{enabled:false,version:0});
+  const translationPolicy=await app.updateTranslationPolicy(c,{enabled:true,version:0});
   const channel=await app.write(c,'conversations','',{name:'Launch plans',kind:'channel'}),bytes=Buffer.from('Room booking and launch checklist\n'),file=await app.upload(c,channel.id,{name:'launch-notes.txt',mime:'text/plain',bytes,intent:'exit-file'});
   const message=await app.write(c,'messages',channel.id,{body:'The launch room is booked. Checklist attached.',attachments:[file.id],intent:'exit-message'});
   await app.write(c,'messages',channel.id,{body:'Meet in the launch room at ten.',parent:message.id,intent:'exit-thread'});
@@ -70,6 +72,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
   const sessionFile=join(directory,'owner.session'),archive=join(directory,'workspace.rer');await writeFile(sessionFile,cookie,{mode:0o600});
   const exported=await remoteExport({root:source,path:archive,origin,sessionFile,store:{report:message=>assert.fail(message)}});
   assert.ok(exported.tables.some(t=>t.name==='nook_messages'&&t.count===2));
+  assert.ok(exported.tables.some(t=>t.name==='nook_translation_policy'&&t.count===1));
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM rer_portability_segments').first()).n,0);
   await proxy.dispose();proxy=null;
   const started=Date.now(),imported=await transfer('import',archive,{root:fresh}),finished=Date.now();assert.equal(imported.contentHash,exported.contentHash);
@@ -84,6 +87,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
   const token=opaqueToken(),now=Date.now();await env.DB.prepare('INSERT INTO oa_owner_signins VALUES(?,?,?,?,?,?,NULL)').bind(crypto.randomUUID(),await ownerSigninDigest(token),owner,1,now,now+60_000).run();
   const confirmed=await app.authRoute(env,authRequest('/auth/owner-signin',{token}));assert.equal(confirmed.status,303);cookie=confirmed.headers.get('set-cookie').split(';')[0];c=await app.context(env,new Headers({Cookie:cookie,Host:new URL(origin).host}));
   assert.deepEqual(await snapshot(),before);
+  assert.deepEqual(await app.translationPolicy(c),translationPolicy);
   const restoredSchedule=await env.DB.prepare('SELECT state,reason,payload FROM nook_schedules WHERE id=?').bind(schedule.id).first();
   const restoredReminder=await env.DB.prepare('SELECT state,text FROM nook_reminders WHERE id=?').bind(reminder.id).first();assert.equal(restoredReminder.state,'paused');assert.equal(restoredReminder.text,'verify the room booking');
   assert.equal(restoredSchedule.state,'paused');assert.match(restoredSchedule.reason,/review/i);assert.equal(JSON.parse(restoredSchedule.payload).body,'Send the weekly room-booking prompt after review.');
