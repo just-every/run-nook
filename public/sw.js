@@ -17,6 +17,7 @@ self.addEventListener('push',event=>{
  // WebKit revokes a subscription when a push does not show a notification.
  const thread=typeof value.thread==='string'&&/^[a-zA-Z0-9-]{1,160}$/.test(value.thread)?value.thread:null;
  const data={thread,url:safeURL(value.url),user:typeof value.user==='string'?value.user:'',ids:Array.isArray(value.ids)?value.ids.filter(id=>typeof id==='string').slice(0,100):[]};
+ const generic=value.preview==='generic'||typeof value.body!=='string';
  const limit=self.Notification?.maxActions??2;
  const markable=data.user&&data.ids.length===1&&new URL(data.url).searchParams.get('focus');
  const threadAction=thread?{action:'unfollow',title:'Unfollow thread'}:{action:'threads',title:'Manage threads'};
@@ -27,7 +28,7 @@ self.addEventListener('push',event=>{
  if(thread||!markable)actions.push(threadAction);
  actions.push({action:'open',title:'Open'});
  if(!thread&&markable)actions.push(threadAction);
- await self.registration.showNotification('Nook',{body:typeof value.body==='string'?value.body.slice(0,500):'Open Nook to view new activity.',icon:'/icons/nook-192.png',badge:'/icons/nook-192.png',tag:typeof value.tag==='string'&&value.tag?value.tag:'nook',renotify:true,actions:actions.slice(0,limit),data});
+ await self.registration.showNotification('Nook',{body:generic?'New message in Nook':value.body.slice(0,500),icon:'/icons/nook-192.png',badge:'/icons/nook-192.png',tag:typeof value.tag==='string'&&value.tag?value.tag:'nook',renotify:true,actions:generic?[]:actions.slice(0,limit),data});
  await badge(value.badge);
 })())});
 self.addEventListener('notificationclick',event=>{event.waitUntil((async()=>{

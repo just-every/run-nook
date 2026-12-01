@@ -10,7 +10,7 @@ export async function keywords(c){
  assert.deepEqual((await call('/api/notify','PATCH',{keywords:['Invoice','purchase order','invoice']},member.cookie)).keywords,['Invoice','purchase order'],'case-insensitive duplicates collapse');
  for(const cookie of [sender.cookie,ownerCookie])assert.deepEqual((await call('/api/notify','GET',undefined,cookie)).keywords,[],'nobody else reads a member’s keywords');
  const billing=await room('Billing keywords'),hit=await send(billing,{body:'Please check the INVOICE and the purchase order today'});
- const [notice]=await delivered(hit);assert.match(notice.value.body,/keyword/);assert.ok(!JSON.stringify(notice.value).includes('INVOICE'));
+ const [notice]=await delivered(hit);assert.match(notice.value.body,/keyword/);assert.ok(notice.value.body.includes(hit.body));
  assert.equal((await sync()).badge,1,'the keyword item counts once in the badge');const mine=await items(hit);assert.equal(mine.length,1,'two matching keywords make one item');assert.equal(mine[0].reason,'keyword');assert.equal((await rows(hit)).length,1);assert.equal((await rows(hit))[0].reason,'keyword');
  assert.equal((await items(hit,sender.cookie)).length,0,'the author gets nothing');
  const own=await send(billing,{body:'my own invoice'},member.cookie);assert.equal((await items(own)).length,0,'never for their own message');

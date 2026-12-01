@@ -574,6 +574,12 @@
       "name": "0115_request_followups.sql",
       "sha256": "95453f2fbca2b9567be0a7f38b74ee96e73f5ca53e4c396b6a4b79dca6de4160",
       "sql": "CREATE INDEX nook_outcome_due ON nook_outcomes(assignee,deadline)\n WHERE kind='commitment' AND status IN ('proposed','accepted') AND deadline IS NOT NULL;\n\n-- An absent row is open. A row with no snooze date is dismissed for this version.\nCREATE TABLE nook_request_followups (\n outcome TEXT PRIMARY KEY REFERENCES nook_outcomes(id) ON DELETE CASCADE,\n version INTEGER NOT NULL CHECK(version > 0),\n snooze_until INTEGER CHECK(snooze_until > 0)\n);\n\nCREATE TRIGGER nook_request_followup_superseded AFTER UPDATE OF version,assignee ON nook_outcomes\n WHEN OLD.version<>NEW.version OR OLD.assignee IS NOT NEW.assignee\n BEGIN\n  DELETE FROM nook_request_followups WHERE outcome=OLD.id;\n END;\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0116_push_preview.sql",
+      "sha256": "9fff59df24fd1b360df65e1d3861bfb729dfa437a0db3220b450ba7b72a860db",
+      "sql": "ALTER TABLE nook_push_devices ADD COLUMN preview TEXT NOT NULL DEFAULT 'full'\n CHECK(preview IN ('full','sender','generic'));\n\n-- Existing subscriptions were enabled with text-free previews.\nUPDATE nook_push_devices SET preview='sender';\n\nCREATE TABLE nook_push_preview_policy(\n id INTEGER PRIMARY KEY CHECK(id=1),\n dm TEXT NOT NULL DEFAULT 'full' CHECK(dm IN ('full','sender','generic')),\n private TEXT NOT NULL DEFAULT 'full' CHECK(private IN ('full','sender','generic'))\n);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

@@ -6,9 +6,11 @@ export async function broadcasts(c){
  // The channel's member has already enabled mentions and a real encrypted Web
  // Push endpoint in the shared public-door transport fixture.
  assert.equal((await call('/api/notify','GET',undefined,member.cookie)).push.broadcasts,true)
+ await call('/api/team/push-preview-policy','PATCH',{scope:'private',level:'sender'},ownerCookie)
  const message=await send(channel,{body:'@channel Private launch details stay in Nook.'})
  const packets=await delivered(message)
- assert.equal(packets.length,1);assert.match(packets[0].value.body,/channel-wide mention/);assert.doesNotMatch(JSON.stringify(packets[0].value),/Private launch details/)
+ assert.equal(packets.length,1);assert.equal((await rows(message))[0].reason,'broadcast');assert.equal(packets[0].value.body,'sender in #Channel broadcast transport');assert.doesNotMatch(JSON.stringify(packets[0].value),/Private launch details/)
+ await call('/api/team/push-preview-policy','PATCH',{scope:'private',level:'full'},ownerCookie)
  await call('/api/notify','PATCH',{push:{broadcasts:false}},member.cookie)
  const off=await send(channel,{body:'@channel Teammates please check the launch.'})
  assert.equal((await rows(off)).length,0)

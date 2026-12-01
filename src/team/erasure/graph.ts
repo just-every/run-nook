@@ -2,6 +2,7 @@
 const userEdge=(table:string,key:string[],column='user')=>({table,key,from:'nook_actors',on:{[column]:'id'},phase:'identity' as const})
 const messageEdge=(table:string,key:string[])=>({table,key,from:'nook_messages',on:{message:'id'}})
 export const retained = [
+ {table:'nook_push_preview_policy',reason:'Workspace-level preview limits contain no member attribution or message content.'},
  {table:'nook_notification_defaults',reason:'Workspace defaults contain only event booleans and default-channel levels; changes retain independently anonymized audit attribution.'},
  {table:'nook_multipart_uploads',reason:'Ephemeral R2 abort custody is excluded from archives; cleanup aborts parts after expiry or attachment erasure.'},
  {table:'nook_multipart_parts',reason:'Ephemeral chunk receipts are excluded from archives and removed with their aborted or completed upload.'},

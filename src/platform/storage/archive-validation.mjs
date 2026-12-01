@@ -70,6 +70,11 @@ export async function validateNormalizedArchive({read,manifest,db,tables:stagedT
  await validateAuditArchive(readTable,manifest,actors);
  await validateQuietArchive(readTable,manifest,actors);
  await validateDeliveryArchive(readTable,manifest,actors,conv);
+ if(manifest?.tables?.some(table=>table.name==='nook_push_preview_policy')){
+  const policies=await readTable('nook_push_preview_policy');
+  const levels=['full','sender','generic'];
+  check(policies.length<=1&&policies.every(row=>Object.keys(row).sort().join() === 'dm,id,private'&&row.id===1&&levels.includes(row.dm)&&levels.includes(row.private)),'invalid_push_preview_policy');
+ }
  await validateIntegrationArchive(readTable,manifest,actors,conv,msg);
  await validateReminders(readTable,manifest,actors,conv,msg);
  await validatePostingArchive(readTable,{manifest,actors,conversations:conv,actions:channelActions});

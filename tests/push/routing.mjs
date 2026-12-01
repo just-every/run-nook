@@ -4,8 +4,9 @@ import {until} from './fixture.mjs';
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export async function routing(c){
  const {call,db,member,sender,device,room,send,rows,delivered,received,read,sync,register}=c;
- const dm=await room('Private DM','dm'),direct=await send(dm);const [notice]=await delivered(direct);
- assert.match(notice.value.body,/sender.*a direct conversation/);assert.equal(new URL(notice.value.url).searchParams.get('conversation'),dm.id);assert.equal((await sync()).badge,1);await read(dm);assert.equal((await sync()).badge,0);
+ const dm=await call('/api/conversations','POST',{name:member.user.name,kind:'dm',participants:[member.user.id]},c.ownerCookie);
+ const direct=await send(dm,{},c.ownerCookie);const [notice]=await delivered(direct);
+ assert.equal(notice.value.body,'Owner sent a message in DM with Owner\n'+direct.body);assert.equal(new URL(notice.value.url).searchParams.get('conversation'),dm.id);assert.equal((await sync()).badge,1);await read(dm);assert.equal((await sync()).badge,0);
  const thread=await room('Followed thread'),root=await send(thread);
  await call(`/api/conversations/${thread.id}/preferences`,'PATCH',{followed:true},member.cookie);
  const unfollowed=await send(thread,{parent:root.id});assert.deepEqual(await rows(unfollowed),[],'conversation follow alone never pushes');
@@ -37,7 +38,8 @@ export async function routing(c){
  for(let i=0;i<3;i++)items.push(await send(burst,{mentions:[member.user.id]}));
  await delivered(items[0]);for(const message of items)await until(async()=>(await rows(message)).every(r=>['sent','folded'].includes(r.state)),'burst folded');
  const packets=received.slice(before);assert.equal(packets.length,1);assert.match(packets[0].value.body,/\(\+2 more\)$/);assert.equal(packets[0].value.ids.length,1);
- const claims=(await Promise.all(items.map(rows))).flat();assert.equal(new Set(claims.map(r=>r.email)).size,1);assert.equal(claims[0].email,packets[0].value.ids[0]);for(const item of items)assert.ok(!JSON.stringify(packets[0].value).includes(item.body));
+ const claims=(await Promise.all(items.map(rows))).flat();assert.equal(new Set(claims.map(r=>r.email)).size,1);assert.equal(claims[0].email,packets[0].value.ids[0]);
+ assert.ok(packets[0].value.body.includes(items[0].body),'full preview uses the lead message');for(const item of items.slice(1))assert.ok(!JSON.stringify(packets[0].value).includes(item.body),'folded messages stay out of the preview');
  assert.equal((await sync()).badge,3);await call('/api/attention/'+claims[0].attention,'POST',{action:'done'},member.cookie);assert.equal((await sync()).badge,2);assert.ok((await sync()).active.includes(packets[0].value.ids[0]),'folded notice remains while another event is active');await read(burst);assert.ok(!(await sync()).active.includes(packets[0].value.ids[0]));
  const quiet=await room('Quiet hold'),deadline=Date.now()+11_000;
  await call('/api/settings','PATCH',{dndUntil:deadline},member.cookie);const held=await send(quiet,{mentions:[member.user.id]},c.ownerCookie),heldUrgent=await send(quiet,{mentions:[member.user.id],urgent:true,urgentReason:'PRIVATE-HELD-URGENT'});await pause(6000);assert.equal(received.filter(r=>new URL(r.value.url).searchParams.get('focus')===held.id).length,0);await delivered(held);await until(async()=>(await rows(heldUrgent))[0]?.state==='folded','urgent without override is released with quiet burst');assert.ok(received.find(r=>new URL(r.value.url).searchParams.get('focus')===held.id).at>=deadline);await read(quiet);
