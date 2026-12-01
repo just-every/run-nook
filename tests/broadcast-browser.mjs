@@ -30,7 +30,13 @@ export async function broadcastBrowser({origin,owner,member,people,destination='
     await expect(summary).toBeVisible();await summary.click();await expect(summary.locator('..').getByText(new RegExp(people[10].name))).toBeVisible()
     await sender.screenshot({animations:'disabled',path:resolve(destination,`sent-${width}.png`)})
     await recipient.goto(origin+'/app?view=attention');await expect(recipient.getByText('A channel-wide mention',{exact:true}).last()).toBeVisible();await recipient.screenshot({animations:'disabled',path:resolve(destination,`attention-${width}.png`)})
-    await recipient.goto(origin+'/app?view=you');const away=recipient.getByRole('checkbox',{name:'Set yourself away for @here'});await expect(away).toBeEnabled();if(await away.isChecked()){await away.click();await expect(away).not.toBeChecked()}await away.click();await expect(away).toBeChecked();await away.scrollIntoViewIfNeeded();await recipient.screenshot({animations:'disabled',path:resolve(destination,`availability-${width}.png`)})
+    const [availability]=await Promise.all([
+     recipient.waitForResponse(response=>response.url()===origin+'/api/broadcast/presence'&&response.request().method()==='GET'),
+     recipient.goto(origin+'/app?view=you'),
+    ])
+    assert.equal(availability.status(),200,'availability read completed')
+    assert.equal(typeof (await availability.json()).away,'boolean')
+    const away=recipient.getByRole('checkbox',{name:'Set yourself away for @here'});await expect(away).toBeEnabled();if(await away.isChecked()){await away.click();await expect(away).not.toBeChecked()}await away.click();await expect(away).toBeChecked();await away.scrollIntoViewIfNeeded();await recipient.screenshot({animations:'disabled',path:resolve(destination,`availability-${width}.png`)})
     const email=recipient.getByRole('checkbox',{name:'Someone uses @channel, @here or @everyone'});await expect(email).toBeChecked();await email.click();await expect(email).not.toBeChecked();await email.click();await expect(email).toBeChecked();await email.scrollIntoViewIfNeeded();await recipient.screenshot({animations:'disabled',path:resolve(destination,`email-${width}.png`)})
     const push=recipient.getByRole('checkbox',{name:'Channel-wide mentions',exact:true});await expect(push).toBeDisabled();await push.scrollIntoViewIfNeeded();await recipient.screenshot({animations:'disabled',path:resolve(destination,`push-settings-${width}.png`)})
     await recipient.goto(url)
@@ -54,7 +60,27 @@ export async function broadcastBrowser({origin,owner,member,people,destination='
     await recipient.screenshot({animations:'disabled',path:resolve(destination,`denied-${width}.png`)})
     await sender.getByRole('dialog').getByRole('button',{name:'Close dialog',exact:true}).click();await sender.locator('summary[aria-label="Conversation options"]').click();await sender.getByRole('button',{name:'Schedule message',exact:true}).click();const scheduled=sender.getByRole('dialog');await scheduled.getByLabel('Message for later').fill('@channel The next launch briefing starts at 10am.');const consent=scheduled.getByRole('checkbox',{name:'Allow this broadcast at each scheduled occurrence'});await consent.check();await scheduled.getByRole('button',{name:'Schedule message',exact:true}).scrollIntoViewIfNeeded();await sender.screenshot({animations:'disabled',path:resolve(destination,`scheduled-${width}.png`)});await scheduled.getByRole('button',{name:'Schedule message',exact:true}).click();await expect(scheduled).toHaveCount(0)
     await composer.fill('/remind #'+room.id+' "@channel Post your customer update" tomorrow at 9am');await composer.press('Enter');const reminder=sender.getByRole('dialog');await reminder.getByRole('button',{name:'Preview reminder'}).click();await reminder.getByRole('checkbox',{name:'Allow this broadcast at each scheduled occurrence'}).check();await reminder.getByRole('button',{name:'Confirm reminder',exact:true}).scrollIntoViewIfNeeded();await sender.screenshot({animations:'disabled',path:resolve(destination,`reminder-${width}.png`)});await reminder.getByRole('button',{name:'Confirm reminder',exact:true}).click();await expect(reminder).toHaveCount(0)
-    await sender.goto(origin+'/app?view=team');const workspace=sender.getByRole('region',{name:'Workspace broadcasts'});await workspace.getByLabel('Who can use @channel, @here and @everyone?').selectOption('admins');await workspace.getByLabel('Organization-wide default channel').selectOption({label:'#Team broadcast planning'});await workspace.getByRole('button',{name:'Save broadcast policy'}).click();await expect(workspace.getByText('Broadcast policy saved.',{exact:true})).toBeVisible();await workspace.scrollIntoViewIfNeeded();await sender.screenshot({animations:'disabled',path:resolve(destination,`workspace-policy-${width}.png`)});await workspace.getByLabel('Who can use @channel, @here and @everyone?').selectOption('everyone');await workspace.getByLabel('Organization-wide default channel').selectOption('');await workspace.getByRole('button',{name:'Save broadcast policy'}).click();await expect(workspace.getByText('Broadcast policy saved.',{exact:true})).toBeVisible()
+    await sender.goto(origin+'/app?view=team')
+    const workspace=sender.getByRole('region',{name:'Workspace broadcasts'})
+    const level=workspace.getByLabel('Who can use @channel, @here and @everyone?')
+    const defaultChannel=workspace.getByLabel('Organization-wide default channel')
+    async function saveWorkspacePolicy(expectedLevel){
+     const [saved]=await Promise.all([
+      sender.waitForResponse(response=>response.url()===origin+'/api/broadcast/policy'&&response.request().method()==='PATCH'),
+      workspace.getByRole('button',{name:'Save broadcast policy'}).click(),
+     ])
+     assert.equal(saved.status(),200,'workspace broadcast policy saved')
+     assert.equal((await saved.json()).level,expectedLevel)
+     await expect(workspace.getByText('Broadcast policy saved.',{exact:true})).toBeVisible()
+    }
+    await level.selectOption('admins')
+    await defaultChannel.selectOption({label:'#Team broadcast planning'})
+    await saveWorkspacePolicy('admins')
+    await workspace.scrollIntoViewIfNeeded()
+    await sender.screenshot({animations:'disabled',path:resolve(destination,`workspace-policy-${width}.png`)})
+    await level.selectOption('everyone')
+    await defaultChannel.selectOption('')
+    await saveWorkspacePolicy('everyone')
 
    }finally{for(const context of contexts)await context.close()}
   }

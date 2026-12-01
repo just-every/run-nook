@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { request as httpRequest } from 'node:http'
 import {freePort,released} from './worker-ports.mjs'
-import { mkdtemp,readFile,readdir,writeFile,mkdir,rm,realpath,access } from 'node:fs/promises'
+import { cp,mkdtemp,readFile,readdir,writeFile,mkdir,rm,realpath,access } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve, dirname } from 'node:path'
 import { createRequire } from 'node:module'
@@ -29,7 +29,7 @@ const routerPackage = coreRequire.resolve('@tanstack/router-core/package.json')
 const routerMetadata = JSON.parse(await readFile(routerPackage,'utf8'))
 const {defaultSerovalPlugins} = await import(pathToFileURL(resolve(dirname(routerPackage),routerMetadata.exports['.'].import.default)))
 const provider=mailEdge();
-let worker,output = '',origin,checks = 0,bootstrapCookie,lossConfig
+let worker,output = '',origin,checks = 0,bootstrapCookie,lossConfig,runtimeRoot
 const sessionSecret=crypto.randomUUID()+crypto.randomUUID(),setupToken=crypto.randomUUID()+crypto.randomUUID()
 const evidence = {clause:'BASE-ACCESS-002',runtime:'emitted Worker with local D1',wire:'parameterless GET; x-tsr-serverFn=true; same-origin; identical headers and URL for all session controls',matrix:[],checks:[]}
 const command = args => new Promise((ok,bad) => { const p=spawn(process.execPath,[...cli,...args],{cwd:root,env,stdio:['ignore','pipe','pipe']}); let out='',err=''; p.stdout.on('data',c=>out+=c); p.stderr.on('data',c=>err+=c); p.on('error',bad); p.on('exit',code=>code===0?ok(out):bad(new Error(out+err))) })
@@ -41,7 +41,7 @@ async function start(port,{envFile}={}) {
  await released(port)
  origin=`http://127.0.0.1:${port}`; output=''
  const bindings=envFile?Object.fromEntries((await readFile(envFile,'utf8')).trim().split('\n').filter(line=>line.includes('=')).map(line=>{const at=line.indexOf('=');return [line.slice(0,at),line.slice(at+1)]})):{};
- worker=await mailRuntime({root,state,origin,bindings:{OWNER_EMAIL:'nativeowner@example.test',SESSION_SECRET:sessionSecret,SETUP_TOKEN:setupToken,RER_DEV_KEY:devKey,...bindings},configPath:lossConfig?.path,edge:provider});
+ worker=await mailRuntime({root:lossConfig?runtimeRoot:root,state,origin,bindings:{OWNER_EMAIL:'nativeowner@example.test',SESSION_SECRET:sessionSecret,SETUP_TOKEN:setupToken,RER_DEV_KEY:devKey,...bindings},configPath:lossConfig?.path,edge:provider});
 }
 async function stop(){if(worker){const current=worker;worker=undefined;await current.close()}}
 async function request(path,{method='GET',body,cookie='',status=200,extra={}}={}) {
@@ -84,7 +84,11 @@ try {
  const port=await freePort()
  if(suite!=='installer'){
  await command(['d1','migrations','apply','DB','--local','--persist-to',state,'--config','dist/server/wrangler.json'])
- lossConfig=await(await import('./storage-hint-loss.mjs')).hintLossConfig(root);await start(port)
+ // A build in this checkout can replace dist while a browser journey is live.
+ // Keep the emitted app, assets and fault config together across worker restarts.
+ runtimeRoot=await mkdtemp(resolve(tmpdir(),'team-chat-runtime-'));states.push(runtimeRoot)
+ await Promise.all(['server','client'].map(dir=>cp(resolve(root,'dist',dir),resolve(runtimeRoot,'dist',dir),{recursive:true})))
+ lossConfig=await(await import('./storage-hint-loss.mjs')).hintLossConfig(runtimeRoot);await start(port)
  const beforeDenied=(await sql('SELECT count(*) AS n FROM workspace'))[0].n
  await request('/api/me',{status:401})
  assert.equal((await sql('SELECT count(*) AS n FROM workspace'))[0].n,beforeDenied,'denied empty-workspace read does not initialize state')
@@ -92,8 +96,8 @@ try {
  const c=(await request('/api/conversations',{method:'POST',cookie:owner.cookie,body:{name:'PrivateSessionMatrixMarker',kind:'private',participants:[member.user.id]}})).data
  await sql(`UPDATE oa_sessions SET expires_at=0 WHERE operator_id='${expired.user.id}'`)
  await request('/api/logout',{method:'POST',cookie:revoked.cookie,body:{}})
- const assets=await readdir(resolve(root,'dist/server/assets')); let fnId
- for(const file of assets.filter(x=>x.startsWith('loaders-')&&x.endsWith('.js'))) { const source=await readFile(resolve(root,'dist/server/assets',file),'utf8'); fnId=source.match(/id: "([a-f0-9]{64})",\s*name: "loadWorkspace"/)?.[1] ?? fnId }
+ const serverAssets=resolve(runtimeRoot,'dist/server/assets'),assets=await readdir(serverAssets);let fnId
+ for(const file of assets.filter(x=>x.startsWith('loaders-')&&x.endsWith('.js'))) { const source=await readFile(resolve(serverAssets,file),'utf8'); fnId=source.match(/id: "([a-f0-9]{64})",\s*name: "loadWorkspace"/)?.[1] ?? fnId }
  let broadcastFixture,reportFixture,runDirectory
  if(['core-api-product','core-browser'].includes(suite)){const harness={post:(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get:(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status}),request,owner,member,registered,sql,check,origin:()=>origin};const fixture=reportFixture=await(await import('./reports.mjs')).reportsJourney(harness);if(suite==='core-browser'&&!withoutBrowser)await check('Report filters, current source drill-through and CSV at 1440 and 390',()=>import('./reports-browser.mjs').then(m=>m.reportsBrowser({origin,owner,fixture})))}
  assert.ok(fnId,'private generated transport must exist in emitted artifact')
@@ -136,7 +140,7 @@ try {
  const patch=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'PATCH',body,cookie,status})
  const get=(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status})
  if(suite!=='core-api-product')await (await import('./operator-security.mjs')).runOperatorSecurity({origin,owner,member,setupToken,request,post,get,sql,facts,check})
- const restart=async(options={})=>{await stop();if(Object.hasOwn(options,'transferFaults')){await lossConfig.close();lossConfig=await(await import('./storage-hint-loss.mjs')).hintLossConfig(root,options.transferFaults)}await start(port)}
+ const restart=async(options={})=>{await stop();if(Object.hasOwn(options,'transferFaults')){await lossConfig.close();lossConfig=await(await import('./storage-hint-loss.mjs')).hintLossConfig(runtimeRoot,options.transferFaults)}await start(port)}
  const reconcile=async()=>{await stop();await new Promise((ok,bad)=>{const child=spawn(process.execPath,['scripts/storage/reconcile.mjs','--paused','--persist='+resolve(state,'v3'),'--discard-expired'],{cwd:root,env,stdio:['ignore','pipe','pipe']});let text='';child.stdout.on('data',value=>text+=value);child.stderr.on('data',value=>text+=value);child.once('error',bad);child.once('exit',code=>code===0?ok():bad(Error(text)))});await restart({transferFaults:null})}
  if(suite!=='core-api-product')await (await import('./storage-flows.mjs')).storageFlows({check,post,patch,get,request,sql,owner,member,outsider,c,origin:()=>origin,restart,reconcile,facts})
  const normalizedHarness={validateArchive,check,post,patch,get,request,sql,owner,member,outsider,expired,revoked,registered,origin:()=>origin,restart:async()=>{await stop();await start(port)},facts,fnId,evidence,root};

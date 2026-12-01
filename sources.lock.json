@@ -645,7 +645,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "cfbbe2a0b869a740de9e23088e0111150b8dfc4da653d78dce94caf29f77d166",
+      "sha256": "4f178551a059825855ab0fac14e1d4e5d68815c0fda1831f56390f67e9b9197c",
       "executable": false
     },
     "CLAUDE.md": {
@@ -1637,7 +1637,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "dd71d47f74f42c769d3f043456829feed97691d1f6c049e91b408f3d8f09494b",
+      "sha256": "a68c1d63d2da3ad5c55551d0d35df3c2897d7be349e61147fc7d795489a95725",
       "executable": false
     },
     "pnpm-lock.yaml": {
@@ -1701,7 +1701,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "cce272ea2904a9f9ebef74c17377e7683fdb62fecc66ee32a83f14fcd5f01898",
+      "sha256": "d19b3e9b59857779b889f81f8bd516fe0b4373cf9480a56f5b96ddaf858854b8",
       "executable": false
     },
     "release-history/0.4.0.json": {
@@ -1721,7 +1721,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "c2a22d390ec71bfa4ad59170aeeec3c9d13db2aa9445b3ea31c34441e268d455",
+      "sha256": "cf3d288e85a0044e66a1cde95ec49935d9a5a5fe6d01ca111fa88a88bcd96ae6",
       "executable": false
     },
     "rer-project.json": {
@@ -2673,7 +2673,7 @@
       "executable": false
     },
     "seed.json": {
-      "sha256": "ffc098525a1a408566b8cdc734ba7156af34a7225f626b9f6bb4f8204c3a3539",
+      "sha256": "dcede2f89a2e2116388686fad46dd3f4aebd16120e49e1e6506473083d58376c",
       "executable": false
     },
     "SLACK-IMPORT.md": {
@@ -8109,7 +8109,7 @@
       "executable": false
     },
     "tests/broadcast-browser.mjs": {
-      "sha256": "dc441445be0a621179492f4a44b3a2dda3741edd69c639e8236b0d8b1d5a8cfb",
+      "sha256": "e350e5490edfe72b295a940ebb9bc72b6a3b7480d2422374b743cd36cec1fd53",
       "executable": false
     },
     "tests/broadcast.mjs": {
@@ -8681,7 +8681,7 @@
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "1f8848c5670a7e3b4468fd3c5c0192b06c776eef9cda696a724dfff7db567e7a",
+      "sha256": "42eee63d7144516e4feef00013dd152e9a46d240e9ddb4c0157b55c157eddac0",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {
