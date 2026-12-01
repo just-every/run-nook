@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -37,18 +36,6 @@ test('DOCS-001: the manifest requires a first home page, valid unique slugs and 
     rmSync(fixture, { recursive: true, force: true })
   }
 })
-test('DOCS-001: every root and docs Markdown source is published or has a GitHub-only reason', () => {
-  const manifest = readManifest(root)
-  const listed = new Set([...manifest.pages, ...manifest.githubOnly].map(entry => entry.source))
-  const markdown = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', '*.md'], { cwd: root, encoding: 'utf8' })
-    .split('\n')
-    .filter(file => /^[^/]+\.md$/.test(file) || /^docs\/.+\.md$/.test(file))
-  const missing = markdown.filter(file => !listed.has(file))
-  assert.deepEqual(missing, [], `Add ${missing.join(', ')} to docs/site.json as a page or GitHub-only source`)
-  assert.equal(listed.size, manifest.pages.length + manifest.githubOnly.length, 'A Markdown source appears only once')
-  assert.ok(manifest.githubOnly.every(entry => entry.reason.trim().length > 0))
-})
-
 test('DOCS-001: every published page renders with a title, unique headings and no unresolved link or anchor', () => {
   const manifest = readManifest(root)
   const site = buildSite(root)

@@ -16,7 +16,7 @@ jobs:
     uses: ./.github/workflows/verify-stage.yml
     with:
       browser: false
-      command: pnpm build:app && pnpm exec rer build --site
+      command: node scripts/test-budget.mjs && pnpm build:app && pnpm exec rer build --site
       upload-build: true
 
   fast:

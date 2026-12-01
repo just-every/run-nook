@@ -65,22 +65,38 @@ test('public CLI lists unique references with host only; fetching needs both exp
     }
 });
 
-test('authenticated redirect fetch publishes import layout, verifies reruns and detects changed bytes', async t => {
-    const f = fixture(t), s = await server(t, (req, res) => {
-        if (req.url.startsWith('/F1?')) { res.writeHead(302, { Location: '/download' }); res.end(); }
-        else res.end('hello');
-    });
-    const first = await command(f, s.transport);
-    assert.equal(first.code, 0, first.stderr);
-    assert.equal(readFileSync(join(f.output, 'files/F1-F1.txt'), 'utf8'), 'hello');
-    assert.equal(s.requests.length, 2);
-    assert.ok(s.requests.every(request => request.authorization === `Bearer ${token}`));
-    const second = await command(f, s.transport);
-    assert.equal(second.code, 0, second.stderr); assert.equal(s.requests.length, 2);
-    assert.match(second.stdout, /verified-existing/);
-    writeFileSync(join(f.output, 'files/F1-F1.txt'), 'other');
-    assert.equal((await command(f, s.transport)).code, 1); assert.equal(s.requests.length, 2);
-    noSecrets(f);
+test('authenticated downloads handle a redirect or a sole pinned reference, verify reruns and detect changed bytes', async t => {
+    const pinned = { type: 'message', subtype: 'pinned_item', item_type: 'F', item: file() };
+    const cases = [
+        { input: fixture(t), redirect: true, requests: 2 },
+        { input: fixture(t, [], [['general/2024-01-02.json', [pinned]]]), redirect: false, requests: 1 },
+    ];
+    for (const { input, redirect, requests } of cases) {
+        const s = await server(t, (req, res) => {
+            if (redirect && req.url.startsWith('/F1?')) {
+                res.writeHead(302, { Location: '/download' });
+                res.end();
+            } else {
+                res.end('hello');
+            }
+        });
+        const first = await command(input, s.transport);
+        assert.equal(first.code, 0, first.stderr);
+        const output = join(input.output, 'files/F1-F1.txt');
+        assert.equal(readFileSync(output, 'utf8'), 'hello');
+        assert.equal(s.requests.length, requests);
+        assert.ok(s.requests.every(request => request.authorization === `Bearer ${token}`));
+        noSecrets(input);
+
+        const second = await command(input, s.transport);
+        assert.equal(second.code, 0, second.stderr);
+        assert.equal(s.requests.length, requests);
+        assert.match(second.stdout, /verified-existing/);
+        writeFileSync(output, 'other');
+        assert.equal((await command(input, s.transport)).code, 1);
+        assert.equal(s.requests.length, requests);
+        noSecrets(input);
+    }
 });
 
 test('refuses outside hosts and unsafe redirect destinations before sending credentials there', async t => {
@@ -220,16 +236,4 @@ test('singular file listing includes pin, unpin and file events with shared stri
     assert.equal(sparseListing.code, 0);
     assert.deepEqual(JSON.parse(sparseListing.stdout.split('\n')[0]).file, { id: 'F1', name: null, size: null, host: null });
     assert.equal((await command(sparse, never)).code, 1);
-});
-
-test('singular file fetch downloads a sole pinned reference through the admitted network edge', async t => {
-    const pinned = { type: 'message', subtype: 'pinned_item', item_type: 'F', item: file() };
-    const f = fixture(t, [], [['general/2024-01-02.json', [pinned]]]);
-    const s = await server(t, (_req, res) => res.end('hello'));
-    const result = await command(f, s.transport);
-    assert.equal(result.code, 0, result.stderr);
-    assert.equal(readFileSync(join(f.output, 'files/F1-F1.txt'), 'utf8'), 'hello');
-    assert.equal(s.requests.length, 1);
-    assert.equal(s.requests[0].authorization, `Bearer ${token}`);
-    noSecrets(f);
 });
