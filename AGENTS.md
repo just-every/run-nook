@@ -12,7 +12,6 @@ Use the PATH and download recovery steps in
 ```sh
 rer dev          # installs, sets up a placeholder local owner on first launch, opens signed in through RER_OPEN (lands on /setup first); --as admin|member|guest|signed-out; --login uses the same automatic entry
 rer setup --owner-email you@example.com   # optional: a real local owner; stop dev first, keeps the owner ID and data
-rer verify
 rer reset --yes
 rer export --output exports/nook.rer
 rer import --input exports/nook.rer --yes
@@ -20,13 +19,17 @@ rer deploy --dry-run
 ```
 
 `rer describe` lists every other command and flag.
-Run the complete verification suite from a clean checkout of your changes.
+Run `rer verify` from a clean checkout of your changes.
 See [Tests](OPERATIONS.md#tests) for the fast checks and an isolated worktree.
 
 Mail settings (mail.sender's answer or the company's own provider) go only in an
 owned mode-0600 `--env-file`, never in `owner-deployment.json`: see OPERATIONS.md.
 
 ## Working on Nook
+
+To adapt a checkout for one business, start with
+[Adapting Nook for your team](docs/adapting.md). Keep sample settings and
+workflows in `examples/`, with generic defaults in the seed.
 
 Read README.md, CONTRACT.md, OPERATIONS.md and ACCEPTANCE.md first. Nook is a
 team workspace: every private read and write checks the caller's current session

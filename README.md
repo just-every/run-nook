@@ -86,30 +86,6 @@ trying Nook. To use your own email instead, stop the app with `rer dev --stop`, 
 This keeps the same owner ID and your local data. You can also run setup before
 the first dev launch to choose the local owner from the start.
 
-### Start an existing checkout
-
-From the root of the branch you are adapting, use the checkout's own commands.
-With Node 22 or later already on PATH, install the launcher once and run:
-
-```sh
-npx -y @runeditrun/rer cli install
-export PATH="$HOME/.local/bin:$PATH"
-rer dev
-```
-
-If rer cannot fetch its toolchain and npm can reach your registry, install
-only the pinned tools whose downloads failed. These are the versions in this
-checkout's `package.json`. The fallback installs into a user cache and puts
-the tools first on PATH for this terminal.
-
-```sh
-mkdir -p "$HOME/.cache"
-nook_toolchain="$(mktemp -d "$HOME/.cache/nook-toolchain.XXXXXX")"
-npm install --prefix "$nook_toolchain" --no-save node@22.20.0 pnpm@10.12.4
-export PATH="$nook_toolchain/node_modules/.bin:$HOME/.local/bin:$PATH"
-rer dev
-```
-
 ### Enter the local workspace
 
 `dev` starts the app with live reload and prints `RER_READY http://127.0.0.1:P`,
@@ -132,9 +108,18 @@ Local development sends and stores no email and has no mail viewer; no mail
 provider account is needed. `rer dev --login` uses the same automatic owner
 entry as `rer dev`.
 
-For contributor checks, see [Tests](OPERATIONS.md#tests). Use a clean
-checkout of your changes for the complete `rer verify` suite so the local
-workspace you just created stays available.
+Stop this checkout's app with:
+
+```sh
+rer dev --stop
+```
+
+Run contributor verification in a clean checkout of your changes so the local
+workspace you just created stays available. See [Tests](OPERATIONS.md#tests).
+
+```sh
+rer verify
+```
 
 On a hosted installation, only people the owner invites can join; a sign-in
 request for an unknown mailbox creates nothing. Prefer a
@@ -239,6 +224,43 @@ and then `rer deploy` again; to remove the deployment, run
 [Updating and deploying](docs/updating.md). `rer release --repo . --output DIR --dry-run`
 runs the Base release checks, including the publication scan.
 
+## Start an existing checkout
+
+From the root of the branch you are adapting, use the checkout's own commands.
+With Node 22 or later already on PATH, install the launcher once and run:
+
+```sh
+npx -y @runeditrun/rer cli install
+export PATH="$HOME/.local/bin:$PATH"
+rer dev
+```
+
+If rer cannot fetch its toolchain and npm can reach your registry, install
+only the pinned tools whose downloads failed. These are the versions in this
+checkout's `package.json`. The fallback installs into a user cache and puts
+the tools first on PATH for this terminal.
+
+```sh
+mkdir -p "$HOME/.cache"
+nook_toolchain="$(mktemp -d "$HOME/.cache/nook-toolchain.XXXXXX")"
+npm install --prefix "$nook_toolchain" --no-save node@22.20.0 pnpm@10.12.4
+export PATH="$nook_toolchain/node_modules/.bin:$HOME/.local/bin:$PATH"
+rer dev
+```
+
+In a Linux container whose PID 1 does not reap children, setup can report
+“Your application is running locally failed” after claiming the first owner.
+Run rer with a child reaper such as Tini. It can finish the existing setup
+without a reset. Keep dev in the foreground under the reaper.
+
+```sh
+tini -s -- rer dev --foreground
+```
+
+In that environment, also prefix standalone `rer setup` and `rer verify`
+with `tini -s --`. Use the container's bundled Tini or install it with the
+distribution's package manager.
+
 ## Update a local Nook
 
 Run these from your existing checkout:
@@ -261,6 +283,13 @@ hosted owner sign-in grants). Export before updating; `rer setup` applies them
 locally and `rer deploy` applies them to the existing hosted database. Keep your
 private settings and every previously applied migration; never reset populated
 state to update.
+
+## Adapt Nook for your business
+
+Use your own name, accent, channel terminology and onboarding policy. Follow
+[Adapting Nook for your team](docs/adapting.md) or try the
+[Fernleaf Field Services example](examples/fernleaf-field-services/README.md)
+in a disposable worktree.
 
 ## Where things live
 

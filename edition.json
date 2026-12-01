@@ -480,6 +480,7 @@
           "public",
           "docs",
           "migrations",
+          "examples",
           "tests",
           "scripts/installer",
           "scripts/install.mjs",

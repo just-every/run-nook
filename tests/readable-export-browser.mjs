@@ -41,7 +41,8 @@ export async function readableExportBrowser({origin,owner,member,outsider,destin
  try{
   await mkdir(destination,{recursive:true})
   for(const width of [1440,390]){
-   const room=await api('/api/conversations',{body:{name:'Launch handoff '+width,kind:'private',participants:[member.user.id]}})
+   const description='Crew reference <WEST-01>'
+   const room=await api('/api/conversations',{body:{name:'Launch handoff '+width,kind:'private',description,participants:[member.user.id]}})
    const send=(body,extra={})=>api(`/api/conversations/${room.id}/messages`,{body:{body,intent:crypto.randomUUID(),...extra}})
    const root=await send('Customer launch: confirm the support rotation before Thursday.')
    await api('/api/messages/'+root.id,{method:'PATCH',body:{version:root.version,body:'Customer launch: confirm the support rotation before Friday.'}})
@@ -64,7 +65,9 @@ export async function readableExportBrowser({origin,owner,member,outsider,destin
     await expect(scoped.getByRole('button',{name:'Download JSON',exact:true})).toBeVisible({timeout:90_000})
     const selectedEvent=page.waitForEvent('download');await scoped.getByRole('button',{name:'Download JSON',exact:true}).click()
     const selected=validateBundle(JSON.parse(await readFile(await (await selectedEvent).path(),'utf8')))
-    assert.deepEqual(selected.records.filter(r=>r.type==='conversations').map(r=>r.data.id),[room.id])
+    const channels=selected.records.filter(r=>r.type==='conversations')
+    assert.deepEqual(channels.map(r=>r.data.id),[room.id])
+    assert.equal(channels[0].data.description,description)
     await scoped.getByRole('heading',{name:'Completeness report',exact:true}).scrollIntoViewIfNeeded()
     await page.screenshot({animations:'disabled',path:resolve(destination,`conversation-${width}.png`)})
     await page.getByRole('dialog').getByRole('button',{name:'Close dialog',exact:true}).click()
@@ -111,6 +114,7 @@ export async function readableExportBrowser({origin,owner,member,outsider,destin
      await reader.goto(pathToFileURL(htmlPath).href)
      const conversation=reader.getByRole('heading',{name:room.name+' private',exact:true}).locator('..')
      await expect(conversation).toBeVisible()
+     await expect(conversation.getByText('Description '+description,{exact:true})).toBeVisible()
      await expect(conversation.locator('pre.message').filter({hasText:'The Brisbane handoff is confirmed.'})).toBeVisible()
      await conversation.getByText('Message version history',{exact:true}).first().click()
      await reader.screenshot({animations:'disabled',path:resolve(destination,`offline-${width}.png`)})

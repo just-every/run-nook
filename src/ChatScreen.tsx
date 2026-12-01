@@ -1,3 +1,5 @@
+import branding from './branding.json'
+import workspaceCopy from './brand/workspace-copy.json'
 import {TooltipSurface} from './chat/TooltipButton'
 import {AiAvailability} from './ai-search/availability'
 import {profileTimeZone} from './profiles/time-zone'
@@ -74,7 +76,7 @@ import {clearUserDrafts} from './chat/drafts'
 export function ChatScreen({initial}:{initial?:InitialWorkspace}) {
  // /app's server loader supplies only an authenticated, currently authorized workspace.
  // The separate sign-in route owns authentication; no client registration path exists.
- if(!initial)return <NookFrame id="auth" label="Skip to sign in"><h1>Nook</h1><p className="frame-lead">Sign in to your workspace.</p><div className="frame-actions"><a className="frame-primary" href="/signin">Go to sign in</a></div></NookFrame>
+ if(!initial)return <NookFrame id="auth" label="Skip to sign in"><h1>{branding.name}</h1><p className="frame-lead">Sign in to your workspace.</p><div className="frame-actions"><a className="frame-primary" href="/signin">Go to sign in</a></div></NookFrame>
  return <Workspace initial={initial}/>
 }
 function Workspace({initial}:{initial:InitialWorkspace}) {
@@ -108,7 +110,7 @@ function Workspace({initial}:{initial:InitialWorkspace}) {
  const [savedInstallations,setSavedInstallations]=useState<string[]>([])
  useEffect(()=>{let live=true;void request<{installations:{origin:string}[]}>('/api/personal/workspace').then(r=>{if(live)setSavedInstallations(r.installations.map(i=>i.origin))}).catch(()=>{});return()=>{live=false}},[request])
  const device=useDeviceWorkspaces(w.user.name,savedInstallations)
- useTitleBadge(w.user.id,w.attention.items.length+(w.attention.reminders?.items.length??0)+(w.attention.personalReminders?.length??0),w.attentionLoaded&&w.connected,`${title} · Nook`)
+ useTitleBadge(w.user.id,w.attention.items.length+(w.attention.reminders?.items.length??0)+(w.attention.personalReminders?.length??0),w.attentionLoaded&&w.connected,`${title} · ${branding.name}`)
  const canCreate=w.user.mode==='member',canManage=canCreate&&['owner','admin'].includes(w.user.role??'')
  const discuss=(o:Outcome)=>{if(o.source)void open(o.conversation,o.source);else navigate({view:'chat',conversation:o.conversation,thread:null,focus:o.id,panel:'outcomes',before:null,threadBefore:null})}
  const action=(o:Outcome,action:string)=>w.mutate(`outcomes/${o.id}`,{version:o.version,action},'PATCH')
@@ -129,7 +131,7 @@ function Workspace({initial}:{initial:InitialWorkspace}) {
     {unreadActions.notice}{commands.notice}
     {w.error&&<div className="notice-error" role="alert"><span>{w.error==='Internal error'?'Something went wrong on our side. Nothing you wrote was lost.':w.error}</span><button className="icon-button" data-tooltip="Dismiss notice" aria-label="Dismiss notice" onClick={()=>w.setError('')}><IconClose/><span className="sr-only">Dismiss</span></button></div>}
     {route.view==='chat'&&(c&&w.data?<ConversationView users={w.users} conversations={w.conversations} filesRevision={w.revision} recapOpened={recapOpened} closeRecap={()=>setRecapOpened(false)} request={request} key={w.user.id+':'+w.accessEpoch} privateSignal={w.privateSignal} conversationCurrent={w.conversationCurrent} threadCurrent={w.threadCurrent} user={w.user} conversation={c} data={w.data} route={route} navigate={navigate} openDialog={setDialog} refresh={w.refresh} beginWrite={w.beginWrite} sendMessage={w.sendMessage} onRead={w.onRead} mutate={w.mutate} onError={w.onError} onAction={action} onDiscuss={discuss}/>:<div className="empty-state"><NookMark/>{w.loading||(c&&!w.error)?<p>Loading conversation…</p>:<>{!w.error&&<p>Choose an available conversation.</p>}<button className="soft-button" onClick={()=>nav('channels')}>Browse channels</button></>}</div>)}
-    {route.view==='channels'&&<section className={'page-content channels-page'+(canCreate?' has-directory':'')}><div className="page-column"><ConversationList conversations={w.conversations} user={w.user} current={null} onSelect={select} onCreate={canCreate?{channel:newChannel,dm:newMessage}:undefined} unreads={showUnreads?{current:false,open:()=>nav('unreads')}:undefined}/>{!w.conversations.length&&<div className="empty-state"><NookMark/><h3>A little room for your team</h3><p>{canCreate?'Create a channel or message a teammate to get started.':'Your invited channels will appear here.'}</p></div>}{canCreate&&<ChannelBrowser key={w.accessEpoch} request={request} initial={w.snapshot?.channelPage} onJoined={id=>{void w.refresh().then(()=>open(id))}}/>}</div></section>}
+    {route.view==='channels'&&<section className={'page-content channels-page'+(canCreate?' has-directory':'')}><div className="page-column">{workspaceCopy.channelsIntro&&<p className="team-lead">{workspaceCopy.channelsIntro}</p>}<ConversationList showDescriptions conversations={w.conversations} user={w.user} current={null} onSelect={select} onCreate={canCreate?{channel:newChannel,dm:newMessage}:undefined} unreads={showUnreads?{current:false,open:()=>nav('unreads')}:undefined}/>{!w.conversations.length&&<div className="empty-state"><NookMark/><h3>A little room for your team</h3><p>{canCreate?'Create a channel or message a teammate to get started.':'Your invited channels will appear here.'}</p></div>}{canCreate&&<ChannelBrowser key={w.accessEpoch} request={request} initial={w.snapshot?.channelPage} onJoined={id=>{void w.refresh().then(()=>open(id))}}/>}</div></section>}
     <HostPage view={route.view} onNavigate={nav}>
      {route.view==='attention'&&<AttentionView attention={w.attention} user={w.user} conversations={w.conversations} onOpen={(id,focus,thread)=>void open(id,focus,thread)} onAction={action} onDiscuss={discuss} onRevise={outcome=>{navigate({conversation:outcome.conversation});setDialog({kind:'revise',outcome})}} mutate={w.mutate}/>}
      {route.view==='reminders'&&<RemindersView key={w.accessEpoch} userId={w.user.id} conversations={w.conversations} revision={w.revision} privateSignal={w.privateSignal} onError={w.onError} onOpen={(id,message,thread)=>void open(id,message,thread)} refresh={w.refresh}/>}

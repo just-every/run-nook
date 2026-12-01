@@ -1,3 +1,5 @@
+import workspaceCopy from '../brand/workspace-copy.json'
+import {CHANNEL_DESCRIPTION_LIMIT} from '../family/team-chat/channel-description'
 import {ChannelPublic} from './ChannelPublic'
 import {WorkspacePolicy} from './WorkspacePolicy'
 import {BroadcastPolicySettings} from '../broadcast/PolicySettings'
@@ -28,7 +30,7 @@ export function ChannelSettings({conversation,members,user,refresh,onLeft}:Props
     <form onSubmit={e=>{e.preventDefault();void change('',{version:details.version,name,topic,...(details.manager===user.id?{description}:{})},'PATCH')}}>
      <label className="field">Channel name<input value={name} onChange={e=>setName(e.target.value)} required maxLength={80} disabled={busy}/></label>
      <label className="field">Topic<textarea value={topic} onChange={e=>setTopic(e.target.value)} maxLength={500} disabled={busy} rows={2}/></label>
-     {details.manager===user.id?<label className="field">Description<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={2000} disabled={busy} rows={3}/></label>:details.description&&<p className="channel-topic">{details.description}</p>}
+     {details.manager===user.id?<label className="field">{workspaceCopy.channelDescriptionLabel}<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={CHANNEL_DESCRIPTION_LIMIT} disabled={busy} rows={3}/></label>:details.description&&<p className="channel-topic">{details.description}</p>}
      <button className="soft-button" disabled={busy||!name.trim()||name===details.name&&topic===details.topic&&description===details.description}>Save channel details</button>
     </form>
     <form onSubmit={e=>{e.preventDefault();void change('/transfer',{version:details.version,user:manager})}}>

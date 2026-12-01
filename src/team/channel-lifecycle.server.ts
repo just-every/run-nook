@@ -1,3 +1,4 @@
+import {channelDescription} from '../family/team-chat/channel-description'
 import {archiveAllowed} from './workspace-policy.server'
 import {fail,text} from '../family/team-chat/domain'
 import {Context} from '../platform/storage/context'
@@ -54,9 +55,8 @@ export async function updateChannel(c:Context,id:string,input:Record<string,any>
  if(input.topic!==undefined&&(typeof input.topic!=='string'||input.topic.length>500))fail(400,'Topic must be at most 500 characters')
  const topic=input.topic===undefined?null:input.topic.trim()
  const channel=await current(c,id,input)
- if(input.description!==undefined&&(typeof input.description!=='string'||input.description.length>2000))fail(400,'Description must be at most 2000 characters')
+ const description=input.description===undefined?null:channelDescription(input.description)
  if(input.description!==undefined&&channel.manager!==c.uid)fail(403,'Only the current channel manager may edit the description')
- const description=input.description===undefined?null:input.description.trim()
  await c.batch([...(description!==null?[c.sql('INSERT INTO nook_channel_descriptions VALUES(?,?) ON CONFLICT(conversation) DO UPDATE SET description=excluded.description',id,description)]:[]),c.sql('INSERT INTO nook_channel_settings(conversation,manager,topic) SELECT id,owner,COALESCE(?,\'\') FROM nook_conversations WHERE id=? ON CONFLICT(conversation) DO UPDATE SET topic=COALESCE(?,topic)',topic,id,topic),c.sql('UPDATE nook_conversations SET name=COALESCE(?,name),version=version+1 WHERE id=?',name,id),...action(c,id,'update')],id,`${revision} AND ${channelManagement('?','?')} AND (?=0 OR ${channelManager('?')}=?)`,[id,input.version,c.uid,id,+(description!==null),id,c.uid])
  await c.hint();return channelDetails(c,id)
 }

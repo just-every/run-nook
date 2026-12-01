@@ -4,7 +4,11 @@ import {fullMember} from './access'
 export async function browseChannels(c:Context,after='',q='',limit=50){
  if(after.length>128||q.length>200||!Number.isSafeInteger(limit)||limit<1||limit>1000)fail(400,'Invalid channel cursor')
  const mode=await c.one('SELECT mode FROM nook_access WHERE user=?',[c.uid]);if(mode?.mode!=='member')fail(403,'Channel discovery is available to workspace members')
- const rows=await c.rows(`SELECT id,name,COALESCE((SELECT description FROM nook_channel_descriptions WHERE conversation=nook_conversations.id),'') AS description,COALESCE((SELECT archived FROM nook_channel_settings WHERE conversation=nook_conversations.id),0) AS archived FROM nook_conversations WHERE kind='channel' AND id>? AND instr(lower(name),lower(?))>0 AND NOT EXISTS(SELECT 1 FROM nook_members WHERE conversation=nook_conversations.id AND user=?) AND ${fullMember('?')} ORDER BY id LIMIT ?`,[after,q,c.uid,c.uid,limit+1]);
+ const rows=await c.rows(`SELECT c.id,c.name,COALESCE(d.description,'') AS description,COALESCE(s.archived,0) AS archived
+  FROM nook_conversations c LEFT JOIN nook_channel_descriptions d ON d.conversation=c.id LEFT JOIN nook_channel_settings s ON s.conversation=c.id
+  WHERE c.kind='channel' AND c.id>? AND (instr(lower(c.name),lower(?))>0 OR instr(lower(d.description),lower(?))>0)
+  AND NOT EXISTS(SELECT 1 FROM nook_members WHERE conversation=c.id AND user=?) AND ${fullMember('?')}
+  ORDER BY c.id LIMIT ?`,[after,q,q,c.uid,c.uid,limit+1]);
  return {items:rows.slice(0,limit),cursor:rows.length>limit?rows[limit-1].id:null,hasMore:rows.length>limit}
 }
 export async function joinChannel(c:Context,id:string){

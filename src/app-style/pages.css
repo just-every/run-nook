@@ -6,6 +6,7 @@
 .nook-app .channels-page .conversation-group:has(+ :not(.conversation-group)) { margin-bottom: var(--s5); }
 .nook-app .channels-page .conversation-link { min-height: 52px; margin: 0; padding: 0 4px; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
 .nook-app .channels-page .conversation-link:hover { background: var(--wash); }
+.nook-app .channels-page .conversation-link:has(.conversation-description) { padding-block: 8px; }
 /* You: the Team row opens the page for owners and admins, set off from the settings that follow. */
 .nook-app .profile-page .page-column > .profile-row:first-child { border-top: 0; border-bottom: 1px solid var(--line); margin-bottom: var(--s3); }
 @media (min-width: 851px) { .nook-app .channels-page.has-directory .conversation-group, .nook-app .channels-page .unreads-row { display: none; } }
