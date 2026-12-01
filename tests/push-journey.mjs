@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {installation,until} from './push/fixture.mjs';
 import {subscriber,packet} from './push/packet.mjs';
+import {notificationReadJourney} from './push/mark-read.mjs';
 
 test('push core flow: normal auth, owned subscription, alarm sends encrypted alert, read cancels the next event',async()=>{
  const received=[],recipient=subscriber('core-flow');let publicKey,edgeFailure;
@@ -53,6 +54,8 @@ test('push security: authentication, current device ownership, endpoint allowlis
   await call('/api/logout','POST',{},member.cookie);await call('/api/devices','GET',undefined,member.cookie,401);assert.equal((await app.db.prepare('SELECT count(*) AS n FROM nook_push_devices').first()).n,0);
  }finally{await app.close()}
 });
+
+test('NOOK-112 Web Push mark as read syncs two browser sessions, preserves later unreads and checks access',{timeout:90_000},notificationReadJourney);
 
 // One responsibility-split public journey extends the original two checks.
 import {contractJourney} from './push/journey.mjs';
