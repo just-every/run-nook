@@ -56,7 +56,7 @@ In a group DM’s **Details**, choose a private channel name and **Convert to pr
 
 In a channel or DM, choose **Start or join huddle** or send `/huddle` from the composer. Choose **Join with voice** or **Join with video**. You can mute, turn your camera on or off, and choose a screen or window with **Share screen**. Choose **Leave huddle** when you’re done.
 
-Two people can join. **Copy huddle link** gives the other member a way to open the same call. The link requires a signed-in account with current conversation access. When access to an active call is removed, Nook closes that call room and the remaining member can join again.
+Two people can join. **Copy huddle link** gives the other member a way to open the same call. If they’re signed out, signing in takes them back to the link. The link requires current conversation access. When access to an active call is removed, Nook closes that call room and the remaining member can join again.
 
 Your workspace owner must configure a LiveKit server to make calls available. [See where call media goes](privacy.md#where-the-data-goes).
 

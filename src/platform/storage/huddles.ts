@@ -22,6 +22,12 @@ export function huddleConversation(value: unknown) {
  return value as string
 }
 
+export function huddleConversationFromPath(segment: string) {
+ let value: string|undefined
+ try { value = decodeURIComponent(segment) } catch { /* handled by the conversation validator */ }
+ return huddleConversation(value)
+}
+
 export async function huddleScope(c: Context, id: string) {
  const scope = await c.one<{title:string;open:number}>(`
   SELECT CASE WHEN kind='dm' THEN COALESCE((

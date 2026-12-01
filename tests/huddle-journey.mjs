@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {promisify} from 'node:util'
 import {chromium,expect} from '@playwright/test'
+import {confirmationLink} from './mail-edge.mjs'
 import {installation,until} from './push/fixture.mjs'
 import {freePort} from './worker-ports.mjs'
 import {test} from 'node:test'
@@ -107,9 +108,14 @@ test('NOOK-022 private channel and DM huddles deliver real browser tracks, deny 
   const setup=await fetch(origin+'/setup',{method:'POST',redirect:'manual',headers:{cookie:ownerCookie,origin,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'})
   assert.equal(setup.status,303)
   const channel=await call('/api/conversations','POST',{name:'Huddle check',kind:'private'},ownerCookie)
-  const other=await call('/api/conversations','POST',{name:'Other channel',kind:'private'},ownerCookie)
+  // A restored workspace can carry opaque pre-UUID conversation IDs.
+  const historicalChannel='legacy:other-channel'
+  await app.db.batch([
+   app.db.prepare("INSERT INTO nook_conversations(id,name,kind,owner) VALUES(?,'Other channel','private',?)").bind(historicalChannel,app.owner.id),
+   app.db.prepare('INSERT INTO nook_members(conversation,user) VALUES(?,?)').bind(historicalChannel,app.owner.id),
+  ])
   const a=await app.invite('Ana',channel.id),b=await app.invite('Lee',channel.id),third=await app.invite('Jo',channel.id)
-  const outsider=await app.invite('Morgan',other.id)
+  const outsider=await app.invite('Morgan',historicalChannel)
   const endpoint='/api/conversations/'+channel.id+'/huddle'
   const link='/huddle?conversation='+channel.id
   browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']})
@@ -132,6 +138,19 @@ test('NOOK-022 private channel and DM huddles deliver real browser tracks, deny 
   await call(endpoint,'POST',{},'',401)
   await call(endpoint,'POST',{},a.cookie,403,{origin:'https://other.example.test'})
   await call(endpoint,'POST',{room:'other-room'},a.cookie,400)
+
+  const signedOut=await raw(link,'GET')
+  assert.equal(signedOut.status,307)
+  const signin=new URL(signedOut.headers.get('location'),origin)
+  assert.equal(signin.pathname,'/signin')
+  assert.equal(signin.searchParams.get('returnTo'),link)
+  const email='lee@example.test'
+  await call('/auth/magic-link','POST',{email,returnTo:signin.searchParams.get('returnTo')},'',202)
+  const tokenForSignIn=confirmationLink(origin,email).searchParams.get('token')
+  const signedIn=await raw('/auth/confirm','POST',{token:tokenForSignIn})
+  assert.equal(signedIn.status,303)
+  assert.equal(signedIn.headers.get('location'),link)
+  assert.equal((await raw(link,'GET',undefined,signedIn.headers.get('set-cookie').split(';')[0])).status,200)
 
   await lee.goto(shared)
   const leeTicket=lee.waitForResponse(response=>new URL(response.url()).pathname===endpoint&&response.request().method()==='POST')
@@ -197,6 +216,13 @@ test('NOOK-022 private channel and DM huddles deliver real browser tracks, deny 
   await ana.getByRole('button',{name:'Leave huddle'}).click()
   await check(ana.getByText('You left the huddle.')).toBeVisible()
   await check(lee.getByText('In huddle · Waiting for someone to join')).toBeVisible()
+
+  const historicalEndpoint='/api/conversations/'+encodeURIComponent(historicalChannel)+'/huddle'
+  await call(historicalEndpoint,'GET',undefined,outsider.cookie)
+  await call(historicalEndpoint,'POST',{},a.cookie,403)
+  await out.goto(origin+'/huddle?'+new URLSearchParams({conversation:historicalChannel}))
+  await out.getByRole('button',{name:'Join with voice'}).click()
+  await check(out.getByText('In huddle · Waiting for someone to join')).toBeVisible()
  } finally {
   await browser?.close()
   await app?.close()

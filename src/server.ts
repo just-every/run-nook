@@ -50,7 +50,7 @@ import {theme} from './theme'
 import {staticAssetResponse} from './base/static-assets'
 import {deploymentHealth} from './base/deployment-health'
 import {workspaceSnapshot,readAcknowledgement} from './platform/storage/workspace'
-import {huddleConversation,huddleScope,joinHuddle} from './platform/storage/huddles'
+import {huddleConversation,huddleConversationFromPath,huddleScope,joinHuddle} from './platform/storage/huddles'
 import {withRepository} from './platform/request.server'
 
 const api = new Hono<{ Bindings: Bindings }>()
@@ -77,11 +77,11 @@ api.all('/api/*', async c => {
  // Authentication precedes route matching, including unknown protected paths.
  const session=await repository.authenticated(req.headers),exit=await readableExportRoute(session,req,input);if(exit)return exit
  if(action==='conversations'&&sub==='huddle'&&p.length===4){
-  if(req.method==='GET')return c.json(await huddleScope(session,huddleConversation(id)))
+  if(req.method==='GET')return c.json(await huddleScope(session,huddleConversationFromPath(id)))
   if(req.method==='POST'){
    if(req.headers.get('origin')!==url.origin||req.headers.has('signature-agent'))fail(403,'Huddles require a same-origin browser session.')
    if(Object.keys(input).length)fail(400,'Huddle admission takes no options.')
-   return joinHuddle(session,huddleConversation(id))
+   return joinHuddle(session,huddleConversationFromPath(id))
   }
  }
  const team=await teamRoute(session,req,input);if(team)return team
@@ -194,7 +194,15 @@ export default withDemo({
   }
   if(application) {
    const error=await authentication
-   if(error){if(error instanceof Fault&&error.status===401)return new Response(null,{status:307,headers:{Location:'/signin','Cache-Control':'no-store'}});throw error}
+   if(error){
+    if(!(error instanceof Fault)||error.status!==401)throw error
+    const headers = new Headers({'Cache-Control':'no-store',Location:'/signin'})
+    if(huddle){
+     headers.set('Location','/signin?'+new URLSearchParams({returnTo:url.pathname+url.search}))
+     headers.set('Referrer-Policy','no-referrer')
+    }
+    return new Response(null,{status:307,headers})
+   }
    if(huddle){
     try{await huddleScope(await repository.authenticated(request.headers),huddleConversation(url.searchParams.get('conversation')))}
     catch(error){if(error instanceof Fault)return new Response(error.message,{status:error.status,headers:{'Cache-Control':'no-store','Content-Type':'text/plain; charset=utf-8','X-Content-Type-Options':'nosniff'}});throw error}

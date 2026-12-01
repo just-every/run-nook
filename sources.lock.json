@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "aab88b299e8dc6a1eacbfeaa52d0099215094fbcf4187a4ee9cb7262a9e7f0a1",
+      "sha256": "9a0f1cf176c228921f328602b79c7dcf94c0c93c6aad4fc5c4b27b17073500fc",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "8b7ba33fa80cc7383c3b71f912244dc2e54e1ee18eabcf5f46e6f861a83b193f",
+      "sha256": "8da64562b590a8d596913f19b820e9cf3e1dc1fd4f299e02173eda77efe151d2",
       "executable": false
     },
     "DEMO.md": {
@@ -717,7 +717,7 @@
       "executable": false
     },
     "docs/conversations.md": {
-      "sha256": "22a79056d47516c8431be2f62387bf290dc06d4b3c78f50c2fe79442044eb929",
+      "sha256": "81702e6dcbefb1c7a9912d8ba4d479ab64f809452c18314e04137980f44c60a5",
       "executable": false
     },
     "docs/decisions-and-commitments.md": {
@@ -7229,7 +7229,7 @@
       "executable": false
     },
     "src/platform/storage/huddles.ts": {
-      "sha256": "4ecbf7ba4a24107373074952c615bb8fe8f902ca0cb8451bec0b47885a6f1696",
+      "sha256": "175e5fb8803412078eb9e5b79fdc8faad53438eba83f9650f27829daaf170ffa",
       "executable": false
     },
     "src/platform/storage/imports.ts": {
@@ -7621,7 +7621,7 @@
       "executable": false
     },
     "src/server.ts": {
-      "sha256": "d4a150c2cfab40e6c41d90778cd48bd2969c72b0e72f591debca96e6428d9d12",
+      "sha256": "e54b05fe31a1edc65bc5a05173bf63d9092473084bed6439870f48ceab6a6228",
       "executable": false
     },
     "src/site/contract-context.ts": {
@@ -8285,7 +8285,7 @@
       "executable": false
     },
     "tests/huddle-journey.mjs": {
-      "sha256": "67b0caa3bd15b37c365e3f9cce4887698d6e585786f3dce17a4c4735a35fd317",
+      "sha256": "fcaaf738f7d336a81bdeb7f30d23e8a9862666c2ef2c0f9941a61e18f5686e96",
       "executable": false
     },
     "tests/import-browser-support.mjs": {
