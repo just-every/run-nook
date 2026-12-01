@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "ccf96aad27218e98a05454c7e3fb2d5ce1a48ec3d2bba3cf3e04aa2507fa6090",
+      "sha256": "4057cabf2956651a3644183c72c321371247c4a201c9db21a0feba8270a4467b",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "d50c89224f182d3ca7c20e98a0f15dc6814802f455fd78eab6a4caa58a90a319",
+      "sha256": "020f172d628edff620e1785d6f153ee38552a26c602f9145418535f1b48b7de5",
       "executable": false
     },
     "DEMO.md": {
@@ -673,7 +673,7 @@
       "executable": false
     },
     "docs/attention.md": {
-      "sha256": "a48bbd78bb75a4b1aefba45889a1343160a383ebc2d1bc99d0a2e6b400578680",
+      "sha256": "62f540623254591a1496958a75c6b5a33271fc81e1c78c2f0585446f73fd85d5",
       "executable": false
     },
     "docs/backups.md": {
@@ -1277,7 +1277,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "a226df1a3b073ce71a1fe6069ef69f14dcd1c7de11cfa56e3148eb34012d4f60",
+      "sha256": "02aa05e87311e4c7a8e8045297e639655a5358776f5be2e719dc708a80e9f809",
       "executable": false
     },
     "migrations/0001_workspace.sql": {
@@ -1650,6 +1650,10 @@
     },
     "migrations/0114_invitation_request_cancellation.sql": {
       "sha256": "ed2c145f00567583e7aac492460a6f442549c4f24c288090c7b1bbba70957f7d",
+      "executable": false
+    },
+    "migrations/0115_request_followups.sql": {
+      "sha256": "95453f2fbca2b9567be0a7f38b74ee96e73f5ca53e4c396b6a4b79dca6de4160",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -5617,7 +5621,7 @@
       "executable": false
     },
     "src/chat/AttentionView.tsx": {
-      "sha256": "eeb533e6bb87f3efed6b209d5ca88bbe5798e5fdc0240baf44c5bf6a70c04d06",
+      "sha256": "c3b4419facc4d2b60c7668a3f710a07c40a79aad953db22c8e52a218930a3030",
       "executable": false
     },
     "src/chat/Avatar.tsx": {
@@ -5829,7 +5833,7 @@
       "executable": false
     },
     "src/chat/types.ts": {
-      "sha256": "abcacde15bc3038170048cea10b1636dfa2266f73785be1afe5ce67d23b6e122",
+      "sha256": "1cb6e9cc792a978a68bf9e73d4e2b70a866359398a66b4e19bdea7cfefe0bac1",
       "executable": false
     },
     "src/chat/useAttachmentUpload.ts": {
@@ -7273,15 +7277,15 @@
       "executable": false
     },
     "src/platform/storage/archive-validation.mjs": {
-      "sha256": "3a56ceefe1efada009ba10ee156f91c396711972109cb4606adf5c9238caf084",
+      "sha256": "47bd22a929e49fd0573e62a2170f8596ce7f6a62448cd5d913fb2e419fe48fe2",
       "executable": false
     },
     "src/platform/storage/commands.ts": {
-      "sha256": "3ef4ff381d901b59f6bec1196f2bf99a8e24bb270bf78fa72b8ad06a67ed79f1",
+      "sha256": "98565c078f00cb5020315e8b53f2e55881e7ce0543150f5a1903fb8cf8256326",
       "executable": false
     },
     "src/platform/storage/context.ts": {
-      "sha256": "756b82b9c57d10bdd98398abc81fa02d4fed797531f3dd2f32a65c923b95453e",
+      "sha256": "db8a075c3a7a6beed69144ff4dd606a9baebc1ada6676fa1def3e8f18bd15b9f",
       "executable": false
     },
     "src/platform/storage/directories.ts": {
@@ -7329,7 +7333,7 @@
       "executable": false
     },
     "src/platform/storage/outcomes.ts": {
-      "sha256": "3a616c942b3edeecc2199b04f800b897c2b50a98fa95c6f64e52503cf5816187",
+      "sha256": "7dc28c13a0dae3361d9eb24f887475116f44f1cf79c49a2cd54ba7d91c91cf58",
       "executable": false
     },
     "src/platform/storage/portability.mjs": {
@@ -7337,7 +7341,11 @@
       "executable": false
     },
     "src/platform/storage/read.ts": {
-      "sha256": "cd5cf6a3c3fa205759b28085d8f02a2b964e1f7dd4a82acb5a08bcba4e52d7dd",
+      "sha256": "72086d93c9d7df56df1f3490d92dca78c6cdc50c3dc1815cf39b043566f3c22c",
+      "executable": false
+    },
+    "src/platform/storage/request-followups.ts": {
+      "sha256": "0f0304ac4f5510a6db7f2d714c0584ab01b91f615a9a98f8b22f7b7ea6b8e9da",
       "executable": false
     },
     "src/platform/storage/thread-badge.ts": {
@@ -7361,7 +7369,7 @@
       "executable": false
     },
     "src/platform/storage/workspace-signature.ts": {
-      "sha256": "889f2cfc7034ec149d87a6aa6f4f92d0f5127bf0b28e961bbbc7c81e683f9d8e",
+      "sha256": "8e6a959cf419a3c3fa9b4a9680b9726cefd5a852ebe75e3e5e04543f3f27fe73",
       "executable": false
     },
     "src/platform/storage/workspace.ts": {
@@ -8257,7 +8265,7 @@
       "executable": false
     },
     "tests/browser.mjs": {
-      "sha256": "0e0b75a06606ec1153729c8d72c8fb984b7ffa144349e57a96c275815c0175b5",
+      "sha256": "7a5b50162291edc031f4828cb8cd7c869309981a0bbf5e37af5b5c40014972f0",
       "executable": false
     },
     "tests/campfire-import/browser.mjs": {
@@ -8729,7 +8737,7 @@
       "executable": false
     },
     "tests/push/fixture.mjs": {
-      "sha256": "404cf1ff7031f562083f5c87b253111bd1755030db3cffa95751aa9ffaa60938",
+      "sha256": "67e19d92f31d0f4bb9b75534e0be425521495f06bc7b34244174525c41b54123",
       "executable": false
     },
     "tests/push/journey.mjs": {
@@ -8836,12 +8844,16 @@
       "sha256": "ca09da28846654d3667f2280c121db9d38ef5aa460908a9598a9f21ea377e5ab",
       "executable": false
     },
+    "tests/request-followup.mjs": {
+      "sha256": "97ca838d1ef158bbfc3e3f0a9a72e71695a7fb8d936be630f3b616de91e27906",
+      "executable": false
+    },
     "tests/runtime-portability.mjs": {
       "sha256": "755a587243af408d20a253e8d7b2f81fa6abce529fe93499be2a729dfd671729",
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "dce8f04ae870f6906185b822fdbc7b32832cd82ea087207858d721932f2deb11",
+      "sha256": "f496f8d25529f56dd037a64d501ff2c64a8d1f9802528783f96a6708fcbab4de",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {
@@ -8985,7 +8997,7 @@
       "executable": false
     },
     "tests/team-portability.test.mjs": {
-      "sha256": "93dfb053b14619614346a7d14882e50fc3dd0bbac4334d2975e0b216aba65560",
+      "sha256": "1151e0b57327fd6b28a8f27c598306511fb3a352ebdcdf9995075e88cc8c6932",
       "executable": false
     },
     "tests/team-runtime.mjs": {

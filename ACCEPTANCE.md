@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 2 | 92 | 46 | 140 |
+| Core | 2 | 93 | 45 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 2 | 109 | 48 | 159 |
+| Full target | 2 | 110 | 47 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -1928,7 +1928,7 @@ Core · push-further · **partial** · Cites BASE-AGENT-007, BASE-AGENT-011
 
 #### NOOK-058 — Stale handoffs and proposed resolution
 
-Core · push-further · **missing** · Cites BASE-AGENT-007, BASE-AGENT-008 · Rules D-1
+Core · push-further · **partial** · Cites BASE-AGENT-007, BASE-AGENT-008 · Rules D-1
 
 **Requirement.** Within authorized conversations and accepted dependencies, detect an unacknowledged handoff, missing acceptance, overdue response or conflicting responsible party using explicit due times and the latest permitted evidence. Bring the right people a concise proposed owner/date/next action with citations and uncertainty, ask the proposed assignee to accept and let participants resolve, dismiss or snooze. Escalation rules have an accountable human owner, named recipients, quiet policy and stop condition; reassignment and an accepted promise carry commitment, widening a recipient audience adds external, and the company's policy decides each call without allowing an agent to widen its own authority.
 
@@ -1936,8 +1936,8 @@ Core · push-further · **missing** · Cites BASE-AGENT-007, BASE-AGENT-008 · R
 1. Leave a handoff unaccepted, let an accepted dependency become overdue, then provide late evidence and an alternate suggested assignee.
 2. The agent separates those states, proposes a cited resolution to the permitted people, stops after resolution/pause and records the new assignee's acceptance truthfully; an equivalent agent action carries commitment under the company's policy.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `src/platform/storage/read.ts`; `src/chat/AttentionView.tsx`; `tests/request-followup.mjs`; `tests/team-portability.test.mjs`
+**Gap.** Attention distinguishes date-based requests awaiting agreement from overdue accepted commitments for current assignees, with links, suggested next steps and personal triage that survives backup and restore. Dependency monitoring, alternate-assignee proposals and policy-controlled escalation remain open.
 
 #### NOOK-059 — Visible and controllable agent execution
 

@@ -568,6 +568,12 @@
       "name": "0114_invitation_request_cancellation.sql",
       "sha256": "ed2c145f00567583e7aac492460a6f442549c4f24c288090c7b1bbba70957f7d",
       "sql": "DROP TRIGGER nook_invitation_request_settle;\n\nCREATE TRIGGER nook_invitation_request_settle AFTER UPDATE OF state ON nook_invite_plans\nWHEN OLD.state='prepared' AND NEW.state IN ('accepted','cancelled') BEGIN\n UPDATE nook_invitation_requests\n SET state=CASE NEW.state WHEN 'accepted' THEN 'approved' ELSE 'cancelled' END,\n  plan=CASE NEW.state WHEN 'accepted' THEN plan END,\n  started_at=CASE NEW.state WHEN 'accepted' THEN started_at END\n WHERE plan=NEW.id AND (state='sending' OR (state='approved' AND NEW.state='cancelled'));\nEND;\n\n-- Reconcile approvals cancelled before this trigger covered their state.\nUPDATE nook_invitation_requests SET state='cancelled',plan=NULL,started_at=NULL\nWHERE state='approved' AND EXISTS(SELECT 1 FROM nook_invite_plans p WHERE p.id=plan AND p.state='cancelled');\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0115_request_followups.sql",
+      "sha256": "95453f2fbca2b9567be0a7f38b74ee96e73f5ca53e4c396b6a4b79dca6de4160",
+      "sql": "CREATE INDEX nook_outcome_due ON nook_outcomes(assignee,deadline)\n WHERE kind='commitment' AND status IN ('proposed','accepted') AND deadline IS NOT NULL;\n\n-- An absent row is open. A row with no snooze date is dismissed for this version.\nCREATE TABLE nook_request_followups (\n outcome TEXT PRIMARY KEY REFERENCES nook_outcomes(id) ON DELETE CASCADE,\n version INTEGER NOT NULL CHECK(version > 0),\n snooze_until INTEGER CHECK(snooze_until > 0)\n);\n\nCREATE TRIGGER nook_request_followup_superseded AFTER UPDATE OF version,assignee ON nook_outcomes\n WHEN OLD.version<>NEW.version OR OLD.assignee IS NOT NEW.assignee\n BEGIN\n  DELETE FROM nook_request_followups WHERE outcome=OLD.id;\n END;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

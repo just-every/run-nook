@@ -14,6 +14,8 @@ Every current channel member can see the message's **Notified** names, **Urgent*
 
 Attention is a flat list of what needs you, each item with the conversation and the reason it reached you. Hover over an item (they are always shown on a phone) and choose **Dismiss** to clear it from your open list, or **Remind me in an hour** to snooze it for one hour. **Quiet for one hour** at the top of the page starts quiet time; **End quiet time** stops it. Nook records these states as done and snoozed. These actions change attention only; dismissing an item does not accept or complete a commitment.
 
+If a request assigned to you passes its due day in your profile time zone, Attention shows whether it is still awaiting agreement or is an accepted commitment. Use **Open request** to jump to the current request. You can accept it, report finished work as done, or discuss a new due date with the requester. Snoozing or dismissing a follow-up applies to that version of the request.
+
 In **You**, enable push on this device to receive alerts while away. Choose mentions and commitments, urgent requests, direct messages and replies to threads you follow separately. Email has its own controls. Push permission is requested only when you press Enable.
 
 ## Email when you are away

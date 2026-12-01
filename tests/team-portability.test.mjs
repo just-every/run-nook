@@ -229,6 +229,33 @@ test('recovery validates current guest scope and fixed DM attribution while pres
  }finally{f.close()}
 });
 
+test('Nook backup restores dismissed and snoozed request follow-ups with their versions',async()=>{
+ const f=await teamFixture();
+ try{
+  const owner=f.owner.operatorId;
+  await f.accept(await f.invite('assignee@example.test',{scopes:['launch']}));
+  const assignee=f.db.prepare("SELECT id FROM oa_operators WHERE email='assignee@example.test'").get().id;
+  const deadline='2020-01-01',snoozeUntil=Date.now()+3600000;
+  const outcome=f.db.prepare("INSERT INTO nook_outcomes VALUES(?,'launch',?,?,'commitment',?,NULL,NULL,1,'proposed',?)");
+  const version=f.db.prepare("INSERT INTO nook_outcome_versions VALUES(?,1,?,?,'proposed',?)");
+  const event=f.db.prepare("INSERT INTO nook_events VALUES('launch',?,'outcome',?,?)");
+  const choice=f.db.prepare('INSERT INTO nook_request_followups VALUES(?,1,?)');
+  const choices=[{outcome:'dismissed-request',version:1,snooze_until:null},{outcome:'snoozed-request',version:1,snooze_until:snoozeUntil}];
+  for(const [index,row] of choices.entries()){
+   const body='Test request '+(index+1);
+   outcome.run(row.outcome,owner,assignee,body,deadline);
+   version.run(row.outcome,owner,body,deadline);
+   event.run(index+1,row.outcome,owner);
+   choice.run(row.outcome,row.snooze_until);
+  }
+  f.db.prepare("UPDATE nook_conversations SET seq=2 WHERE id='launch'").run();
+  const archive=await exportedArchive(f);
+  const rows=records=>records.flatMap(record=>record.items??[]).filter(item=>item.kind==='row'&&item.table==='nook_request_followups').map(item=>item.row);
+  assert.deepEqual(rows(archive),choices);
+  await restoredArchive(archive,{inspect:async target=>assert.deepEqual(rows(await exportedArchive(target)),choices)});
+ }finally{f.close()}
+});
+
 async function exportedArchive(f,bucket=emptyBucket){
  const exporter=await createPortability({db:f.adapter,buckets:{FILES:bucket},policy}),exportId=await exporter.exports.create();
  try{

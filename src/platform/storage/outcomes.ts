@@ -4,6 +4,7 @@ import {fail,text} from '../../family/team-chat/domain'
 import {Context,conversationEvent} from './context'
 import {outcome} from './read'
 import {enqueueOutcome} from '../../notify/queue'
+import {closeProposalNotice,requestDay} from './request-followups'
 const deadline=(value:any)=>value==null||value===''?null:typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))?value:fail(400,'Invalid deadline')
 // One current card per commitment: a newer notice for the same outcome closes the recipient's earlier open or snoozed ones.
 function closeSuperseded(id:string){return `UPDATE nook_attention SET state='done',snooze_until=NULL WHERE outcome=? AND user=(SELECT CASE WHEN o.status='proposed' THEN o.assignee ELSE o.author END FROM nook_outcomes o WHERE o.id=?) AND state<>'done' AND event_seq<(SELECT max(n.event_seq) FROM nook_attention n WHERE n.outcome=nook_attention.outcome AND n.user=nook_attention.user)`}
@@ -24,6 +25,9 @@ export async function reviseOutcome(c:Context,id:string,input:Record<string,any>
  else if(input.action==='accept'){if(o.kind!=='commitment'||o.assignee!==c.uid||o.status!=='proposed')fail(403,'Only assignee may accept a proposal');status='accepted'}
  else if(input.action==='complete'){if(o.assignee!==c.uid||o.status!=='accepted')fail(403,'Only accepted assignee may report completion');status='reported-complete'}
  else{if(o.author!==c.uid)fail(403,'Only author may revise');if(['cancelled','reported-complete'].includes(o.status))fail(409,'Outcome is terminal');body=text(input.body);if(input.deadline!==undefined)due=deadline(input.deadline);status=o.kind==='commitment'?'proposed':'recorded'}
+ const resolved=status==='reported-complete'||status==='cancelled'
+ const wasOverdue=resolved&&o.assignee&&o.deadline&&o.deadline<(await requestDay(c,Date.now(),o.assignee,o.conversation)).today
+ const closeProposal=wasOverdue?[closeProposalNotice(c,id,o.assignee,o.conversation)]:[]
  const commit=['cancel','accept','complete'].includes(input.action)?c.batch.bind(c):c.writeBatch.bind(c)
- await commit([...c.event(o.conversation,'outcome',id),c.sql('UPDATE nook_outcomes SET body=?,status=?,deadline=?,version=version+1 WHERE id=?',body,status,due,id),c.sql('INSERT INTO nook_outcome_versions VALUES(?,?,?,?,?,?)',id,o.version+1,c.uid,body,status,due),...route(c,id,o.version+1),...c.attribution(id)],o.conversation,'EXISTS(SELECT 1 FROM nook_outcomes WHERE id=? AND version=? AND status=? AND author=? AND assignee IS ?)',[id,o.version,o.status,o.author,o.assignee]);await c.hint();return outcome(c,id)
+ await commit([...c.event(o.conversation,'outcome',id),c.sql('UPDATE nook_outcomes SET body=?,status=?,deadline=?,version=version+1 WHERE id=?',body,status,due,id),c.sql('INSERT INTO nook_outcome_versions VALUES(?,?,?,?,?,?)',id,o.version+1,c.uid,body,status,due),...closeProposal,...route(c,id,o.version+1),...c.attribution(id)],o.conversation,'EXISTS(SELECT 1 FROM nook_outcomes WHERE id=? AND version=? AND status=? AND author=? AND assignee IS ?)',[id,o.version,o.status,o.author,o.assignee]);await c.hint();return outcome(c,id)
 }

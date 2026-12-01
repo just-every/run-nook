@@ -2076,8 +2076,8 @@ Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 0 | 17 | 0 | 17 |
-| Target and push further | 2 | 92 | 48 | 142 |
-| All | 2 | 109 | 48 | 159 |
+| Target and push further | 2 | 93 | 47 | 142 |
+| All | 2 | 110 | 47 | 159 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -2219,7 +2219,7 @@ Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290
 | `NOOK-055` | Accountable commitment assistant | push-further | partial | `src/platform/storage/outcomes.ts`; `src/family/team-chat/attention.ts`; `tests/storage-flows.mjs`; `tests/browser.mjs` | Human proposals, exact assignee acceptance, revision and completion reports ship; agent extraction, evidence tracking and controls are missing. |
 | `NOOK-056` | Decisions that stay current | push-further | partial | `src/platform/storage/outcomes.ts`; `src/platform/storage/outcome-history.ts`; `tests/storage-flows.mjs` | Human versioned decisions and source links ship; contradiction monitoring and proposed agent resolution are missing. |
 | `NOOK-057` | Calm follow-through across linked systems | push-further | partial | `src/notify/run.ts`; `src/family/team-chat/attention.ts`; `src/platform/storage/outcomes.ts`; `tests/notify-journey.mjs`; `tests/attention.mjs` | Human obligations and calm routing ship; connected-system reconciliation, batched agent updates and external-action grants are missing. |
-| `NOOK-058` | Stale handoffs and proposed resolution | push-further | missing |  | No implementing source/test; acceptance journey above is pending. |
+| `NOOK-058` | Stale handoffs and proposed resolution | push-further | partial | `src/platform/storage/read.ts`; `src/chat/AttentionView.tsx`; `tests/request-followup.mjs`; `tests/team-portability.test.mjs` | Attention distinguishes date-based requests awaiting agreement from overdue accepted commitments for current assignees, with links, suggested next steps and personal triage that survives backup and restore. Dependency monitoring, alternate-assignee proposals and policy-controlled escalation remain open. |
 | `NOOK-059` | Visible and controllable agent execution | push-further | partial | `src/agent-door/context.server.ts`; `agent-surface.json`; production-door conformance 1249/1249 | Immediate CORE policy, Pause, review and replay run. Queued continuation, wider native attribution and control journeys remain incomplete. |
 | `SURFACE-001` | Conversation specialist registry | target | partial | `src/agent-door/registry.server.ts`; `agent-surface.json`; production-door conformance 1249/1249 | Fourteen native internal tools are mapped. The target table remains unchanged; sends, forwards, reminders and the other supported native verbs still need adapters. |
 | `SURFACE-002` | Exposure and sensitive-data classification | target | partial | `src/agent-door/context.server.ts`; production-door conformance 1249/1249 | Standard internal work and commitment decisions are exercised; external-audience note work refuses. External and sensitive effect classification remain incomplete. |
