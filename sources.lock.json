@@ -7661,7 +7661,7 @@
       "executable": false
     },
     "src/team/bulk-invitations.server.ts": {
-      "sha256": "1227af410fa633118eb9c041d53067dbc1c195034e8f500c9f02ea2329a1e944",
+      "sha256": "046552604bbf6ffef943a973e59baf5eed2710cd521d5a45dd835b8d0608e62e",
       "executable": false
     },
     "src/team/BulkInvitations.tsx": {
@@ -8817,7 +8817,7 @@
       "executable": false
     },
     "tests/team-bulk.mjs": {
-      "sha256": "95a9dcea8085625600f6bd40753418e4e3edb8f96578876e9e29dd5fe396de09",
+      "sha256": "b1d869e32621061aecf63e02d5ccb3cffa28576b4ef76bc90a403bcc11bcc627",
       "executable": false
     },
     "tests/team-image.test.mjs": {

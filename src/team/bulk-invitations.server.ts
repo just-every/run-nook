@@ -40,7 +40,9 @@ async function check(c:Context,rows:Row[]):Promise<Checked[]>{
  if(inviter!=='owner'&&inviter!=='admin')fail(403,'Bulk invitations are restricted to an authorized owner or admin')
  const normalized=rows.map(r=>{try{return address.test(r.email)?normalizeEmail(r.email) as string:''}catch{return ''}})
  const emails=JSON.stringify(normalized.filter(Boolean))
- const accounts=new Map((await c.rows('SELECT lower(email) AS email,status FROM oa_operators WHERE lower(email) IN (SELECT value FROM json_each(?))',[emails])).map((r:any)=>[r.email,r.status]))
+ const accounts=new Map((await c.rows(`SELECT lower(o.email) AS email,o.status FROM oa_operators o
+  WHERE lower(o.email) IN (SELECT value FROM json_each(?))
+  AND NOT (o.status='inactive' AND o.role='member' AND EXISTS(SELECT 1 FROM oa_invitation_cancellations x WHERE x.operator_id=o.id))`,[emails])).map((r:any)=>[r.email,r.status]))
  const pending=new Set((await c.rows("SELECT email FROM nook_invite_plans WHERE email IN (SELECT value FROM json_each(?)) AND state='prepared'",[emails])).map((r:any)=>r.email))
  const channels=await c.rows("SELECT c.id,c.name FROM nook_conversations c JOIN nook_members m ON m.conversation=c.id WHERE m.user=? AND c.kind<>'dm' AND NOT EXISTS(SELECT 1 FROM nook_channel_settings WHERE conversation=c.id AND archived=1) AND (SELECT count(*) FROM nook_members cap WHERE cap.conversation=c.id)<1000",[c.uid])
  const byName=new Map(channels.map((ch:any)=>[ch.name.toLowerCase(),ch.id]))

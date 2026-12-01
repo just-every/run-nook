@@ -83,5 +83,14 @@ export async function runBulkInvitations({origin,call,json,launch,review,member,
  assert.ok(token,'synthetic confirmation token');
  const late=await post('/auth/confirm',{token},{status:400});
  assert.equal(late.headers.has('set-cookie'),false,'an expired invitation cannot issue a session');
- assert.equal((await people()).find(p=>p.email===email(56)).status,'invited','late confirmation did not admit the guest');
+ const pendingGuest=(await people()).find(p=>p.email===email(56));
+ assert.equal(pendingGuest.status,'invited','late confirmation did not admit the guest');
+ await post('/auth/invite/cancel',{operatorId:pendingGuest.id});
+ const replacementCsv=row(56,futureDate);
+ const replacement=await json('/api/team/invitations/preview',{method:'POST',body:{csv:replacementCsv}});
+ assert.equal(replacement.rows[0].status,'ok','a cancelled guest invitation can be replaced');
+ assert.deepEqual(await json('/api/team/invitations/bulk',{method:'POST',body:{csv:replacementCsv,confirm:true}}),{sent:1,failed:[],remaining:0});
+ await post('/auth/confirm',{token},{status:400});
+ const renewed=await signIn(origin,email(56),{requestLink:false});
+ assert.deepEqual(await visible(renewed.cookie),[review.id],'the replacement grants only its selected channel');
 }
