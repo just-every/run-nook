@@ -2,13 +2,14 @@ import {retainedRefresh} from './refresh-browser-support.mjs'
 import {importedPreviewFiles} from './file-preview-fixture.mjs'
 import {createRequire} from 'node:module'
 import {zipFixture} from './slack-import/fixture.mjs'
+import {eicar} from './scanner-edge.mjs'
 const require=createRequire(import.meta.url)
 import {chromium,expect} from '@playwright/test'
 import {mkdir,readFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 
-export async function filesBrowser({origin,owner,member,destination,sql}){
+export async function filesBrowser({origin,owner,member,destination,sql,setScannerAvailable}){
  const base=typeof origin==='function'?origin():origin
  const call=async(path,body,person=owner)=>{
   const response=await fetch(base+path,{method:'POST',headers:{cookie:person.cookie,origin:base,'content-type':'application/json'},body:JSON.stringify(body)})
@@ -24,6 +25,29 @@ export async function filesBrowser({origin,owner,member,destination,sql}){
     const [name,...value]=member.cookie.split('=');await context.addCookies([{name,value:value.join('='),url:base}])
     const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error')errors.push(message.text())})
     const room=await call('/api/conversations',{name:'Customer rollout documents '+width,kind:'private',participants:[member.user.id]})
+    const scanFiles=[]
+    try{
+     for(const [name,bytes,status] of [['clean','Synthetic launch checklist','Clean'],['eicar',eicar,'Quarantined'],['pending','Scanner unavailable','Scanning']]){
+      setScannerAvailable(name!=='pending')
+      const filename=`synthetic-${name}-${width}.txt`;
+      const file=await call(`/api/conversations/${room.id}/attachments`,{name:filename,mime:'text/plain',data:Buffer.from(bytes).toString('base64'),intent:crypto.randomUUID()})
+      scanFiles.push({file,status})
+     }
+     await call(`/api/conversations/${room.id}/messages`,{body:'Synthetic scan fixtures',attachments:scanFiles.map(({file})=>file.id),intent:crypto.randomUUID()})
+     await page.goto(base+'/app?conversation='+room.id)
+     for(const {file,status} of scanFiles){
+      const row=page.locator('.file-row').filter({hasText:file.name});
+      await expect(row.getByRole('status')).toContainText(status);
+      await expect(row.locator('a[download]')).toHaveCount(status==='Clean'?1:0);
+      await expect(row.getByText('Preview '+file.name,{exact:true})).toHaveCount(status==='Clean'?1:0);
+     }
+    }finally{
+     setScannerAvailable(true)
+     for(const {file,status} of scanFiles)if(status!=='Clean'){
+      const response=await fetch(base+'/api/attachments/'+file.id,{method:'PATCH',headers:{cookie:owner.cookie,Origin:base,'Content-Type':'application/json'},body:JSON.stringify({delete:true})});
+      assert.equal(response.status,200,await response.text())
+     }
+    }
     const uploadPage=await context.newPage();
     try{
      const content=Buffer.alloc(8*1024*1024+17,65),filename='synthetic-nook-resume-'+width+'.zip';let dropped=false,firstParts=0;
@@ -69,7 +93,7 @@ export async function filesBrowser({origin,owner,member,destination,sql}){
     if(width===1440)await retainedRefresh(page,{path:'/api/files',target:textCard,mutate:()=>call(`/api/conversations/${room.id}/messages`,{body:'Customer rollout status update',intent:crypto.randomUUID()})})
     if(destination)await page.screenshot({animations:'disabled',path:resolve(destination,`files-${width}.png`)})
     await page.getByLabel('Conversation',{exact:true}).selectOption('')
-    for(const file of [document,...inert]){const card=page.getByRole('article',{name:'File '+file.name,exact:true});await card.getByText('Preview '+file.name,{exact:true}).click();await expect(card.getByRole('textbox')).toHaveCount(0);await expect(card.getByLabel('Preview of '+file.name,{exact:true})).toBeVisible();if(file.name.endsWith('.csv')||file.name.endsWith('.zip')){await expect(card.getByLabel('Preview of '+file.name,{exact:true})).toContainText('<img src=x onerror=alert(1)>');await expect(card.locator('img')).toHaveCount(0)}if(file.name==='synthetic-nook-long.txt')await expect(card.getByRole('status')).toContainText('Truncated preview')}
+    for(const file of [document,...inert]){const card=page.getByRole('article',{name:'File '+file.name,exact:true});await card.getByText('Preview '+file.name,{exact:true}).click();await expect(card.getByRole('textbox')).toHaveCount(0);await expect(card.getByLabel('Preview of '+file.name,{exact:true})).toBeVisible();if(file.name.endsWith('.csv')||file.name.endsWith('.zip')){await expect(card.getByLabel('Preview of '+file.name,{exact:true})).toContainText('<img src=x onerror=alert(1)>');await expect(card.locator('img')).toHaveCount(0)}if(file.name==='synthetic-nook-long.txt')await expect(card.locator('.file-inert-preview').getByRole('status')).toContainText('Truncated preview')}
     await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});assert.deepEqual(await page.evaluate(async()=>{const r=await window.axe.run(document.querySelector('.page-content'));return r.violations.filter(v=>['serious','critical'].includes(v.impact))}),[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(await page.evaluate(()=>window.__rerHydration?.count??0),0)
     const zipCard=page.getByRole('article',{name:'File synthetic-nook-archive.zip',exact:true});await zipCard.scrollIntoViewIfNeeded();if(destination)await page.screenshot({animations:'disabled',path:resolve(destination,`inert-previews-${width}.png`)})
     await page.getByLabel('Conversation',{exact:true}).selectOption(room.id)

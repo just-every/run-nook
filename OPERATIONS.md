@@ -74,6 +74,46 @@ the same mail mode. Production auth requires the exact HTTPS origin,
 `AUTH_LOCAL=false` and Cloudflare's `CF-Connecting-IP`.
 
 
+## Attachment scanning
+
+New chat uploads stay private and pending until the installation's scanner
+returns a clean verdict. Attachments with a detected signature are quarantined.
+People can see the file's status in chat and Files. A held file cannot be
+opened, previewed, forwarded with bytes, or scheduled. A readable export
+records an omission for held bytes. A native archive waits for pending scans
+or removal of held files, so it cannot serve as a quarantine download.
+
+Run a dedicated ClamAV instance under your company's control. Run
+`freshclam` as a service with `Checks 24` and `NotifyClamd` pointing to
+the installation's clamd configuration so the daemon reloads the updated
+databases. Use a private `LocalSocket` accessible to the bridge account.
+Set `AlertExceedsMax yes` so extraction limits are reported as failed
+scans. Set `StreamMaxLength` and `MaxFileSize` at least as high as your
+Nook upload policy and size `MaxScanSize` for archive expansion. Nook holds
+files pending if the daemon is unavailable or its reported database is
+older than 48 hours.
+
+Run `node --env-file=/path/to/owner-only-scanner.env scripts/attachment-scanner.mjs`
+on the scanner host. The file needs `CLAMD_SOCKET` and a private random
+`NOOK_SCANNER_TOKEN` of at least 32 characters. The bridge binds loopback
+port 3311 by default (`NOOK_SCANNER_PORT` overrides it). Front `/scan` with
+your HTTPS reverse proxy for a hosted Worker. Let the proxy stream requests up
+to your upload limit and wait for the scan response. Keep the clamd socket
+private and exclude request headers and bodies from proxy logs.
+
+Set `NOOK_SCANNER_URL` to the bridge's full `/scan` URL and provide the same
+`NOOK_SCANNER_TOKEN` in the Worker's owner-only deploy environment file.
+The owner deploy accepts both through `--env-file` and can update them with
+`--set-secret NOOK_SCANNER_URL,NOOK_SCANNER_TOKEN`. For local development, add
+the settings to the checkout's private `.dev.vars` after setup and restart
+`rer dev`. Local development also accepts an HTTP loopback URL.
+
+During an outage the workspace automatically retries pending files while
+the scanner is configured. The uploader can also retry the same upload
+intent after service returns. A quarantined attachment can be removed
+through the ordinary file removal control. A clean result means ClamAV
+detected no known signature in that scan.
+
 ## Email notifications
 
 C14 in CONTRACT.md is the delivery contract. What an operator needs to know:

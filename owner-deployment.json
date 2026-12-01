@@ -63,6 +63,16 @@
       "binding": "MAIL_RELAY_URL",
       "environment": "MAIL_RELAY_URL",
       "optional": true
+    },
+    {
+      "binding": "NOOK_SCANNER_URL",
+      "environment": "NOOK_SCANNER_URL",
+      "optional": true
+    },
+    {
+      "binding": "NOOK_SCANNER_TOKEN",
+      "environment": "NOOK_SCANNER_TOKEN",
+      "optional": true
     }
   ],
   "originVar": "AUTH_ORIGIN",

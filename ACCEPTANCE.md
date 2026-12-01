@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 1 | 88 | 51 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 1 | 105 | 53 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -1078,11 +1078,11 @@ Core · target · **partial** · From NOOK-061 · Cites BASE-INPUT-003
 2. Block `.exe` as admin and see app, API and webhook uploads refused with no stored bytes; a file of 1 GiB plus one byte is refused.
 
 **Evidence.** `tests/files.mjs`; `tests/files-browser.mjs`; `docs/file-previews.md`; `src/files/policy.server.ts`; `src/files/FilePolicySettings.tsx`; `migrations/0092_file_policy.sql`; `tests/file-policy-journey.mjs`; `src/files/resumable.server.ts`; `src/files/resumable-client.ts`; `migrations/0094_resumable_uploads.sql`; `tests/archive-roundtrip.mjs`
-**Gap.** Native uploads have ordered 8 MiB resumable private R2 chunks, declared intent/size/hash, verified whole-object completion, one existing attachment binding and owner policy up to 1 GiB; default remains 25 MiB. A near-1 GiB scale point and live R2 provider-failure proof are NOT RUN. Incomplete uploads refuse archive creation by name until reconciled; completed uploads restore without multipart state. Expired parts are retired and a cleared reservation keeps its old intent refused. Uncertain provider operations can require paused reconciliation. Office/HEIC/GIF/video previews, the installation-owned scanner and quarantine remain unbuilt; no file is labelled safe. Metadata-first restricted import admission remains unbuilt; restricted history captures are refused before storing bytes.
+**Gap.** Native uploads have ordered 8 MiB resumable private R2 chunks, declared intent/size/hash, verified whole-object completion, one existing attachment binding and owner policy up to 1 GiB; default remains 25 MiB. A near-1 GiB scale point and live R2 provider-failure proof are NOT RUN. Incomplete uploads refuse archive creation by name until reconciled; completed uploads restore without multipart state. Expired parts are retired and a cleared reservation keeps its old intent refused. Uncertain provider operations can require paused reconciliation. Office/HEIC/GIF/video previews remain unbuilt. Native attachment scanning and quarantine are tracked by NOOK-111. Metadata-first restricted import admission remains unbuilt; restricted history captures are refused before storing bytes.
 
 #### NOOK-111 — Malware scanning and quarantine
 
-Core · target · **missing** · From NOOK-061 · Cites BASE-INPUT-003
+Core · target · **partial** · From NOOK-061 · Cites BASE-INPUT-003
 
 **Requirement.** Every upload is malware-scanned (owned signature engine or a disclosed scanning subprocessor, signatures updated at least daily) before anyone else can download or preview it, and uploader and recipients see `scanning`, `clean`, `quarantined` or `scan failed`. A quarantined file has no download or preview path except an audited security-admin door, and the uploader sees why; a scanner outage holds files in `scanning` (or, by explicit owner policy, releases them labeled `not scanned`), never a silent clean.
 
@@ -1090,8 +1090,8 @@ Core · target · **missing** · From NOOK-061 · Cites BASE-INPUT-003
 1. Upload the EICAR test file and see it quarantined for uploader and recipients with no download or preview path.
 2. Stop the scanner and see new files held as scanning.
 
-**Evidence.** None.
-**Gap.** Malware scanner, quarantine, scanner-outage policy and signature-update workflow are absent.
+**Evidence.** `tests/files.mjs`; `tests/files-browser.mjs`; `src/files/scanner.server.ts`; `scripts/attachment-scanner.mjs`; `migrations/0109_attachment_scanning.sql`; `OPERATIONS.md`
+**Gap.** Both native upload routes scan through an installation-owned ClamAV bridge. Scanning, failed and quarantined files stay inaccessible; current participants see status and only a clean verdict unlocks new bytes. Pending scans have durable retries. The tests exercised clean and EICAR verdicts with the local daemon. The operator runs the daily signature updater; live hosted scanner and ongoing update workflow proof, an audited security-admin retrieval door and scanning embedded history imports remain open.
 
 #### NOOK-062 — Private notification preview levels
 

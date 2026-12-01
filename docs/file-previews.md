@@ -6,7 +6,12 @@ Text previews show at most 64 KiB with a visible truncated marker. ZIP previews 
 
 The composer accepts native files under the owner’s file policy. Larger files and additional file types use ordered, resumable 8 MiB chunks in private R2, with a 1 GiB installation ceiling and a 25 MiB default owner limit. CSV and ZIP files can be attached directly. Preview limits remain separate from upload admission; additional file types download as attachments.
 
-No file is labeled clean or scanned. Malware scanning, quarantine and office/media previews remain unbuilt. A near-1 GiB scale run and live R2 transport proof have not been performed.
+New chat uploads show their scan status in the composer, chat and Files.
+During scanning, after a failed scan, or in quarantine, neither preview nor
+download is available. A clean scan means the installation's ClamAV scanner
+detected no known signature. Existing files and imported history retain
+their original access. Office and remaining media previews, a near-1 GiB
+scale run and live R2 transport proof remain open.
 
 ## Owner file policy
 
@@ -16,7 +21,8 @@ The policy applies before new native, clip, imported-file and scheduled-copy byt
 
 While either restriction is set, all new history-import capture uploads are refused before staging their embedded bytes. Admitting only permitted embedded files needs a verified metadata-first import door and is not implemented. No files are silently dropped from an import. With the default policy, imported files still cross the same per-file admission before private storage.
 
-This policy does not scan files. Scanning, quarantine and the pluggable installation-owned signature engine remain unbuilt; no file is marked scanned, clean or safe and no external scanning recipient is added.
+The owner runs the scanner for the installation. See the
+[attachment scanning setup](../OPERATIONS.md#attachment-scanning).
 
 ## Resume an interrupted upload
 

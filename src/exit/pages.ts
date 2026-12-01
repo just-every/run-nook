@@ -22,10 +22,10 @@ export async function stepJob(c:Context,id:string){
  const cursor:ExportCursor=JSON.parse(job.cursor_json),{page,rows,dataset}=await readPage(c,id,cursor,job.pages)
  let files=0,bytes=0,omissions=0
  for(const record of page.records){
-  if(record.type==='files'&&record.data.state==='attached'){
+  if(record.type==='files'&&record.data.link){
    await fileBytes(c,id,record.data.id);files++;bytes+=record.data.size
   }
-  if(record.type==='files'&&record.data.state==='deleted')omissions++
+  if(record.type==='files'&&record.data.omission)omissions++
   omissions+=(record.data.omissions??[]).length
  }
  const counts=JSON.parse(job.counts_json) as Record<string,number>

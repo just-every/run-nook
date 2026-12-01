@@ -13,7 +13,7 @@ const liveFiles=`WITH args AS (SELECT ? AS user,? AS messages)
  SELECT a.id,a.message,a.conversation,a.name,a.mime,a.size,a.sha256,a.object_key
  FROM json_each((SELECT messages FROM args)) requested
  JOIN nook_attachments a ON a.message=requested.value CROSS JOIN args
- WHERE a.state='attached'
+ WHERE a.state='attached' AND a.scan_status IN ('legacy','clean')
  AND EXISTS(SELECT 1 FROM nook_members member WHERE member.conversation=a.conversation AND member.user=args.user AND ${allowedGrant('member.user','member.conversation')})
  AND NOT EXISTS(SELECT 1 FROM nook_import_channels ch JOIN nook_imports j ON j.id=ch.job WHERE ch.conversation=a.conversation AND (j.state<>'complete' OR NOT (${publishedImport})))
  AND (EXISTS(SELECT 1 FROM nook_messages m WHERE m.id=a.message AND m.conversation=a.conversation AND m.deleted=0)
