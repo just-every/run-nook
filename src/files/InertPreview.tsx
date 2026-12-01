@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 export function InertPreview({attachment,accessEpoch,onDenied}:{attachment:{id:string;name:string;mime:string};accessEpoch:string;onDenied:()=>void}){
- const zip=attachment.mime==='application/zip'||/\.zip$/i.test(attachment.name)&&['application/octet-stream','text/plain'].includes(attachment.mime),supported=zip||['text/plain','text/csv'].includes(attachment.mime),[open,setOpen]=useState(false),[result,setResult]=useState<{text:string;truncated:boolean}|null>(null),[failed,setFailed]=useState(false)
+ const zip=attachment.mime==='application/zip'||/\.zip$/i.test(attachment.name)&&['application/octet-stream','text/plain'].includes(attachment.mime),supported=zip||['text/plain','text/csv','application/pdf'].includes(attachment.mime),[open,setOpen]=useState(false),[result,setResult]=useState<{text:string;truncated:boolean}|null>(null),[failed,setFailed]=useState(false)
  useEffect(()=>{const controller=new AbortController();setResult(null);setFailed(false)
   if(!supported||!open)return
   void(async()=>{try{

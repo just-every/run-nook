@@ -4,6 +4,7 @@ import {zipFixture} from './slack-import/fixture.mjs'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {sourceDoor} from './import-fixture.mjs'
+import {searchPdf} from './search.mjs'
 
 export async function filesJourney({owner,registered,post,patch,get,request,check,restart,origin,sql,validateArchive}){
  await check('NOOK-061 ordered multipart resumes after restart and verifies bytes before one binding',async()=>{
@@ -54,6 +55,20 @@ export async function filesJourney({owner,registered,post,patch,get,request,chec
   const current=(await get('/api/team/file-policy')).data;await patch('/api/team/file-policy',{...current,maxBytes:policy.maxBytes,blockedExtensions:policy.blockedExtensions});
  });
  await inertPreviewJourney({owner,registered,post,get,check,origin})
+ await check('NOOK-061 PDF text uses the private preview route',async()=>{
+  const member=await registered('PdfPreviewColleague')
+  const room=(await post('/api/conversations',{name:'PDF previews',kind:'private',participants:[member.user.id]})).data
+  const text='Synthetic PDF rollout notes'
+  const file=(await post(`/api/conversations/${room.id}/attachments`,{name:'rollout.pdf',mime:'application/pdf',data:searchPdf(text).toString('base64'),intent:crypto.randomUUID()})).data
+  await post(`/api/conversations/${room.id}/messages`,{body:'PDF preview sample',attachments:[file.id],intent:crypto.randomUUID()})
+  const path=`/api/attachments/${file.id}/preview`
+  const preview=await get(path,member.cookie)
+  assert.equal(preview.raw,text)
+  assert.match(preview.response.headers.get('content-type'),/^text\/plain/)
+  assert.equal(preview.response.headers.get('cache-control'),'private, no-store')
+  await post(`/api/conversations/${room.id}/members`,{user:member.user.id,remove:true})
+  await get(path,member.cookie,404)
+ })
  const member=await registered('FilesColleague'),outside=await registered('FilesOutside')
  const room=(await post('/api/conversations',{name:'Customer launch files',kind:'private',participants:[member.user.id]})).data
  const upload=async(name,body,person=owner,mime='text/plain')=>(await post(`/api/conversations/${room.id}/attachments`,{name,mime,data:Buffer.from(body).toString('base64'),intent:crypto.randomUUID()},person.cookie)).data

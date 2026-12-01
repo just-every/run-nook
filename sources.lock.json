@@ -5773,7 +5773,7 @@
       "executable": false
     },
     "src/chat/TextPreview.tsx": {
-      "sha256": "0f708ba07936d998ab41d86b12375a676030c112934e1d66ea869de44ed68fdd",
+      "sha256": "20fc6d20c68f5e6388220040a526447b6825a4f6d9db6a255be8d2650c046add",
       "executable": false
     },
     "src/chat/ThreadsView.tsx": {
@@ -6213,7 +6213,7 @@
       "executable": false
     },
     "src/files/InertPreview.tsx": {
-      "sha256": "971408a41e7dfa03d96d6766cf97efb6184675abc68dded596ebdcdae005d0c8",
+      "sha256": "8e1d94f6931f7b4eaa0d16fb8ad981e1ce0e4b71a3314f0e73c9950a5553437b",
       "executable": false
     },
     "src/files/policy.server.ts": {
@@ -7945,7 +7945,7 @@
       "executable": false
     },
     "src/team/preview.server.ts": {
-      "sha256": "1df2f524669e8e9d8b6bb60f30889451b38d9e249440d35c98fe3cc69e8c2d0f",
+      "sha256": "ea5f4e3588deb4867ce4cb45dfa373ce7006eb34367b8a9ada14ab3ac4955e42",
       "executable": false
     },
     "src/team/PushControl.tsx": {
@@ -8233,7 +8233,7 @@
       "executable": false
     },
     "tests/files.mjs": {
-      "sha256": "9db68de7031ca04c51ff45612cde14e715ec43ac0dd08c61042b333f150778c7",
+      "sha256": "56087d828c40f7d4d2115b317cf9a41dd7667f008f57384b9e849aae78cd9e65",
       "executable": false
     },
     "tests/google-chat-import/browser.mjs": {
