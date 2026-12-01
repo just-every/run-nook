@@ -52,6 +52,14 @@ Open **All unreads**, the row at the head of the conversation list (in the sideb
 
 In a group DM’s **Details**, choose a private channel name and **Convert to private channel**. Its full history and original participants move together, with the same message, thread and file IDs. The fixed DM becomes read-only with a link to the channel. Only an original participant may convert it, and every original participant must still have access; restore missing access explicitly before converting. Later invitations follow normal private-channel permissions and disclose full history.
 
+## Browser huddles
+
+In a channel or DM, choose **Start or join huddle** or send `/huddle` from the composer. Choose **Join with voice** or **Join with video**. You can mute, turn your camera on or off, and choose a screen or window with **Share screen**. Choose **Leave huddle** when you’re done.
+
+Two people can join. **Copy huddle link** gives the other member a way to open the same call. The link requires a signed-in account with current conversation access. When access to an active call is removed, Nook closes that call room and the remaining member can join again.
+
+Your workspace owner must configure a LiveKit server to make calls available. [See where call media goes](privacy.md#where-the-data-goes).
+
 ## Scheduled messages
 
 Write in a conversation or thread, attach files and choose **Schedule for later**. For a new text message, use **Conversation options → Schedule message**. Review the owner, current audience, files and first send times. Choose a named time zone and either a one-off time or a daily, weekday, weekly or monthly recurrence with an end date. Times may be scheduled up to a year ahead; a series may run for up to a year after its first occurrence.

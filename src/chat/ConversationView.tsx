@@ -1,3 +1,5 @@
+import {huddleHref} from '../family/team-chat/huddles'
+import './huddle.css'
 import {FilesView} from '../files/FilesView'
 import './conversation-files.css'
 import {RecapPanel} from '../recaps/RecapPanel'
@@ -134,6 +136,7 @@ export function ConversationView({users,conversations,filesRevision,recapOpened,
  const recap=recapOpened&&<RecapPanel onClose={closeRecap} conversation={c.id} thread={route.thread} revision={c.seq} privateSignal={privateSignal} onOpen={(focus,thread)=>navigate({view:'chat',conversation:c.id,focus,thread:thread??focus,panel:null,before:null,threadBefore:null})}/>
  return <div className={'body-grid'+(route.thread?' has-thread':'')+(showOutcomes||showNotes||showFiles?' showing-outcomes':'')}>
   <section className="chat" aria-label={name}>
+   {!route.thread&&!c.archived&&!c.convertedTo&&<div className="conversation-huddle"><a className="soft-button" href={huddleHref(c.id)}>Start or join huddle</a></div>}
    {!route.thread&&c.kind!=='dm'&&<BookmarksBar conversation={c.id}/>}
    {!route.thread&&recap}
    <div className="log-frame">

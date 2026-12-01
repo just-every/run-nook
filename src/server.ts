@@ -50,6 +50,7 @@ import {theme} from './theme'
 import {staticAssetResponse} from './base/static-assets'
 import {deploymentHealth} from './base/deployment-health'
 import {workspaceSnapshot,readAcknowledgement} from './platform/storage/workspace'
+import {huddleConversation,huddleScope,joinHuddle} from './platform/storage/huddles'
 import {withRepository} from './platform/request.server'
 
 const api = new Hono<{ Bindings: Bindings }>()
@@ -75,6 +76,14 @@ api.all('/api/*', async c => {
  if(hasIntegrationToken(req))return (await integrationRequest(c.env,req,input as Record<string,unknown>))!
  // Authentication precedes route matching, including unknown protected paths.
  const session=await repository.authenticated(req.headers),exit=await readableExportRoute(session,req,input);if(exit)return exit
+ if(action==='conversations'&&sub==='huddle'&&p.length===4){
+  if(req.method==='GET')return c.json(await huddleScope(session,huddleConversation(id)))
+  if(req.method==='POST'){
+   if(req.headers.get('origin')!==url.origin||req.headers.has('signature-agent'))fail(403,'Huddles require a same-origin browser session.')
+   if(Object.keys(input).length)fail(400,'Huddle admission takes no options.')
+   return joinHuddle(session,huddleConversation(id))
+  }
+ }
  const team=await teamRoute(session,req,input);if(team)return team
  if(['ai-search','recaps'].includes(action)&&req.headers.has('signature-agent'))fail(403,'AI search is not available to agents')
  const transcript=await transcriptRoute(session,req.method,p,input as Record<string,unknown>,req.headers.has('signature-agent'));if(transcript)return c.json(transcript)
@@ -174,7 +183,8 @@ export default withDemo({
   if(url.pathname==='/auth/bootstrap' && (await env.DB.prepare('SELECT authority FROM nook_storage WHERE id=1').first<{authority:string}>())?.authority!=='normalized')return Response.json({error:'offline_storage_conversion_required'},{status:503,headers:{'Cache-Control':'no-store'}})
   if(url.pathname==='/auth/bootstrap' && !await env.DB.prepare('SELECT singleton FROM oa_bootstrap WHERE singleton=1').first() && await env.DB.prepare('SELECT id FROM nook_actors LIMIT 1').first())return Response.json({error:'identity_recovery_required'},{status:409,headers:{'Cache-Control':'no-store'}})
   if(url.pathname.startsWith('/auth/')) return await authRoute(env,request)??new Response('Not found',{status:404})
-  const application=url.pathname === '/app'||url.pathname.startsWith('/app/')
+  const huddle=url.pathname==='/huddle'
+  const application=huddle||url.pathname === '/app'||url.pathname.startsWith('/app/')
   const authentication=application?repository.authenticated(request.headers).then(()=>null,error=>error):null
   if(url.pathname === '/setup' || application) {
    // An owner who has not confirmed first-run setup is sent to /setup from every app route.
@@ -185,10 +195,15 @@ export default withDemo({
   if(application) {
    const error=await authentication
    if(error){if(error instanceof Fault&&error.status===401)return new Response(null,{status:307,headers:{Location:'/signin','Cache-Control':'no-store'}});throw error}
+   if(huddle){
+    try{await huddleScope(await repository.authenticated(request.headers),huddleConversation(url.searchParams.get('conversation')))}
+    catch(error){if(error instanceof Fault)return new Response(error.message,{status:error.status,headers:{'Cache-Control':'no-store','Content-Type':'text/plain; charset=utf-8','X-Content-Type-Options':'nosniff'}});throw error}
+   }
   }
   const response = await dispatch(request,() => api.fetch(request,env,execution),() => withRepository(repository,()=>start.fetch(request)))
   const isDocument = response.headers.get('content-type')?.includes('text/html')
   const headers = new Headers(response.headers); headers.set('Cache-Control',isDocument?'no-store, no-transform':'no-store'); headers.set('X-Content-Type-Options','nosniff')
+  if(huddle)headers.set('Referrer-Policy','no-referrer')
   const document=new Response(response.body,{status:response.status,statusText:response.statusText,headers})
   return isDocument?await editorDocument(document,env,request,application?repository.nativeSession(request.headers):undefined):document
  },

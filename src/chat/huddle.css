@@ -1,0 +1,26 @@
+.huddle-page .frame-nook { width: min(100%, 760px); padding-top: 40px; }
+.huddle-page .frame-card { text-align: start; }
+.huddle-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.frame-card .huddle-controls.frame-actions { display: flex; }
+.huddle-controls .frame-primary { width: auto; }
+.huddle-button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--brand-ink-soft);
+  border-radius: var(--brand-radius-pill);
+  background: var(--brand-card);
+  color: var(--brand-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.huddle-button:disabled { opacity: 0.55; cursor: wait; }
+.huddle-leave { background: var(--brand-rose-wash); }
+.huddle-page .frame-card nav { margin-top: 22px; }
+.huddle-people { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 0 16px; list-style: none; }
+.huddle-people li { padding: 2px 12px; background: var(--brand-rose-wash); border-radius: var(--brand-radius-pill); }
+.huddle-media { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px; }
+.huddle-media figure { min-width: 0; margin: 0 0 16px; }
+.huddle-media video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--brand-ink); border-radius: 8px; }
+.huddle-media figcaption { margin-top: 4px; font-size: 15px; overflow-wrap: anywhere; }
+.nook-app .conversation-huddle { display: flex; justify-content: flex-end; padding: 4px var(--s3); }

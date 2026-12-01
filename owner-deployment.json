@@ -63,6 +63,21 @@
       "binding": "MAIL_RELAY_URL",
       "environment": "MAIL_RELAY_URL",
       "optional": true
+    },
+    {
+      "binding": "LIVEKIT_URL",
+      "environment": "LIVEKIT_URL",
+      "optional": true
+    },
+    {
+      "binding": "LIVEKIT_API_KEY",
+      "environment": "LIVEKIT_API_KEY",
+      "optional": true
+    },
+    {
+      "binding": "LIVEKIT_API_SECRET",
+      "environment": "LIVEKIT_API_SECRET",
+      "optional": true
     }
   ],
   "originVar": "AUTH_ORIGIN",

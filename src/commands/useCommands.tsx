@@ -1,3 +1,4 @@
+import {huddleHref} from '../family/team-chat/huddles'
 import {formatTime} from '../chat/format-time'
 import {commandIntent} from './intents'
 import {useEffect,useRef,useState} from 'react'
@@ -42,7 +43,12 @@ export function useCommands(p:Props){
   try{
    if(name==='remind'){p.remind(body,saved);return true}
    if(name==='shrug')return false // Composer adds the shrug before saving the send intent.
-   if(name==='huddle'||name==='gif'){setPrompt({title:name==='huddle'?'Calls are unavailable':'GIF search is unavailable',text:name==='huddle'?'This installation has no calling service. No call was created.':'This installation has no GIF provider. No message was posted.'});return true}
+   if(name==='huddle'){
+    const conversation=room()
+    if(args)throw Error('Use /huddle without arguments in the conversation you want to call.')
+    saved();window.location.assign(huddleHref(conversation.id));return true
+   }
+   if(name==='gif'){setPrompt({title:'GIF search is unavailable',text:'This installation has no GIF provider. No message was posted.'});return true}
    if(name==='who'){const c=room(),members=await call<Person[]>(`conversations/${c.id}/members`);if(!p.signal.aborted){setPrompt({title:'Conversation members',text:members.map(x=>x.name).join(', ')});saved()}return true}
    if(name==='collapse'||name==='expand'){const c=room();localStorage.setItem(`nook:previews:${location.origin}:${p.user.id}:${c.id}`,name==='collapse'?'hidden':'shown');window.dispatchEvent(new Event('nook:previews'));saved();return true}
    if(name==='away'||name==='active'){confirm('Change availability',name==='away'?'Set yourself away?':'Set yourself active?',()=>call('broadcast/presence',{page:'availability-command',visible:document.visibilityState==='visible',zone:Intl.DateTimeFormat().resolvedOptions().timeZone,away:name==='away'}),saved);return true}

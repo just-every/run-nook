@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as ExportRouteImport } from './routes/export'
+import { Route as HuddleRouteImport } from './routes/huddle'
 import { Route as ImportsRouteImport } from './routes/imports'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
@@ -24,6 +25,11 @@ const AppRoute = AppRouteImport.update({
 const ExportRoute = ExportRouteImport.update({
   id: '/export',
   path: '/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HuddleRoute = HuddleRouteImport.update({
+  id: '/huddle',
+  path: '/huddle',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImportsRoute = ImportsRouteImport.update({
@@ -50,6 +56,7 @@ const DocsSlugRoute = DocsSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/app': typeof AppRoute
   '/export': typeof ExportRoute
+  '/huddle': typeof HuddleRoute
   '/imports': typeof ImportsRoute
   '/reports': typeof ReportsRoute
   '/docs/$slug': typeof DocsSlugRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/export': typeof ExportRoute
+  '/huddle': typeof HuddleRoute
   '/imports': typeof ImportsRoute
   '/reports': typeof ReportsRoute
   '/docs/$slug': typeof DocsSlugRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/app': typeof AppRoute
   '/export': typeof ExportRoute
+  '/huddle': typeof HuddleRoute
   '/imports': typeof ImportsRoute
   '/reports': typeof ReportsRoute
   '/docs/$slug': typeof DocsSlugRoute
@@ -75,13 +84,27 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/app' | '/export' | '/imports' | '/reports' | '/docs/$slug' | '/docs/'
+    | '/app'
+    | '/export'
+    | '/huddle'
+    | '/imports'
+    | '/reports'
+    | '/docs/$slug'
+    | '/docs/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/app' | '/export' | '/imports' | '/reports' | '/docs/$slug' | '/docs'
+  to:
+    | '/app'
+    | '/export'
+    | '/huddle'
+    | '/imports'
+    | '/reports'
+    | '/docs/$slug'
+    | '/docs'
   id:
     | '__root__'
     | '/app'
     | '/export'
+    | '/huddle'
     | '/imports'
     | '/reports'
     | '/docs/$slug'
@@ -91,6 +114,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   ExportRoute: typeof ExportRoute
+  HuddleRoute: typeof HuddleRoute
   ImportsRoute: typeof ImportsRoute
   ReportsRoute: typeof ReportsRoute
   DocsSlugRoute: typeof DocsSlugRoute
@@ -111,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/export'
       fullPath: '/export'
       preLoaderRoute: typeof ExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/huddle': {
+      id: '/huddle'
+      path: '/huddle'
+      fullPath: '/huddle'
+      preLoaderRoute: typeof HuddleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/imports': {
@@ -147,6 +178,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   ExportRoute: ExportRoute,
+  HuddleRoute: HuddleRoute,
   ImportsRoute: ImportsRoute,
   ReportsRoute: ReportsRoute,
   DocsSlugRoute: DocsSlugRoute,
