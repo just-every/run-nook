@@ -2782,7 +2782,7 @@
       "executable": false
     },
     "src/app-style/pages.css": {
-      "sha256": "1a0f973d1b947b21794294bd8a56e422ac8bb27c89562a21e3f4f046d0727518",
+      "sha256": "90b4ac865121337ddbb8e2c23ae11430f2a6b0d9ae1f440a3de2a9d619df0c62",
       "executable": false
     },
     "src/app-style/phone.css": {
@@ -8658,7 +8658,7 @@
       "executable": false
     },
     "tests/readable-export-browser.mjs": {
-      "sha256": "0a7f662de1e4c18fa61d10f9354c880775d16a682854f74bd3614f999bf7ff76",
+      "sha256": "55538f55a8ca3b80dfd0e8e94a00e6bbdde711f7c9e45d06f3cdbfce5f26bc18",
       "executable": false
     },
     "tests/readable-export.test.mjs": {

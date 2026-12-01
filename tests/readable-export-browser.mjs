@@ -41,7 +41,7 @@ export async function readableExportBrowser({origin,owner,member,outsider,destin
  try{
   await mkdir(destination,{recursive:true})
   for(const width of [1440,390]){
-   const description='Crew reference <WEST-01>'
+   const description=`Crew reference <WEST-01> ${width}`
    const room=await api('/api/conversations',{body:{name:'Launch handoff '+width,kind:'private',description,participants:[member.user.id]}})
    const send=(body,extra={})=>api(`/api/conversations/${room.id}/messages`,{body:{body,intent:crypto.randomUUID(),...extra}})
    const root=await send('Customer launch: confirm the support rotation before Thursday.')
@@ -57,7 +57,10 @@ export async function readableExportBrowser({origin,owner,member,outsider,destin
    const context=await browser.newContext({serviceWorkers:'block',viewport:{width,height:width===390?844:1000},acceptDownloads:true})
    try{
     await context.addCookies([cookie(owner)])
-    const page=await context.newPage();await page.goto(origin+'/app?conversation='+room.id)
+    const page=await context.newPage()
+    await page.goto(origin+'/app?view=channels')
+    await expect(page.locator('.channels-page').getByText(description,{exact:true})).toBeVisible()
+    await page.goto(origin+'/app?conversation='+room.id)
     await openConversationDetails(page)
     const scoped=page.getByRole('dialog').getByRole('region',{name:'Readable export',exact:true})
     await scoped.getByRole('checkbox',{name:/I will keep downloaded copies private/}).check()
