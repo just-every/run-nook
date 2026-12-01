@@ -27,6 +27,7 @@ export const normalizedPortability={
   if(table==='nook_erasure_receipts'&&row.state!=='complete')throw Error('finish_pending_erasure_before_export');
   if(table==='workspace')throw Error('normalize_storage_before_export');
   if(table==='nook_storage'&&(row.authority!=='normalized'||row.phase!=='ready'))throw Error('storage_not_ready');
+  if(table==='nook_attachments'&&['staged','attached'].includes(row.state)&&['scanning','quarantined','failed'].includes(row.scan_status))throw Error('resolve_attachment_scan_holds_before_export');
   if(table==='nook_attachments'&&row.state==='reserved'||table==='nook_imports'&&row.state!=='complete'||table==='nook_object_deletes'||table==='nook_upload_attempts')throw Error('reconcile_pending_object_work_before_export');
   if(table==='nook_actors'&&row.role!=='app'&&(!row.email||!row.role))throw Error('offline_identity_recovery_required');
   if(table==='nook_reminders'&&row.state==='pending')return {...row,state:'paused',reason:'Restored reminder: review a future time before resuming'};

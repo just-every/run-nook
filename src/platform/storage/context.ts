@@ -6,7 +6,9 @@ import {fail} from '../../family/team-chat/domain'
 import {operatorAuth,authBindings,type Bindings as AuthBindings} from '../operator-auth.server'
 import type {HuddleMediaBindings} from './huddle-media'
 import type {Session} from '../../base/modules/operator-auth/index.mjs'
-export type StorageBindings=AuthBindings & HuddleMediaBindings & {FILES:R2Bucket;CHAT_HUB:DurableObjectNamespace;ASSETS?:Fetcher;RER_DEPLOY_SOURCE?:string;RER_DEPLOY_FINGERPRINT?:string;RER_VERSION?:{id:string}}
+import type {ScannerBindings} from '../../files/scanner.server'
+
+export type StorageBindings=AuthBindings & HuddleMediaBindings & ScannerBindings & {FILES:R2Bucket;CHAT_HUB:DurableObjectNamespace;ASSETS?:Fetcher;RER_DEPLOY_SOURCE?:string;RER_DEPLOY_FINGERPRINT?:string;RER_VERSION?:{id:string}}
 export const authority=`(SELECT authority FROM nook_storage WHERE id=1)='normalized'`
 export const authFence=`EXISTS(SELECT 1 FROM oa_sessions s JOIN oa_operators o ON o.id=s.operator_id WHERE s.id=? AND s.operator_id=? AND s.operator_version=? AND o.version=s.operator_version AND o.status='active' AND ${productAccess('o.id')} AND s.revoked_at IS NULL AND s.expires_at>CAST(unixepoch('subsec')*1000 AS INTEGER))`
 // Unpublished imported history stays hidden, except a source import from the owner applying it.

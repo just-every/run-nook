@@ -1,10 +1,11 @@
+import {scanStatusLabel} from '../files/scan-status'
 import {ClipRecorder} from '../clips/ClipRecorder'
 import {useTyping} from '../personal/useTyping'
 import {useTeamBindings} from '../team/TeamBindings'
 import {ConfirmBroadcast} from '../broadcast/ConfirmBroadcast'
 import {useEffect,useId,useRef,useState} from 'react'
 import {api} from './api'
-import type {Message,Person} from './types'
+import type {FileRecord,Message,Person} from './types'
 import {useAttachmentUpload} from './useAttachmentUpload'
 import {usePrivateScope} from './usePrivateScope'
 import {IconAttach,IconClose,IconMention} from './icons'
@@ -56,6 +57,31 @@ export function Composer({restricted=false,groupMentionsEnabled=false,user,conve
   return ()=>controller.abort()
  },[conversation,groupMentionsEnabled,groupsOpen,hasGroups,privateSignal,request,revision,groupRefresh])
  const upload=useAttachmentUpload({conversation,isCurrent:active,getPending:()=>draftRef.current.upload,getCount:()=>draftRef.current.files.length,onPending:pending=>{if(!save({...draftRef.current,upload:pending},Boolean(pending))&&pending)throw Error('Upload was not started because its retry intent could not be saved in this browser.')},onUploaded:file=>save({...draftRef.current,upload:null,files:[...draftRef.current.files,file]}),onError})
+ useEffect(()=>{
+  const pending=draft.files.filter(file=>file.scan_status==='scanning')
+  if(!pending.length)return
+  const controller=new AbortController()
+  const signal=AbortSignal.any([privateSignal,controller.signal])
+  let timer:ReturnType<typeof setTimeout>
+  async function refreshScans(){
+   if(signal.aborted||!active())return
+   const results=await Promise.all(pending.map(async file=>{
+    const response=await fetch(`/api/uploads/${encodeURIComponent(file.id)}`,{signal,cache:'no-store'}).catch(()=>null)
+    if(!response?.ok)return null
+    return (await response.json().catch(()=>null) as {file:FileRecord|null}|null)?.file
+   }))
+   if(signal.aborted||!active())return
+   const completed=new Map(results.flatMap(file=>file?.scan_status&&file.scan_status!=='scanning'?[[file.id,file.scan_status] as const]:[]))
+   const current=draftRef.current
+   if(current.files.some(file=>file.scan_status==='scanning'&&completed.has(file.id))){
+    save({...current,files:current.files.map(file=>file.scan_status==='scanning'&&completed.has(file.id)?{...file,scan_status:completed.get(file.id)}:file)})
+   }else{
+    timer=setTimeout(refreshScans,3000)
+   }
+  }
+  timer=setTimeout(refreshScans,3000)
+  return ()=>{controller.abort();clearTimeout(timer)}
+ },[draft.files,privateSignal,key,isCurrent,viewCurrent])
  const formatting=useFormatting(user.id)
  const delivery=useCompositionDelivery({scope,active,privateSignal,getDraft:()=>draftRef.current,save,replace:next=>{draftRef.current=next;setDraft(next)},uploadBusy:()=>upload.isBusy()||clipBusy,override,beginWrite,sendMessage,onSent,onError,onCommand:team.onCommand,onReminder:team.onReminderCommand,focus:()=>textarea.current?.focus(),onStorageError:setStorageError})
  const {busy,confirmation,send}=delivery
@@ -124,7 +150,7 @@ export function Composer({restricted=false,groupMentionsEnabled=false,user,conve
     })}
    </div>}
   </div>}
-  {!!draft.files.length&&<div className="staged-files">{draft.files.map(f=><span key={f.id} role="group" aria-label={f.name}>{f.name}<button type="button" className="icon-button" disabled={locked} data-tooltip="Discard file" aria-label="Discard file" onClick={()=>void remove(f.id)}><IconClose/><span className="sr-only">Remove</span></button></span>)}</div>}
+  {!!draft.files.length&&<div className="staged-files">{draft.files.map(f=><span key={f.id} role="group" aria-label={f.name}>{f.name}{f.scan_status&&f.scan_status!=='legacy'&&<small role="status"> · {scanStatusLabel(f.scan_status)}</small>}<button type="button" className="icon-button" disabled={locked} data-tooltip="Discard file" aria-label="Discard file" onClick={()=>void remove(f.id)}><IconClose/><span className="sr-only">Remove</span></button></span>)}</div>}
   {parent&&<label className="check composer-broadcast"><input type="checkbox" checked={!!draft.channelBroadcast} disabled={locked} onChange={event=>save({...draftRef.current,channelBroadcast:event.target.checked})}/>Also send to #{name}</label>}
   {onSchedule&&<button type="button" className="schedule-draft text-button" disabled={locked||waitingForGroups||upload.uploading||Boolean(draft.upload)||!draft.body.trim()||overlength||override||draft.channelBroadcast} onClick={()=>onSchedule({body:draft.body,parent,mentions:messageIntent(draft,parent,override).mentions,groupMentions:selectedGroups,urgent:draft.urgent,urgentReason:draft.urgent?draft.reason:null,files:draft.files},()=>save(blankDraft()))}>Schedule for later</button>}
   <button className="send" disabled={clipBusy||busy||waitingForGroups||upload.uploading||Boolean(draft.upload)||!draft.body.trim()||(overlength&&!draft.plan)}>{busy?'Sending…':retry||draft.delivery==='failed'?'Retry send':'Send'}</button>

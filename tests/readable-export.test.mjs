@@ -1,4 +1,4 @@
-import {test,after} from 'node:test'
+import {test,after,mock} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {createRequire} from 'node:module'
@@ -8,6 +8,7 @@ import {join} from 'node:path'
 import {teamFixture} from './team-sql-support.mjs'
 import {attachImportDoor} from './slack-import/sqlite-service.mjs'
 import {zipFixture} from './slack-import/fixture.mjs'
+import {cleanScanner} from './scanner-edge.mjs'
 
 const require=createRequire(import.meta.url),wranglerRequire=createRequire(require.resolve('wrangler'))
 const {build}=wranglerRequire('esbuild'),dir=await mkdtemp(join(tmpdir(),'nook-readable-'))
@@ -15,9 +16,11 @@ after(()=>rm(dir,{recursive:true,force:true}))
 const outfile=join(dir,'export.mjs')
 await build({stdin:{contents:`export {Context} from './src/platform/storage/context';export {readableExportRoute} from './src/exit/routes';export {offlineHtml,jsonDocument,jsonLines} from './src/exit/format';export {write} from './src/platform/storage/commands';export {upload} from './src/platform/storage/files';export {react} from './src/team/reactions.server';`,resolveDir:process.cwd()},bundle:true,platform:'node',format:'esm',outfile,logLevel:'silent'})
 const code=await import(outfile),hash=bytes=>createHash('sha256').update(bytes).digest('hex')
+const scanner=cleanScanner(mock)
+after(scanner.close)
 async function fixture(){
  const f=await teamFixture(),objects=new Map()
- const env={DB:f.adapter,SESSION_SECRET:'synthetic-test-secret-at-least-thirty-two-characters',FILES:{
+ const env={...scanner.bindings,DB:f.adapter,SESSION_SECRET:'synthetic-test-secret-at-least-thirty-two-characters',FILES:{
   async put(key,value,{customMetadata}={}){objects.set(key,{bytes:new Uint8Array(value),customMetadata})},
   async get(key){const entry=objects.get(key);return entry?{size:entry.bytes.length,customMetadata:entry.customMetadata,arrayBuffer:async()=>entry.bytes.buffer,body:new ReadableStream({start(c){c.enqueue(entry.bytes);c.close()}})}:null},
   async head(key){const entry=objects.get(key);return entry?{size:entry.bytes.length,customMetadata:entry.customMetadata}:null},
@@ -34,13 +37,39 @@ async function fixture(){
   for(;;){const page=await json(actor,`/${job.id}/index?after=${after}`);pageIndex.push(...page.items);if(!page.hasMore)break;assert.ok(page.cursor>after);after=page.cursor}
   assert.equal(pageIndex.length,job.pages)
   for(const entry of pageIndex){const response=await door(actor,`/${job.id}/pages/${entry.ordinal}`),body=await response.text();assert.equal(hash(body),entry.sha256);const page=JSON.parse(body);assert.equal(page.records.length,entry.records);records.push(...page.records)}
-  for(const {data:file} of records.filter(r=>r.type==='files'&&r.data.state==='attached')){const response=await door(actor,`/${job.id}/files/${file.id}`),bytes=Buffer.from(await response.arrayBuffer());assert.equal(hash(bytes),file.sha256);assert.equal(bytes.length,file.size);files.push({id:file.id,sha256:file.sha256,size:file.size,base64:bytes.toString('base64')})}
+  for(const {data:file} of records.filter(r=>r.type==='files'&&r.data.link)){const response=await door(actor,`/${job.id}/files/${file.id}`),bytes=Buffer.from(await response.arrayBuffer());assert.equal(hash(bytes),file.sha256);assert.equal(bytes.length,file.size);files.push({id:file.id,sha256:file.sha256,size:file.size,base64:bytes.toString('base64')})}
   assert.equal(records.length,job.records);assert.equal(files.length,job.files);assert.equal(files.reduce((n,f)=>n+f.size,0),job.bytes)
   return {format:job.format,version:job.version,report:{...job,pageIndex},records,files}
  }
  return {...f,objects,context,person,signIn,door,json,finish,bundle}
 }
 const denied=(promise,status)=>assert.rejects(promise,error=>error.status===status)
+test('NOOK-047 scan retries preserve a readable export and held files carry an omission',async()=>{
+ const f=await fixture();try{
+  const c=f.context(f.owner)
+  const file=await code.upload(c,'launch',{name:'pending.txt',mime:'text/plain',bytes:new TextEncoder().encode('Private file'),intent:'scan-export'})
+  await code.write(c,'messages','launch',{body:'Pending attachment',attachments:[file.id],intent:'scan-message'})
+  f.db.prepare("UPDATE nook_attachments SET scan_status='scanning' WHERE id=?").run(file.id)
+
+  let job=await f.json(f.owner,'',{scope:'conversation',conversationId:'launch',custodyAccepted:true})
+  f.db.prepare('UPDATE nook_attachments SET scan_after=? WHERE id=?').run(Date.now()+120_000,file.id)
+  job=await f.finish(f.owner,job)
+  const bundle=await f.bundle(f.owner,job)
+  const record=bundle.records.find(record=>record.type==='files'&&record.data.id===file.id).data
+  assert.equal(record.scan_status,'scanning')
+  assert.equal(record.link,null)
+  assert.match(record.omission,/held by malware scanning/)
+  assert.deepEqual(bundle.files,[])
+  await denied(f.door(f.owner,`/${job.id}/files/${file.id}`),404)
+
+  f.db.prepare("UPDATE nook_attachments SET scan_status='clean',scan_after=0 WHERE id=?").run(file.id)
+  await denied(f.door(f.owner,`/${job.id}/files/${file.id}`),409)
+  const current=await f.finish(f.owner,await f.json(f.owner,'',{scope:'conversation',conversationId:'launch',custodyAccepted:true}))
+  const refreshed=await f.bundle(f.owner,current)
+  assert.equal(Buffer.from(refreshed.files.find(entry=>entry.id===file.id).base64,'base64').toString(),'Private file')
+ }finally{f.close()}
+})
+
 async function imported(f){
  const bytes=Buffer.from('Imported exact bytes\n'),first='1700000000.000001',reply='1700000001.000002'
  const {door}=await attachImportDoor(f,f.context(f.owner).env.FILES)

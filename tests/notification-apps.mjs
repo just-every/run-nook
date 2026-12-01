@@ -203,7 +203,7 @@ test('NOOK-067 [NOOK-082] immediate and scheduled forwards protect source audien
 });
 
 test('NOOK-024 browser clips keep private bytes, seekable human captions and immutable correction history',{timeout:240000},async t=>{
- // The only fake is the transcription provider's network edge; any other outbound request fails the test.
+ // The scanner uses the local fixture. Other outbound calls must go to the configured transcription provider.
  const provider={calls:[],mode:'ok',during:null};
  const app=await installation(async request=>{
   assert.equal(new URL(request.url).hostname,'transcribe.example.test','clip audio goes only to the one configured provider');

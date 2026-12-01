@@ -11,7 +11,9 @@ import {createPortability,readArchive,makePart} from '../src/base/modules/portab
 import {ArchiveVerifier,ContentVerifier} from '../src/base/modules/portability/format.mjs';
 import {validateTeamArchive} from '../src/team/portability.mjs';
 import {slackPortabilityFlow} from './slack-import/portability.mjs';
+import {testBucket} from './slack-import/sqlite-service.mjs';
 import {normalizedPortability} from '../src/platform/storage/portability.mjs';
+import {createHash} from 'node:crypto';
 const policy={product:'team-chat/team-workspace',replaceableTables:['schema_migrations','nook_storage'],...normalizedPortability};
 const emptyBucket={async list(){return {objects:[],truncated:false}},async get(){return null}};
 
@@ -60,6 +62,40 @@ test('guest grants from before expiry was supported restore with an open deadlin
    assert.equal(access.guest_expires_at,null);
    assert.equal(target.db.prepare('SELECT conversation FROM nook_guest_grants WHERE user=?').get(guest).conversation,'review');
   }});
+ }finally{f.close()}
+});
+
+test('an archive made before scanning restores its private attachment bytes and legacy status',async()=>{
+ const beforeMigration='0120_attachment_scanning.sql',f=await teamFixture({beforeMigration,migrationLedger:true});try{
+  const bytes=Buffer.from('An attachment from before scan verdicts'),sha256=createHash('sha256').update(bytes).digest('hex');
+  const key='private/pre-scan-file',source=testBucket(),destination=testBucket();
+  await source.put(key,bytes,{httpMetadata:{contentType:'text/plain'},customMetadata:{sha256}});
+  f.db.prepare(`INSERT INTO nook_attachments(id,conversation,author,name,mime,size,sha256,expires,state,created,object_key,intent)
+   VALUES('old-file','launch',?,'scan.txt','text/plain',?,?,?,'staged',?,?,'legacy-file')`)
+   .run(f.owner.operatorId,bytes.length,sha256,Date.now()+86400000,new Date().toISOString(),key);
+  const records=await exportedArchive(f,source);
+  assert.ok(!records[0].tables.find(table=>table.name==='nook_attachments').columns.some(column=>column.name==='scan_status'));
+  await restoredArchive(records,{bucket:destination,migrationLedger:true,inspect:async target=>{
+   const restored=target.db.prepare("SELECT name,sha256,scan_status,scan_after FROM nook_attachments WHERE id='old-file'").get();
+   assert.deepEqual({...restored},{name:'scan.txt',sha256,scan_status:'legacy',scan_after:0});
+   assert.deepEqual(Buffer.from(await (await destination.get(key)).arrayBuffer()),bytes);
+  }});
+ }finally{f.close()}
+});
+test('archive validation rejects live held files while accepting clean and legacy attachments',async()=>{
+ const f=await teamFixture();try{
+  const read=async table=>f.db.prepare('SELECT * FROM '+table).all();
+  f.db.prepare(`INSERT INTO nook_attachments(id,conversation,author,name,mime,size,sha256,expires,state,created,object_key,intent,scan_status)
+   VALUES('scan-fixture','launch',?,'scan.txt','text/plain',1,?,?,'staged',?,'private/scan-fixture','scan-fixture','legacy')`)
+   .run(f.owner.operatorId,'a'.repeat(64),Date.now()+86400000,new Date().toISOString());
+  await normalizedPortability.validateStaged({read});
+  const status=f.db.prepare("UPDATE nook_attachments SET scan_status=? WHERE id='scan-fixture'");
+  status.run('clean');
+  await normalizedPortability.validateStaged({read});
+  for(const held of ['scanning','quarantined','failed']){
+   status.run(held);
+   await assert.rejects(normalizedPortability.validateStaged({read}),/invalid_attachment_scan_state/);
+  }
  }finally{f.close()}
 });
 test('recovery validates current guest scope and fixed DM attribution while preserving deactivated and regranted history',async()=>{
@@ -128,7 +164,7 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_reactions VALUES('dm-message',?,'👍',?)").run(creator,now);
   f.db.prepare("INSERT INTO nook_events VALUES('old-dm',3,'reaction','dm-message',?)").run(creator);f.db.prepare("UPDATE nook_conversations SET seq=3 WHERE id='old-dm'").run();
   f.db.prepare("INSERT INTO nook_attention VALUES('dm-attention',?,'old-dm',1,'dm-message',NULL,'mention','open',NULL,?)").run(f.owner.operatorId,now);
-  f.db.prepare("INSERT INTO nook_attachments VALUES('dm-deleted-file','old-dm',?,NULL,'','application/octet-stream',0,NULL,0,'deleted',?,NULL,'dm-upload',NULL)").run(creator,now);
+  f.db.prepare("INSERT INTO nook_attachments(id,conversation,author,message,name,mime,size,sha256,expires,state,created,object_key,intent,position) VALUES('dm-deleted-file','old-dm',?,NULL,'','application/octet-stream',0,NULL,0,'deleted',?,NULL,'dm-upload',NULL)").run(creator,now);
   assert.equal((await f.call('/auth/operator/status',{operatorId:creator,status:'inactive'},f.ownerCookie)).status,200);
   f.db.prepare("INSERT INTO nook_invitation_requests(id,requested_by,email,name) VALUES('pending-request',?,'request-address@example.test','Requested person')").run(f.owner.operatorId);
   const backup=await exportedArchive(f);

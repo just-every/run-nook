@@ -37,7 +37,7 @@ export async function assembleExport(id:string,progress:(message:string)=>void,s
   if(page.format!==FORMAT||page.version!==FORMAT_VERSION||page.job!==id||page.ordinal!==ordinal||page.records.length!==entry.records)throw Error('Export page identity did not match')
   bundle.records.push(...page.records)
  }
- const files=bundle.records.filter(record=>record.type==='files'&&record.data.state==='attached')
+ const files=bundle.records.filter(record=>record.type==='files'&&record.data.link)
  for(const [position,{data:file}] of files.entries()){
   progress(`Reading file ${position+1} of ${files.length}: ${file.name}`)
   const response=await download(`/${id}/files/${encodeURIComponent(file.id)}`,signal),bytes=new Uint8Array(await response.arrayBuffer())

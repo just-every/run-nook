@@ -22,7 +22,7 @@ export async function bookmarks(c:Context,value:unknown){
  if(!kind||!['channel','private'].includes(kind.kind))fail(404,'Bookmarks are for channels')
  const [rows,version,can]=await Promise.all([
   c.rows(`SELECT b.id,b.kind,b.title,b.parent,b.position,b.created,CASE WHEN b.kind='link' THEN b.target END AS url,CASE WHEN b.kind='file' THEN b.target END AS file,af.name AS file_name,af.mime AS file_mime,af.size AS file_size,CASE WHEN b.kind='file' THEN af.id IS NOT NULL END AS file_available,b.author,a.display_name AS author_name
-   FROM nook_bookmarks b LEFT JOIN nook_attachments af ON b.kind='file' AND af.id=b.target AND af.conversation=b.conversation AND af.state='attached' AND af.object_key IS NOT NULL AND EXISTS(SELECT 1 FROM nook_messages m WHERE m.id=af.message AND m.deleted=0)
+   FROM nook_bookmarks b LEFT JOIN nook_attachments af ON b.kind='file' AND af.id=b.target AND af.conversation=b.conversation AND af.state='attached' AND af.scan_status IN ('legacy','clean') AND af.object_key IS NOT NULL AND EXISTS(SELECT 1 FROM nook_messages m WHERE m.id=af.message AND m.deleted=0)
    LEFT JOIN oa_operators a ON a.id=b.author WHERE b.conversation=? ORDER BY b.parent IS NOT NULL,b.parent,b.position`,[conversation],conversation),
   c.one('SELECT COALESCE((SELECT version FROM nook_bookmark_versions WHERE conversation=?),0) AS version',[conversation],conversation),
   c.one(`SELECT 1 AS can WHERE ${permit}`,permitValues(c,conversation),conversation),

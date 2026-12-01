@@ -22,7 +22,7 @@ import {mixedWindow} from '../../imports/window'
 import {mixedHistory,mixedSearch} from '../../imports/history'
 import {threadPreferences,threads,threadWindowRead,threadReadCount} from './threads'
 import {historicalMessage,importedSelect,publishedImport} from '../../imports/projection'
-export const attachmentColumns='id,conversation,author,message,name,mime,size,sha256,expires,state,created'
+export const attachmentColumns='id,conversation,author,message,name,mime,size,sha256,expires,state,created,scan_status'
 // Counts cover the whole authorized thread, independently of the current page.
 // Native routing intent is projected separately so bodies and retry payloads
 // never need to be sent to the client a second time.

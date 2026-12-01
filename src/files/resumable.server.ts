@@ -1,4 +1,5 @@
 import {context,type Context,type StorageBindings} from '../platform/storage/context';
+import {scanUpload} from './scanner.server';
 import {attachmentColumns} from '../platform/storage/read';
 import {readFilePolicy,enforceFilePolicy,filePolicyVersion} from './policy.server';
 import {erasedIntent} from '../team/erasure/intent.mjs';
@@ -13,7 +14,7 @@ export async function declareUpload(c:Context,conversation:string,input:any){
  await c.writable(conversation);const policy=await readFilePolicy(c.db);enforceFilePolicy(policy,name,input.size);
  const digest=await erasedIntent(c.uid,intent);if(await c.one('SELECT 1 FROM nook_erased_attachments WHERE intent_digest=?',[digest],conversation))fail(409,'Upload intent was erased');
  let row=await c.one('SELECT id FROM nook_attachments WHERE author=? AND intent=?',[c.uid,intent],conversation);
- if(!row){const id=crypto.randomUUID();await c.writeBatch([c.sql("INSERT INTO nook_attachments(id,conversation,author,message,name,mime,size,sha256,expires,state,created,object_key,intent) VALUES(?,?,?,NULL,?,?,?,?,?,'reserved',?,?,?)",id,conversation,c.uid,name,mime,input.size,input.sha256,Date.now()+86400000,new Date().toISOString(),'private/'+crypto.randomUUID(),intent)],conversation,`NOT EXISTS(SELECT 1 FROM nook_erased_attachments WHERE intent_digest=?) AND (SELECT count(*) FROM nook_attachments WHERE author=? AND state IN ('reserved','staged'))<50 AND ${filePolicyVersion}=?`,[digest,c.uid,policy.version]);row={id};}
+ if(!row){const id=crypto.randomUUID();await c.writeBatch([c.sql("INSERT INTO nook_attachments(id,conversation,author,message,name,mime,size,sha256,expires,state,created,object_key,intent,scan_status) VALUES(?,?,?,NULL,?,?,?,?,?,'reserved',?,?,?,'scanning')",id,conversation,c.uid,name,mime,input.size,input.sha256,Date.now()+86400000,new Date().toISOString(),'private/'+crypto.randomUUID(),intent)],conversation,`NOT EXISTS(SELECT 1 FROM nook_erased_attachments WHERE intent_digest=?) AND (SELECT count(*) FROM nook_attachments WHERE author=? AND state IN ('reserved','staged'))<50 AND ${filePolicyVersion}=?`,[digest,c.uid,policy.version]);row={id};}
  await c.writeBatch([c.sql("INSERT OR IGNORE INTO nook_multipart_uploads SELECT id,object_key,NULL,expires FROM nook_attachments WHERE id=? AND state='reserved'",row.id)],conversation);
  const current=await owned(c,row.id);if(current.name!==name||current.mime!==mime||current.size!==input.size||current.sha256!==input.sha256||current.conversation!==conversation)fail(409,'Upload intent changed');
  // Expiry is durable work, independent of advisory live hints.
@@ -41,7 +42,7 @@ export async function uploadPart(c:Context,id:string,part:number,bytes:Uint8Arra
  return uploadStatus(c,id);
 }
 export async function completeUpload(c:Context,id:string){
- const row=await owned(c,id);if(row.state!=='reserved')return uploadStatus(c,id);await c.writable(row.conversation);
+ const row=await owned(c,id);if(row.state!=='reserved'){if(row.scan_status==='scanning')await scanUpload(c,id);return uploadStatus(c,id)}await c.writable(row.conversation);
  const parts=await c.rows('SELECT part,etag,size FROM nook_multipart_parts WHERE attachment=? ORDER BY part',[id],row.conversation);
  if(parts.length!==Math.ceil(row.size/PART_SIZE)||parts.reduce((n,p)=>n+p.size,0)!==row.size||!row.multipart_id)fail(409,'Upload has missing chunks');
  const claim=await attempt(c,row);let durable=false;
@@ -50,8 +51,9 @@ export async function completeUpload(c:Context,id:string){
   const object=await c.env.FILES.get(row.object_key);durable=!!object;if(!object||object.size!==row.size)fail(409,'Completed file size changed');
   const hash=sha256.create(),reader=object!.body.getReader();for(;;){const {done,value}=await reader!.read();if(done)break;hash.update(value)}
   if(hex(hash.digest())!==row.sha256)fail(409,'Completed file checksum changed');durable=true;
-  await c.writeBatch([c.sql("UPDATE nook_attachments SET state='staged' WHERE id=? AND state='reserved'",id),c.sql('DELETE FROM nook_multipart_parts WHERE attachment=?',id),c.sql('DELETE FROM nook_multipart_uploads WHERE attachment=?',id),c.sql('DELETE FROM nook_upload_attempts WHERE id=?',claim)],row.conversation,"EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND state='reserved' AND expires>?)",[id,Date.now()]);
+  await c.writeBatch([c.sql("UPDATE nook_attachments SET state='staged',scan_status='scanning' WHERE id=? AND state='reserved'",id),c.sql('DELETE FROM nook_multipart_parts WHERE attachment=?',id),c.sql('DELETE FROM nook_multipart_uploads WHERE attachment=?',id),c.sql('DELETE FROM nook_upload_attempts WHERE id=?',claim)],row.conversation,"EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND state='reserved' AND expires>?)",[id,Date.now()]);
  }catch(error){if(durable)await c.sql('DELETE FROM nook_upload_attempts WHERE id=?',claim).run();throw error}
+ await scanUpload(c,id);
  return uploadStatus(c,id);
 }
 export async function expireMultipart(env:Pick<StorageBindings,'DB'|'FILES'>){

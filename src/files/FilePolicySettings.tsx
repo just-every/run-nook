@@ -7,7 +7,7 @@ export function FilePolicySettings({request}:{request:TeamRequest}){
  useEffect(()=>{void load()},[request])
  const save=async(event:React.FormEvent)=>{event.preventDefault();if(!value)return;setBusy(true);setNotice('');setError('');try{const next=await request<Policy>('/api/team/file-policy',{method:'PATCH',body:JSON.stringify({...value,blockedExtensions:extensions.split(/[\s,]+/).filter(Boolean)})});setValue(next);setExtensions(next.blockedExtensions.join('\n'));setNotice('File policy saved.')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  return <section className="team-section file-policy" aria-labelledby={id+'-heading'}><h2 id={id+'-heading'}>File policy</h2>
- <p>Owners set the size and file extensions accepted for new files. Existing files stay available. Scanning and quarantine are not available, and no file is marked scanned, clean or safe.</p>
+ <p>Owners set the size and file extensions accepted for new files. New chat uploads are held until the installation’s malware scanner clears them. A scanner outage leaves files pending.</p>
  <p>While this policy is restricted, history-import uploads are refused before storing their embedded bytes. Uploads already in progress must finish or be reconciled before you change this policy.</p>
  {value&&<form className="integration-create" onSubmit={e=>void save(e)}>
  <div className="field"><label htmlFor={id+'-size'}>Maximum file size (MiB)</label><input id={id+'-size'} type="number" min={1/1048576} max={1024} step="any" required value={value.maxBytes/1048576} onChange={e=>setValue({...value,maxBytes:Math.round(Number(e.target.value)*1048576)})}/></div>

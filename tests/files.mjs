@@ -3,9 +3,120 @@ import {documentPreviewOrigin,documentPreviewSamples,importedPreviewFiles,upload
 import {zipFixture} from './slack-import/fixture.mjs'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
+import {setTimeout as delay} from 'node:timers/promises'
 import {sourceDoor} from './import-fixture.mjs'
+import {eicar} from './scanner-edge.mjs'
 
-export async function filesJourney({owner,registered,post,patch,get,request,check,restart,origin,sql,validateArchive,outboundAttempts}){
+export async function filesJourney({owner,registered,post,patch,get,request,check,restart,origin,sql,validateArchive,outboundAttempts,setScannerAvailable,setScannerResponse}){
+ await check('NOOK-111 a slow scanner and a generic HTTP success cannot release a file',async()=>{
+  const room=(await post('/api/conversations',{name:'Synthetic scanner response checks',kind:'private',participants:[]})).data;
+  const upload=name=>post('/api/conversations/'+room.id+'/attachments',{name,mime:'text/plain',data:'Y2xlYW4K',intent:crypto.randomUUID()});
+  const files=[];
+  let release;
+  const slowResponse=new Promise(resolve=>{release=resolve});
+  try{
+   setScannerResponse(()=>new Response(null,{status:204}));
+   const {data:unrecognized}=await upload('unrecognized.txt');
+   files.push(unrecognized);
+   assert.equal(unrecognized.scan_status,'scanning');
+   await get('/api/attachments/'+unrecognized.id+'/download',owner.cookie,423);
+
+   setScannerResponse(()=>slowResponse);
+   const timeout=AbortSignal.timeout(10_000);
+   const {data:slow}=await Promise.race([
+    upload('slow.txt'),
+    new Promise((_,reject)=>timeout.addEventListener('abort',()=>reject(Error('Upload waited for the scanner to respond')),{once:true})),
+   ]);
+   files.push(slow);
+   assert.equal(slow.scan_status,'scanning');
+   await get('/api/attachments/'+slow.id+'/preview',owner.cookie,423);
+  }finally{
+   release(new Response(null,{status:503}));
+   setScannerResponse(undefined);
+   for(const file of files)await patch('/api/attachments/'+file.id,{delete:true});
+  }
+ });
+ await check('NOOK-111 native and resumable attachments open only after a clean scan',async()=>{
+  const base=typeof origin==='function'?origin():origin;
+  const recipient=await registered('ScanRecipient'),outsider=await registered('ScanOutsider');
+  const room=(await post('/api/conversations',{name:'Synthetic attachment scanning',kind:'private',participants:[recipient.user.id]})).data;
+  const conversation='/api/conversations/'+room.id;
+  const clean=Buffer.from('Synthetic clean file for the launch checklist.\n');
+  const binary=(bytes,name,intent)=>fetch(base+conversation+'/attachments',{
+   method:'POST',headers:{cookie:owner.cookie,Origin:base,'Content-Type':'text/plain','X-Filename':name,'X-Upload-Intent':intent},body:bytes,
+  }).then(async response=>{assert.equal(response.status,200,await response.clone().text());return response.json()});
+  const multipart=async(bytes,name)=>{
+   const {data:upload}=await post(conversation+'/uploads',{name,mime:'text/plain',size:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),intent:crypto.randomUUID()});
+   const part=await fetch(base+'/api/uploads/'+upload.id+'/parts/1',{method:'PUT',headers:{cookie:owner.cookie,Origin:base,'Content-Type':'application/octet-stream'},body:bytes});
+   assert.equal(part.status,200,await part.text());
+   // A reservation made before the scanning migration has its legacy default.
+   if(name==='resumable-clean.txt')await sql(`UPDATE nook_attachments SET scan_status='legacy' WHERE id='${upload.id}'`);
+   await get('/api/attachments/'+upload.id+'/download',owner.cookie,404);
+   const complete=async()=>(await post('/api/uploads/'+upload.id+'/complete')).data.file;
+   return {file:await complete(),retry:complete};
+  };
+  for(const path of ['binary','resumable']){
+   const held=[];
+   try{
+    for(const [name,bytes,expected] of [['clean',clean,'clean'],['eicar',eicar,'quarantined'],['outage',clean,'scanning']]){
+     setScannerAvailable(name!=='outage');
+     const filename=path+'-'+name+'.txt',intent=crypto.randomUUID();
+     const uploaded=path==='binary'?{file:await binary(bytes,filename,intent)}:await multipart(bytes,filename);
+     const {file}=uploaded;
+     if(expected!=='clean')held.push(file.id);
+     assert.equal(file.scan_status,expected);
+     const attachment='/api/attachments/'+file.id;
+     await get(attachment+'/download',recipient.cookie,404);
+     const {data:message}=await post(conversation+'/messages',{body:'Synthetic scanner fixture '+filename,attachments:[file.id],intent:crypto.randomUUID()});
+     for(const actor of [owner,recipient]){
+      const {data:visible}=await get('/api/messages/'+message.id,actor.cookie);
+      assert.equal(visible.attachments[0].scan_status,expected);
+      const listing=(await get(conversation+'/files',actor.cookie)).data.items.find(item=>item.id===file.id);
+      assert.equal(listing.scan_status,expected);
+      for(const door of ['download','preview']){
+       const access=await get(attachment+'/'+door,actor.cookie,expected==='clean'?200:423);
+       if(expected==='clean')assert.equal(access.raw,clean.toString());
+       else assert.match(access.data.error,expected==='quarantined'?/Quarantined.*malware signature detected/:/Scanning.*pending/);
+      }
+     }
+     await get(attachment+'/download',outsider.cookie,404);
+     await get(attachment+'/preview',outsider.cookie,404);
+     if(expected==='quarantined'){
+      const archived=await post('/api/portability/exports',{},owner.cookie,409);
+      assert.equal(archived.data.error,'resolve_attachment_scan_holds_before_export');
+      await post('/api/portability/exports',{},recipient.cookie,401);
+     }
+     if(expected==='scanning'){
+      await restart();
+      assert.equal((await get('/api/messages/'+message.id,recipient.cookie)).data.attachments[0].scan_status,'scanning');
+      setScannerAvailable(true);
+      const {frontier}=(await get(conversation+'/replay',recipient.cookie)).data;
+      // Advance only the retry clock. Both the alarm and the upload retry must
+      // obtain a fresh verdict for the same stored object.
+      await sql(`UPDATE nook_attachments SET scan_after=0 WHERE id='${file.id}'`);
+      if(path==='resumable'){
+       const retried=await uploaded.retry();
+       assert.equal(retried.id,file.id);
+       assert.equal(retried.scan_status,'clean');
+      }
+      let status;
+      for(let count=0;count<40;count++){
+       status=(await get('/api/messages/'+message.id,recipient.cookie)).data.attachments[0].scan_status;
+       if(status==='clean')break;
+       await delay(250);
+      }
+      assert.equal(status,'clean');
+      const update=(await get(conversation+'/replay?after='+frontier,recipient.cookie)).data;
+      assert.ok(update.events.some(event=>event.kind==='attachment-scan'&&event.object===message.id));
+      assert.equal((await get(attachment+'/preview',recipient.cookie)).raw,clean.toString());
+     }
+    }
+   }finally{
+    setScannerAvailable(true);
+    for(const id of held)await patch('/api/attachments/'+id,{delete:true});
+   }
+  }
+ });
  await check('NOOK-061 ordered multipart resumes after restart and verifies bytes before one binding',async()=>{
   const base=typeof origin==='function'?origin():origin,room=(await post('/api/conversations',{name:'synthetic-nook multipart custody',kind:'private',participants:[]})).data;
   const call=async(path,{method='GET',body,status=200,type='application/json'}={})=>{const response=await fetch(base+path,{method,headers:{Connection:'close',cookie:owner.cookie,Origin:base,'Content-Type':type},body:body===undefined?undefined:body instanceof Uint8Array?body:JSON.stringify(body)});const result=await response.json();assert.equal(response.status,status,JSON.stringify(result));return result};

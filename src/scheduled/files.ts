@@ -1,10 +1,11 @@
+import {scanAllowsRead,type ScanStatus} from '../files/scan-status'
 import {readFilePolicy,enforceFilePolicy,filePolicyVersion} from '../files/policy.server'
 import {fail} from '../family/team-chat/domain'
 import {authority,type Context,type StorageBindings} from '../platform/storage/context'
 import {erasedIntent} from '../team/erasure/intent.mjs'
 
-type Template={schedule:string;attachment:string;position:number;name:string;mime:string;size:number;sha256:string;object_key:string}
-type FileRow={id:string;conversation:string;author:string;state:string;object_key:string|null;name:string;mime:string;size:number;sha256:string|null;intent:string;expires:number}
+type Template={schedule:string;attachment:string;position:number;name:string;mime:string;size:number;sha256:string;object_key:string;scan_status:ScanStatus}
+type FileRow={id:string;conversation:string;author:string;state:string;object_key:string|null;name:string;mime:string;size:number;sha256:string|null;intent:string;expires:number;scan_status:ScanStatus}
 function attachmentIds(ids:unknown):asserts ids is string[]{
  if(!Array.isArray(ids)||ids.length>5||ids.some(id=>typeof id!=='string'||!id.length||id.length>128)||new Set(ids).size!==ids.length)fail(400,'Choose up to five distinct scheduled attachments')
 }
@@ -20,6 +21,7 @@ export async function prepareScheduleFiles(c:Context,schedule:string,conversatio
   if(byId.has(id))continue
   const row=await c.one<FileRow>("SELECT * FROM nook_attachments WHERE id=? AND author=? AND conversation=? AND state='staged' AND object_key IS NOT NULL AND expires>CAST(unixepoch('subsec')*1000 AS INTEGER)",[id,c.uid,conversation],conversation)
   if(!row)fail(400,'Scheduled attachment must be your unexpired staged upload in this conversation')
+  if(!scanAllowsRead(row!.scan_status))fail(423,'Scheduled attachment is held by malware scanning')
   incoming.set(id,row!)
  }
  const statements:D1PreparedStatement[]=[],fences:string[]=[],values:any[]=[]
@@ -31,7 +33,7 @@ export async function prepareScheduleFiles(c:Context,schedule:string,conversatio
   values.push(schedule,row.attachment,row.position,row.object_key,row.sha256)
  }
  for(const row of incoming.values()){
-  fences.push("EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND author=? AND conversation=? AND state='staged' AND object_key=? AND sha256=? AND expires>CAST(unixepoch('subsec')*1000 AS INTEGER))")
+  fences.push("EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND author=? AND conversation=? AND state='staged' AND object_key=? AND sha256=? AND scan_status IN ('legacy','clean') AND expires>CAST(unixepoch('subsec')*1000 AS INTEGER))")
   values.push(row.id,c.uid,conversation,row.object_key,row.sha256)
  }
  // Delete/reinsert bindings so swapping positions cannot violate the unique
@@ -43,7 +45,7 @@ export async function prepareScheduleFiles(c:Context,schedule:string,conversatio
   // Transfer the existing bytes: the upload intent remains a tombstone rather
   // than becoming a second usable staged upload with the same object key.
   if(upload)statements.push(c.sql(`UPDATE nook_attachments SET ${eraseMetadata} WHERE id=?`,id))
-  statements.push(c.sql('INSERT INTO nook_schedule_files(schedule,attachment,position,name,mime,size,sha256,object_key) VALUES(?,?,?,?,?,?,?,?)',schedule,id,position,row.name,row.mime,row.size,row.sha256,row.object_key))
+  statements.push(c.sql('INSERT INTO nook_schedule_files(schedule,attachment,position,name,mime,size,sha256,object_key,scan_status) VALUES(?,?,?,?,?,?,?,?,?)',schedule,id,position,row.name,row.mime,row.size,row.sha256,row.object_key,row.scan_status))
  }
  return {statements,fence:fences.join(' AND '),values}
 }
@@ -69,7 +71,7 @@ export async function materializeOccurrenceFiles(env:StorageBindings,schedule:an
   const sql=(statement:string,...values:any[])=>env.DB.prepare(statement).bind(...values)
   const templateGuard='EXISTS(SELECT 1 FROM nook_schedule_files WHERE schedule=? AND attachment=? AND object_key=? AND sha256=?)'
   const current=`(${guard}) AND ${filePolicyVersion}=? AND ${templateGuard} AND NOT EXISTS(SELECT 1 FROM nook_erased_attachments WHERE intent_digest=?)`,currentValues=[...guardValues,policy.version,schedule.id,template.attachment,template.object_key,template.sha256,await erasedIntent(schedule.user,intent)]
-  await guarded(env,`${current} AND (EXISTS(SELECT 1 FROM nook_attachments WHERE id=?) OR (SELECT count(*) FROM nook_attachments WHERE author=? AND state IN ('reserved','staged'))<50)`,[...currentValues,id,schedule.user],[sql("INSERT INTO nook_attachments(id,conversation,author,message,name,mime,size,sha256,expires,state,created,object_key,intent) VALUES(?,?,?,NULL,?,?,?,?,?,'reserved',?,?,?) ON CONFLICT(id) DO NOTHING",id,schedule.conversation,schedule.user,template.name,template.mime,template.size,template.sha256,Date.now()+86_400_000,new Date().toISOString(),objectPath,intent)])
+  await guarded(env,`${current} AND (EXISTS(SELECT 1 FROM nook_attachments WHERE id=?) OR (SELECT count(*) FROM nook_attachments WHERE author=? AND state IN ('reserved','staged'))<50)`,[...currentValues,id,schedule.user],[sql("INSERT INTO nook_attachments(id,conversation,author,message,name,mime,size,sha256,expires,state,created,object_key,intent,scan_status) VALUES(?,?,?,NULL,?,?,?,?,?,'reserved',?,?,?,?) ON CONFLICT(id) DO NOTHING",id,schedule.conversation,schedule.user,template.name,template.mime,template.size,template.sha256,Date.now()+86_400_000,new Date().toISOString(),objectPath,intent,template.scan_status)])
   const row=await sql('SELECT * FROM nook_attachments WHERE id=?',id).first<FileRow>()
   if(!row||!matches(row,template,schedule,intent,objectPath)||!['reserved','staged'].includes(row.state)||row.expires<=Date.now())fail(409,'Scheduled attachment copy is unavailable; review the message')
   const copyGuard=`${current} AND EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND object_key=? AND state IN ('reserved','staged') AND expires>CAST(unixepoch('subsec')*1000 AS INTEGER))`,copyValues=[...currentValues,id,objectPath],attempt=crypto.randomUUID()

@@ -78,6 +78,16 @@
       "binding": "LIVEKIT_API_SECRET",
       "environment": "LIVEKIT_API_SECRET",
       "optional": true
+    },
+    {
+      "binding": "NOOK_SCANNER_URL",
+      "environment": "NOOK_SCANNER_URL",
+      "optional": true
+    },
+    {
+      "binding": "NOOK_SCANNER_TOKEN",
+      "environment": "NOOK_SCANNER_TOKEN",
+      "optional": true
     }
   ],
   "originVar": "AUTH_ORIGIN",

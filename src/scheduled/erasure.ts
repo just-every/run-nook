@@ -17,7 +17,7 @@ export async function eraseScheduleFiles(c:Context,f:Awaited<ReturnType<typeof f
   // Rebuild the tiny ordered list atomically so erasing its first entry cannot
   // leave gaps or collide with a later entry's unique position.
   statements.push(sql('DELETE FROM nook_schedule_files WHERE schedule=?',id))
-  remaining.forEach((row,position)=>statements.push(sql('INSERT INTO nook_schedule_files VALUES(?,?,?,?,?,?,?,?)',id,row.attachment,position,row.name,row.mime,row.size,row.sha256,row.object_key)))
+  remaining.forEach((row,position)=>statements.push(sql('INSERT INTO nook_schedule_files(schedule,attachment,position,name,mime,size,sha256,object_key,scan_status) VALUES(?,?,?,?,?,?,?,?,?)',id,row.attachment,position,row.name,row.mime,row.size,row.sha256,row.object_key,row.scan_status)))
   statements.push(sql("UPDATE nook_schedules SET state='failed',version=version+1,reason='A scheduled file was erased; review future messages',payload=json_set(payload,'$.attachments',json(?)) WHERE id=?",JSON.stringify(remaining.map(row=>row.attachment)),id),sql('DELETE FROM nook_guard WHERE id=?',guard))
  }
  return {statements,count:rows.length}

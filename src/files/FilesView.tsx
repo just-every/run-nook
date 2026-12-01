@@ -1,5 +1,6 @@
 import {refreshPages} from '../chat/refresh-pages'
 import {formatTime} from '../chat/format-time'
+import {scanAllowsRead,scanStatusLabel} from './scan-status'
 import {InertPreview} from './InertPreview'
 import {useCallback,useEffect,useId,useRef,useState} from 'react'
 import {api,ApiError} from '../chat/api'
@@ -51,11 +52,13 @@ export function FilesView({conversations,users,user,conversation,revision,privat
   <p className="sr-only" role="status">{loading&&!page?'Loading files':page?`${page.items.length} files loaded${page.hasMore?', more available':''}`:''}</p>
   {page?.items.map(file=>{
    const room=conversations.find(room=>room.id===file.conversation)
+   const readable=scanAllowsRead(file.scan_status),scanLabel=scanStatusLabel(file.scan_status)
    return <article className="search-result" aria-label={'File '+file.name} key={file.id}>
-    <a className="collection-download" href={`/api/${file.source==='imported'?'import-files':'attachments'}/${encodeURIComponent(file.id)}/download`} download={file.name}>{file.name}</a>
+    {readable?<a className="collection-download" href={`/api/${file.source==='imported'?'import-files':'attachments'}/${encodeURIComponent(file.id)}/download`} download={file.name}>{file.name}</a>:<strong>{file.name}</strong>}
     <p className="search-meta">{room?(room.kind==='dm'?'':'# ')+conversationName(room,user)+' · ':''}{file.authorName}{file.source==='imported'?' · Imported':''} · <time dateTime={file.created}>{formatTime(file.created)}</time> · {Math.max(1,Math.round(file.size/1024))} KB · {file.mime}</p>
-    <InertPreview attachment={file} accessEpoch={key+':'+revision} onDenied={denied}/>
-    <ImagePreview attachment={file} accessEpoch={key+':'+revision} onDenied={denied}/>
+    {scanLabel&&<p className="search-meta" role="status">{scanLabel}</p>}
+    {readable&&<><InertPreview attachment={file} accessEpoch={key+':'+revision} onDenied={denied}/>
+    <ImagePreview attachment={file} accessEpoch={key+':'+revision} onDenied={denied}/></>}
     <button className="soft-button nook-file-action" onClick={()=>{if(current())onOpen(file.conversation,file.message,file.parent)}}>Open in conversation</button>
    </article>
   })}

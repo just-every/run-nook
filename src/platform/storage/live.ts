@@ -1,3 +1,4 @@
+import {drainAttachmentScans} from '../../files/scanner.server'
 import {drainDigests} from '../../digests/runner'
 import {drainReminders} from '../../reminders/runner'
 import {drainSchedules} from '../../scheduled/runner'
@@ -55,10 +56,24 @@ export class ChatHub extends DurableObject<StorageBindings>{
  // Bring the one alarm forward, never later: steady hints must not keep postponing
  // a due notification send or retry.
  async soon(delay:number){const at=Date.now()+delay,current=await this.ctx.storage.getAlarm();if(current===null||current>at)await this.ctx.storage.setAlarm(at)}
+ private scanning=false
+ private async scanAttachments(){
+  if(this.scanning)return this.soon(1000)
+  this.scanning=true
+  try{
+   if(await drainAttachmentScans(this.env,delay=>this.soon(delay)))await this.broadcast()
+  }catch{
+   console.error('Attachment scan pass failed')
+   await this.soon(60_000)
+  }finally{
+   this.scanning=false
+  }
+ }
  async alarm(){
   if(await this.huddles.alarm())return
   // Durable periodic frontier comparison repairs a lost final hint while clients
   // remain connected. D1 replay, never the hint, decides which events are missing.
+  this.ctx.waitUntil(this.scanAttachments());
   let personalNext:number|null=null;try{personalNext=await drainReminders(this.env)}catch{console.error('Reminder scheduling failed');personalNext=Date.now()+60_000}
   let scheduleNext:number|null=null;try{scheduleNext=await drainSchedules(this.env)}catch{console.error('Scheduled message pass failed');scheduleNext=Date.now()+60_000}
   let workflowNext:number|null=null;try{workflowNext=await drainReactionWorkflows(this.env)}catch{console.error('Reaction workflow pass failed');workflowNext=Date.now()+workflowSweepMs}

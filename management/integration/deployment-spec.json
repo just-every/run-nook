@@ -598,6 +598,18 @@
       "name": "0119_browser_sessions.sql",
       "sha256": "8923b9296430492749ec63226995574e4b2b6dfaab939d3fbdf051e41ba36195",
       "sql": "-- Record coarse browser details separately from the Base credential schema.\nCREATE TABLE nook_browser_sessions (\n session TEXT PRIMARY KEY REFERENCES oa_sessions(id) ON DELETE CASCADE,\n browser TEXT NOT NULL,\n os TEXT NOT NULL,\n location TEXT,\n last_seen INTEGER NOT NULL\n);\n\nCREATE TRIGGER nook_browser_session_revoke AFTER UPDATE OF revoked_at ON oa_sessions\nWHEN NEW.revoked_at IS NOT NULL AND OLD.revoked_at IS NULL BEGIN\n DELETE FROM nook_browser_sessions WHERE session=NEW.id;\nEND;\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0120_attachment_scanning.sql",
+      "sha256": "299053185b2cbfdc46387e7ab4f78c4a1ff9aaa14700b33c392516cf36c614dd",
+      "sql": "ALTER TABLE nook_attachments ADD COLUMN scan_status TEXT NOT NULL DEFAULT 'legacy'\n CHECK(scan_status IN ('legacy','scanning','clean','quarantined','failed'));\nALTER TABLE nook_attachments ADD COLUMN scan_after INTEGER NOT NULL DEFAULT 0;\nALTER TABLE nook_schedule_files ADD COLUMN scan_status TEXT NOT NULL DEFAULT 'legacy'\n CHECK(scan_status IN ('legacy','clean'));\n\nDROP VIEW nook_attachment_history;\nCREATE VIEW nook_attachment_history AS\n SELECT *,0 AS erased FROM nook_attachments\n UNION ALL SELECT id,conversation,author,message,'','application/octet-stream',0,NULL,0,'deleted',\n created,NULL,'erased:'||id,position,'legacy',0,1 FROM nook_erased_attachments;\n\nCREATE INDEX nook_attachment_scan_queue ON nook_attachments(scan_after,id)\n WHERE scan_status='scanning' AND state IN ('staged','attached');\n\n-- Status changes refresh existing message projections without adding unread work.\nCREATE TRIGGER nook_attachment_scan_event AFTER UPDATE OF scan_status ON nook_attachments\n WHEN OLD.scan_status='scanning' AND NEW.scan_status<>'scanning' AND NEW.state='attached'\n BEGIN\n  UPDATE nook_conversations SET seq=seq+1 WHERE id=NEW.conversation;\n  INSERT INTO nook_events SELECT id,seq,'attachment-scan',NEW.message,NULL\n   FROM nook_conversations WHERE id=NEW.conversation;\n END;\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0121_attachment_scan_export_revision.sql",
+      "sha256": "0e51ecad21781926fc4da4ed0e1e5b9c23def30b7bf40e4e953c4d140b52ad14",
+      "sql": "-- A scan lease changes only internal retry timing. Keep an in-progress\n-- readable export valid until a verdict or other attachment field changes.\nDROP TRIGGER nook_exit_change_nook_attachments_update;\nCREATE TRIGGER nook_exit_change_nook_attachments_update AFTER UPDATE OF\n id,conversation,author,message,name,mime,size,sha256,expires,state,created,object_key,intent,position,scan_status\n ON nook_attachments\n BEGIN\n  INSERT INTO nook_exit_changes(conversation,revision) SELECT OLD.conversation,1\n   WHERE OLD.conversation IS NOT NULL ON CONFLICT(conversation) DO UPDATE SET revision=revision+1;\n  INSERT INTO nook_exit_changes(conversation,revision) SELECT NEW.conversation,1\n   WHERE NEW.conversation IS NOT NULL ON CONFLICT(conversation) DO UPDATE SET revision=revision+1;\n END;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

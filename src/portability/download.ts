@@ -1,5 +1,11 @@
 // Drive Nook's owner-only Base export protocol with the browser's current
 // session. Read the complete archive before releasing its temporary job.
+const archiveErrors = new Map([
+ ['unauthorized','Sign in as a workspace owner to download your data.'],
+ ['reconcile_pending_object_work_before_export','Finish pending uploads, deletions and imports, then try again.'],
+ ['resolve_attachment_scan_holds_before_export','Wait for pending attachment scans and remove attachments still held, then try again.'],
+])
+
 export async function downloadWorkspace(report:(message:string)=>void){
  const base='/api/portability/exports'
  async function call(path:string,body?:object){
@@ -8,7 +14,7 @@ export async function downloadWorkspace(report:(message:string)=>void){
    // A platform or uncaught Worker error answers an HTML page, not the protocol's JSON.
    const result=await response.json().catch(()=>undefined) as {error?:string}|undefined
    if(!result)throw Error(`The server answered with HTTP ${response.status} instead of an archive step. Please try again in a minute.`)
-   throw Error(result.error==='unauthorized'?'Sign in as a workspace owner to download your data.':result.error==='reconcile_pending_object_work_before_export'?'Finish pending uploads, deletions and imports, then try again.':'We couldn’t prepare the archive. Please try again.')}
+   throw Error(archiveErrors.get(result.error??'')??'We couldn’t prepare the archive. Please try again.')}
   return response
  }
  let id:string|undefined
