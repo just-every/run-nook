@@ -1,0 +1,19 @@
+.nook-app .link-preview {
+ display:flex;
+ align-items:flex-start;
+ gap:var(--s2);
+ width:fit-content;
+ max-width:min(100%, 38rem);
+ margin-top:var(--s2);
+ padding:var(--s2) var(--s3);
+ border:1px solid var(--line);
+ border-inline-start-width:3px;
+ border-radius:var(--r-control);
+}
+.nook-app .link-preview-copy {
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.nook-app .link-preview-copy :is(small,strong) { display:block; }
+.nook-app .link-preview-copy p { margin:var(--s1) 0 0; }
+.nook-app .link-preview .icon-button { flex:none; min-width:44px; min-height:44px; }

@@ -51,6 +51,7 @@ import {staticAssetResponse} from './base/static-assets'
 import {deploymentHealth} from './base/deployment-health'
 import {workspaceSnapshot,readAcknowledgement} from './platform/storage/workspace'
 import {withRepository} from './platform/request.server'
+import {readLinkPreview,dismissLinkPreview} from './link-previews/route.server'
 
 const api = new Hono<{ Bindings: Bindings }>()
 api.use('*', async (c,next) => { c.header('Cache-Control','no-store'); c.header('X-Content-Type-Options','nosniff'); await next() })
@@ -75,6 +76,10 @@ api.all('/api/*', async c => {
  if(hasIntegrationToken(req))return (await integrationRequest(c.env,req,input as Record<string,unknown>))!
  // Authentication precedes route matching, including unknown protected paths.
  const session=await repository.authenticated(req.headers),exit=await readableExportRoute(session,req,input);if(exit)return exit
+ if(action==='conversations'&&sub==='messages'&&p.length===6&&p[5]==='link-preview'){
+  if(req.method==='GET')return c.json(await readLinkPreview(session,id,p[4]))
+  if(req.method==='DELETE')return c.json(await dismissLinkPreview(session,id,p[4],input as Record<string,unknown>))
+ }
  const team=await teamRoute(session,req,input);if(team)return team
  if(['ai-search','recaps'].includes(action)&&req.headers.has('signature-agent'))fail(403,'AI search is not available to agents')
  const transcript=await transcriptRoute(session,req.method,p,input as Record<string,unknown>,req.headers.has('signature-agent'));if(transcript)return c.json(transcript)
