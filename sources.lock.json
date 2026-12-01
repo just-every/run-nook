@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "4abc0a6822dd213e666285e70a1748201afcb69224333b1f639735e72d74748b",
+      "sha256": "0d265813bc7a55fb151402d03ebd07fedb21e9d9a08b5ceb71e8ddb33ee69144",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "cbcf7b00ff134249be0771fce8eefd0dc6fd3fd52960c2f0357c87a3438b38c2",
+      "sha256": "1ea7ee790fd9cff5491a2f6543fdfdd9ced7d1b30c0848281a4f6b7ab3a46b2e",
       "executable": false
     },
     "DEMO.md": {
@@ -861,19 +861,19 @@
       "executable": false
     },
     "evidence/device-routing/alerts-1440.png": {
-      "sha256": "e541c19920f47061f9859e5f60c2e0fbe8b254a9366e30196cbfa409a1e9dc52",
+      "sha256": "683ecfe2f3783e071e02eabded3572b7b8f221210d74b04fe6fced8c62456b61",
       "executable": false
     },
     "evidence/device-routing/alerts-390.png": {
-      "sha256": "0f73b90cdc424e7c39a2f3a5333af2069970b99db9fd3fb531ff81282c9a4640",
+      "sha256": "41c63c9308602caf71243b3d848611b78949f8838721d6145a55501d079a0e63",
       "executable": false
     },
     "evidence/device-routing/delivery-1440.png": {
-      "sha256": "0f3a7e629bce9fec8597614b2e8428d6c56b2e36f1aa8a809d1d2e9bb8d57571",
+      "sha256": "7ec2d8e5e8bcc08031bb66034273342e5df4f75a87010a19fc7be451b39431f9",
       "executable": false
     },
     "evidence/device-routing/delivery-390.png": {
-      "sha256": "784efeace211aa34449723fca318678e828929e65d70067c172b26eb1611a20e",
+      "sha256": "faa5b293534ededb5d71699c75ab7c36a83271498a484ef43906deb6b850ae54",
       "executable": false
     },
     "evidence/forwards/blocked-policy-1440.png": {
@@ -8721,7 +8721,7 @@
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "b7a03ba6ed287cca2359bd9d56e081d04310a58c56e0845bf80fe94d887b7c52",
+      "sha256": "60c80a05b32ba2fae5d0b19b3cc51423cbdd1d609a15b57b8d2007c85b10eb1e",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {

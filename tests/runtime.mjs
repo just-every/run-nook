@@ -91,7 +91,7 @@ try {
  assert.equal((await sql('SELECT count(*) AS n FROM workspace'))[0].n,beforeDenied,'denied empty-workspace read does not initialize state')
  const owner=await registered('NativeOwner'),member=await registered('NativeMember'),outsider=await registered('NativeOutsider'),expired=await registered('ExpiredControl'),revoked=await registered('RevokedControl')
  const c=(await request('/api/conversations',{method:'POST',cookie:owner.cookie,body:{name:'PrivateSessionMatrixMarker',kind:'private',participants:[member.user.id]}})).data
- if(['all','core','core-api','core-api-product','reaction-workflows'].includes(suite)){
+ if(suite==='reaction-workflows'&&!process.argv.includes('--browser-only')){
   const post=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status})
   const get=(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status})
   const restart=async()=>{await stop();await start(port)}
@@ -101,7 +101,7 @@ try {
   }
   await(await import('./reaction-workflows.mjs')).reactionWorkflowJourney({post,get,request,owner,member,outsider,registered,check,restart,wakeHub,validateArchive})
  }
- if(!withoutBrowser&&['all','core','core-browser','reaction-workflows'].includes(suite)){
+ if(suite==='reaction-workflows'&&!withoutBrowser){
   const post=(path,body)=>request(path,{method:'POST',body,cookie:owner.cookie})
   await check('NOOK-026 preview, publish and pause a reaction workflow at 1440 and 390',
    ()=>import('./reaction-workflows-browser.mjs').then(m=>m.reactionWorkflowBrowser({origin,post,owner,member})))
@@ -208,14 +208,19 @@ try {
  // Run the large directory fixture after workspace-wide archive and browser checks.
  await runDirectory?.()
  await stop()
- // These journeys use fresh state, as they do in CI.
- const isolatedSuites=withoutBrowser?['conversion']:['conversion','readable-export']
- if(suite==='all'||suite==='core')for(const isolated of isolatedSuites){
-  await new Promise((ok,bad)=>{
-   const child=spawn(process.execPath,['tests/runtime.mjs',`--suite=${isolated}`],{cwd:root,env,stdio:'inherit'});
-   child.once('error',bad);child.once('exit',code=>code===0?ok():bad(Error(`Isolated ${isolated} journey failed`)))
-  })
+ // These journeys use fresh state so their synthetic users and private
+ // conversations cannot change the facts asserted by the core suite.
+ const isolated=(name,args=[],childEnv=env)=>new Promise((ok,bad)=>{
+  const child=spawn(process.execPath,['tests/runtime.mjs',`--suite=${name}`,...args],{cwd:root,env:childEnv,stdio:'inherit'});
+  child.once('error',bad);child.once('exit',code=>code===0?ok():bad(Error(`Isolated ${name} journey failed`)))
+ })
+ if(['all','core','core-api','core-api-product','core-browser'].includes(suite)&&!(suite==='core-browser'&&withoutBrowser)){
+  const flags=suite==='core-browser'?['--browser-only']:withoutBrowser||['core-api','core-api-product'].includes(suite)?['--without-browser']:[]
+  const destination=resolve(process.env.TEAM_CHAT_EVIDENCE_DIR||resolve(root,'evidence/nook-1'),'reaction-workflows')
+  await check('Isolated NOOK-026 reaction workflow journey',()=>isolated('reaction-workflows',flags,{...env,TEAM_CHAT_EVIDENCE_DIR:destination}))
  }
+ const isolatedSuites=withoutBrowser?['conversion']:['conversion','readable-export']
+ if(suite==='all'||suite==='core')for(const name of isolatedSuites)await isolated(name)
  if(suite!=='core-api-product'&&suite!=='core-browser'&&!focusedSuites.includes(suite))await check('original migrations, resumable R2 conversion and actual Base portability',async()=>{await import('./storage-migration.mjs')})
  if(['all','core','threads'].includes(suite))await new Promise((ok,bad)=>{const child=spawn(process.execPath,['--test','--test-concurrency=1','tests/thread-delivery.mjs'],{cwd:root,env,stdio:'inherit'});child.once('error',bad);child.once('exit',code=>code===0?ok():bad(Error('Thread delivery journey failed')))})
  await lossConfig.close();lossConfig=null
