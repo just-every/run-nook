@@ -46,7 +46,7 @@ export function assertLocalFileCredentials(bytes: Uint8Array): void {
 }
 
 export function credentialOmissions(kind: string) {
-  if (kind === 'slack') return [];
+  if (kind === 'slack' || kind === 'notion') return [];
   return [{ kind: 'source-authentication', reason: 'credentials-withheld-locally',
     detail: kind === 'campfire'
       ? 'Source passwords, bot keys, sessions and authentication tables stay on this device.'

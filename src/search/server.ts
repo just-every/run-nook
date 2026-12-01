@@ -1,7 +1,7 @@
 import {fail} from '../family/team-chat/domain'
 import {allowedGrant,visibleIdentity} from '../team/access'
 import type {Context} from '../platform/storage/context'
-import {publishedImport,sourceCreated} from '../imports/projection'
+import {publishedImport,importedCreated} from '../imports/projection'
 import {slackText} from '../imports/presentation'
 import {slackPlainText} from '../imports/slack-text.mjs'
 import {messageAuthorLabel} from '../imports/slack-records.mjs'
@@ -70,7 +70,7 @@ function pageSql(useFts:boolean){
   JOIN nook_imports j ON j.id=r.job LEFT JOIN nook_import_actors actor ON actor.job=r.job AND actor.source_id=r.source_actor CROSS JOIN a
   WHERE (r.erased=0 OR r.retained_body=1) AND j.state='complete' AND ${publishedImport}
   AND (a.source_only IS NULL OR a.source_only='imported') AND (a.after_source=0 OR r.id>a.after_id)
-  AND ${filters('r',milliseconds('r'),'actor.association')} ${fts('imported','r')}
+  AND ${filters('r',`CASE WHEN substr(j.id,1,7)='notion-' THEN CAST(unixepoch(j.created,'subsec')*1000 AS INTEGER) ELSE ${milliseconds('r')} END`,'actor.association')} ${fts('imported','r')}
   ORDER BY r.id LIMIT ${scanSize+1}
  ), candidates AS MATERIALIZED (
   SELECT * FROM native_page UNION ALL SELECT * FROM imported_page ORDER BY source_class,id LIMIT ${scanSize+1}
@@ -86,7 +86,7 @@ async function candidateMessages(c:Context,positions:any[]){
  if(!positions.length)return []
  const ids=JSON.stringify(positions.map(row=>row.id))
  const native=await c.rows(`SELECT 0 AS source_class,m.id,m.conversation,m.body AS native_body,m.parent AS native_parent,m.version AS native_version,m.retained_body AS native_retained,m.author AS native_author,m.created AS native_created,CASE WHEN m.retained_body=1 THEN 'Former member' ELSE person.name END AS native_name FROM nook_message_history m LEFT JOIN nook_actor_history person ON person.id=m.author WHERE m.id IN (SELECT value FROM json_each(?))`,[ids])
- const imported=await c.rows(`SELECT 1 AS source_class,r.id,r.conversation,r.body AS import_body,r.parent AS import_parent,r.retained_body AS import_retained,r.erased AS import_erased,r.source_actor,r.source_timestamp,r.key,r.job AS import_job,r.source_record AS message_source_record,actor.source_record AS actor_record,actor.association,j.namespace FROM nook_import_history r JOIN nook_imports j ON j.id=r.job LEFT JOIN nook_import_actors actor ON actor.job=r.job AND actor.source_id=r.source_actor WHERE r.id IN (SELECT value FROM json_each(?))`,[ids])
+ const imported=await c.rows(`SELECT 1 AS source_class,r.id,r.conversation,r.body AS import_body,r.parent AS import_parent,r.retained_body AS import_retained,r.erased AS import_erased,r.source_actor,r.source_timestamp,r.key,r.job,r.job AS import_job,r.source_record AS message_source_record,actor.source_record AS actor_record,actor.association,j.namespace,j.created AS import_created FROM nook_import_history r JOIN nook_imports j ON j.id=r.job LEFT JOIN nook_import_actors actor ON actor.job=r.job AND actor.source_id=r.source_actor WHERE r.id IN (SELECT value FROM json_each(?))`,[ids])
  const byId=new Map([...native,...imported].map(row=>[row.source_class+':'+row.id,row]))
  return positions.flatMap(position=>{const item=byId.get(position.source_class+':'+position.id);return item?[item]:[]})
 
@@ -94,10 +94,10 @@ async function candidateMessages(c:Context,positions:any[]){
 
 async function hydrate(c:Context,row:any){
  if(row.source_class===0)return {id:row.id,conversation:row.conversation,body:row.native_body,parent:row.native_parent,author:row.native_retained?null:row.native_author,authorName:row.native_name,created:row.native_created,source:'native',...(row.native_retained?{immutable:true,retainedSource:'native'}:{})}
- if(row.import_retained)return {id:row.id,conversation:row.conversation,body:row.import_body,parent:row.import_parent,author:null,authorName:'Former member',created:sourceCreated(row.source_timestamp),source:'imported',immutable:true,retainedSource:'imported'}
+ if(row.import_retained)return {id:row.id,conversation:row.conversation,body:row.import_body,parent:row.import_parent,author:null,authorName:'Former member',created:importedCreated(row),source:'imported',immutable:true,retainedSource:'imported'}
  const record=JSON.parse(row.message_source_record),actor=JSON.parse(row.actor_record)
  const displayBody=await slackText(c,{...row,job:row.import_job,body:row.import_body},record)
- return {id:row.id,conversation:row.conversation,body:row.import_body,displayBody,parent:row.import_parent,author:row.association??null,authorName:messageAuthorLabel(actor,record)??row.source_actor,created:sourceCreated(row.source_timestamp),source:'imported',immutable:true,provenance:{namespace:row.namespace,key:row.key,actor:row.source_actor,label:messageAuthorLabel(actor,record)??row.source_actor,association:row.association,timestamp:row.source_timestamp}}
+ return {id:row.id,conversation:row.conversation,body:row.import_body,displayBody,parent:row.import_parent,author:row.association??null,authorName:messageAuthorLabel(actor,record)??row.source_actor,created:importedCreated(row),source:'imported',immutable:true,provenance:{namespace:row.namespace,key:row.key,actor:row.source_actor,label:messageAuthorLabel(actor,record)??row.source_actor,association:row.association,timestamp:row.source_timestamp}}
 }
 
 /** Imported presentation awaits further reads. Before returning any captured

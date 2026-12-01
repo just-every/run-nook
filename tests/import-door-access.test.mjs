@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {zipFixture} from './slack-import/fixture.mjs';
 import {slackServiceFixture} from './slack-import/sqlite-service.mjs';
+import {notionJourney} from './notion-import/journey.mjs';
 
 // Real migrated native storage and production HTTP handlers; only R2 is at the
 // provider edge. A grant and a cookie traverse the same source and native job.
@@ -62,3 +63,5 @@ test('owner reviews, expiration, Business approval/revocation and owner Undo sha
   await request('status',{planId:plan.planId},{grant:await token('status',namespace),status:403});
  }finally{f.close()}
 });
+
+test('Notion Markdown and CSV import reviews, publishes and reverses owner-only history', notionJourney);

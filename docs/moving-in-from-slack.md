@@ -42,3 +42,11 @@ Bot and app posts keep their source names and remain external, including when an
 The owner can undo an import while the original channel audience and imported history have not changed in ways that block reversal. Undo removes only the import's own records, files and conversations. It does not delete later native work.
 
 For the exact supported export files, file limits, diagnostics and undo rules, read the [Slack import guide](../SLACK-IMPORT.md).
+
+## Moving in from Notion
+
+On a Notion page, open **••• → Export** and choose **Markdown & CSV**. Turn on **Include subpages** to export child pages and **Create folders for subpages** to keep their folder structure. To export a workspace, its owner can choose **Settings → Workspace → General → Export all workspace content** on desktop or web and select **Markdown & CSV**. [Notion’s page export guide](https://www.notion.com/help/export-your-content) · [Notion’s workspace settings guide](https://www.notion.com/help/workspace-settings)
+
+As the Nook owner, open **Import Notion history** from the import screen (`/imports?source=notion`) and select the original ZIP. Nook reads it on your computer and lists missing files and unsupported entries. Review and accept the specific omissions, then create and review the dry run before choosing **Apply**. Use **Reconcile** to check the result or **Undo** to reverse the import when eligible.
+
+Nook creates one owner-private **Notion history** channel. Page titles and Markdown bodies become historical messages, and CSV rows keep their original column names and values as text. Linked attachments supplied in the ZIP come across up to 1 MiB each, with up to five per entry. Links are kept as text, with no requests to Notion or other sites. Rich layouts, database views and permissions remain in Notion. Standard exports generally omit comments and version history, and Nook labels entries as Notion exports and shows the import date. Imported history creates no accounts, unread activity, notifications or commitments.

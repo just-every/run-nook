@@ -1,10 +1,11 @@
+import type { ImportSource } from '../source-names';
 import { Buffer } from 'buffer';
 import { encodeRolePacket } from '../role-decisions.ts';
 import { assertLocalCredentials, assertLocalFileCredentials } from './credentials.ts';
 
 export type LocalSourcePacket = {
   version: 1;
-  sourceType: 'slack' | 'campfire' | 'mattermost' | 'gchat';
+  sourceType: ImportSource;
   namespace: string;
   archiveDigest: string;
   review: any;

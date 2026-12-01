@@ -1,3 +1,4 @@
+import { ImportCounts } from './DoorPlanPanel';
 import { MappingForm } from './MappingForm';
 import type { ImportSource } from './door-client';
 
@@ -5,6 +6,11 @@ export function SourceMapping({ kind, source, review, onChange, busy }: {
     kind: ImportSource; source: any; review: any; onChange: (review: any) => void; busy: boolean;
 }) {
     if (kind === 'slack' || kind === 'gchat') return <fieldset disabled={busy}><MappingForm source={source} review={review} setReview={onChange} /></fieldset>;
+    if (kind === 'notion') return <fieldset disabled={busy}>
+        <label>Source workspace namespace<input required pattern={'[A-Za-z0-9_.\\-]{1,128}'} value={review.namespace} onChange={event => onChange({ ...review, namespace: event.target.value })} placeholder="your-workspace" /><small>Use the same namespace when reviewing another export from this Notion workspace.</small></label>
+        <p>Destination is <strong>Notion history</strong>, a new private channel with only you as a member.</p>
+        <ImportCounts counts={source.counts} />
+    </fieldset>;
     const mattermost = kind === 'mattermost';
     const label = (id: string) => source.actors.find((actor: any) => actor.sourceId === id)?.label ?? id;
     return <fieldset disabled={busy}>

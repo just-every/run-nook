@@ -4,13 +4,15 @@ import { decodeRoleCapture, encodeRoleEffect } from './role-decisions';
 import { assertImportEffect } from './formats.mjs';
 import { assertLocalCredentials } from './browser-runtime/credentials';
 
-export const vendors = { slack: 'Slack', campfire: 'Campfire', mattermost: 'Mattermost', gchat: 'Google Chat' } as const;
-export type ImportVendor = keyof typeof vendors;
+import { sourceNames, isImportSource, type ImportSource } from './source-names';
+
+export const vendors = sourceNames;
+export type ImportVendor = ImportSource;
 export const doorKey = 'nook-history-imports-v1';
 export function sourceName(name: string) {
   const [kind, ...rest] = name.split(':');
-  if (!Object.hasOwn(vendors, kind) || rest.length > 1 || rest.length && !/^[A-Za-z0-9_.-]{1,128}$/.test(rest[0])) return null;
-  return {kind: kind as ImportVendor, workspace: rest[0] ?? null};
+  if (!isImportSource(kind) || rest.length > 1 || rest.length && !/^[A-Za-z0-9_.-]{1,128}$/.test(rest[0])) return null;
+  return {kind, workspace: rest[0] ?? null};
 }
 export const stableDoorId = (kind: string, namespace: string) => 'door-' + sha256(canonicalJson([kind, namespace])).slice(0, 40);
 export const doorDomainJob = (kind: string, namespace: string) => kind + '-' + sha256(canonicalJson([kind, namespace])).slice(0, 40);
@@ -22,7 +24,10 @@ export function decodeDoorPacket(input: any, kind: ImportVendor, workspace: stri
     || !/^[A-Za-z0-9_.-]{1,128}$/.test(input.namespace) || workspace && input.namespace !== workspace
     || !input.capture || input.capture.namespace !== input.namespace || input.capture.archiveDigest !== input.archiveDigest
     || !/^[a-f0-9]{64}$/.test(input.archiveDigest)) throw Error('Invalid reviewed source bundle');
-  if (kind==='gchat' && input.capture.sourceType!=='gchat') throw Error('Invalid Google Chat source declaration');
+  if (kind === 'gchat' && input.capture.sourceType !== kind) throw Error('Invalid Google Chat source declaration');
+  if ((kind === 'notion' || input.capture.sourceType === 'notion') && (kind !== input.capture.sourceType
+    || input.review?.namespace !== input.namespace || !Array.isArray(input.review?.acceptedOmissions)
+    || !input.review.acceptedOmissions.includes(input.capture.omissionDigest))) throw Error('Invalid Notion source or omission review');
   assertLocalCredentials(input);
   const capture = structuredClone(input.capture);
   decodeRoleCapture(capture);

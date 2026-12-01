@@ -1,7 +1,7 @@
 import {searchMessages} from '../search/server';
 import { fail } from '../family/team-chat/domain';
 import type { Context } from '../platform/storage/context';
-import { historicalMessage, importedSelect, sourceCreated } from './projection';
+import { historicalMessage, importedSelect, importedCreated } from './projection';
 /** New private destinations present their immutable source history first, followed
  * by native sequence order. Native read/unread cursors remain wholly native. */
 export async function mixedHistory(c: Context, id: string, input: Record<string, any>, native: (input: Record<string, any>) => Promise<any[]>) {
@@ -13,7 +13,7 @@ export async function mixedHistory(c: Context, id: string, input: Record<string,
     if (after) {
         const sourceId = after.slice(after.indexOf('Z') + 1), cursor = await c.one(`${importedSelect} WHERE r.id=? AND r.conversation=?`, [sourceId, id], id);
         if (cursor) {
-            if (sourceCreated(cursor.source_timestamp) + cursor.id !== after)
+            if (importedCreated(cursor) + cursor.id !== after)
                 fail(400, 'History cursor unavailable');
             sourceSeq = cursor.sequence;
             nativeAfter = '';

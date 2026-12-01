@@ -42,7 +42,7 @@ export async function bindPlan(env: DoorBindings, predicate: D1Sql, value: DoorC
   const binding = await env.DB.prepare('SELECT expires_at,summary_json FROM nook_door_imports WHERE plan_id=?').bind(result.planId).first<{expires_at: number; summary_json: string}>();
   const saved = JSON.parse(binding!.summary_json).attestation;
   if (!!saved !== !!range || range && (saved.from !== range.from || saved.to !== range.to)) fail(409, 'The attested date range changed; create a new reviewed import');
-  return {...result, expiresAt: new Date(binding!.expires_at).toISOString()};
+  return {...result, expiresAt: new Date(binding!.expires_at).toISOString(), ...(value.packet.sourceType === 'notion' ? { omissions: summary.omissions } : {})};
 }
 export function reviewedAudience(link: any): D1Sql {
   return sql(`NOT EXISTS(SELECT 1 FROM json_each(?) a WHERE NOT EXISTS(SELECT 1 FROM oa_operators o JOIN nook_access x ON x.user=o.id WHERE o.id=json_extract(a.value,'$.id') AND o.version=json_extract(a.value,'$.version') AND o.status='active' AND x.active=1 AND x.mode=json_extract(a.value,'$.mode') AND x.generation=json_extract(a.value,'$.generation')))`, link.authority_json);

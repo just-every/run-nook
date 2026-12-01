@@ -1,6 +1,7 @@
 import { publicCampfire, publicMattermostInspection, summaryCampfire, mattermostSummary, campfireFileHashes, mattermostFileHashes } from '../formats.mjs';
 
 export function publicLocalInspection(inspected: any, kind: string, users: any[]) {
+  if (kind === 'notion') return { sourceType: kind, actors: inspected.actors, counts: inspected.counts, omissions: inspected.omissions, sourceAuthenticityVerified: false };
   if (kind === 'mattermost') return publicMattermostInspection(inspected, users);
   if (kind === 'campfire') return publicCampfire(inspected, users);
   return {
@@ -39,7 +40,8 @@ export function publicLocalSummary(capture: any) {
     ...(capture.sourceType === 'mattermost' ? {
       fileHashes: mattermostFileHashes(capture),
       emojiHashes: capture.channels.flatMap((channel: any) => channel.sourceRecord.emojiCatalog.map(({ base64, ...emoji }: any) => emoji)),
-    } : capture.sourceType === 'campfire' ? { fileHashes: campfireFileHashes(capture) } : {}),
+    } : capture.sourceType === 'campfire' ? { fileHashes: campfireFileHashes(capture) }
+      : capture.sourceType === 'notion' ? { fileHashes: capture.messages.flatMap((message: any) => message.files.map(({ bytes, ...file }: any) => ({ key: message.key, ...file }))) } : {}),
     missingFileInventory: capture.missingFileInventory,
     needsOmissionReview: !capture.blocked && !capture.omissionsAccepted,
   };
