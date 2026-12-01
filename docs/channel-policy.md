@@ -2,6 +2,11 @@
 
 Open a channel’s **Details** to edit its settings. Its current manager can save a description of up to 2,000 characters, distinct from the topic. The description also appears in Browse public channels and travels with readable exports and operational backups.
 
+If your installation configures a channel category, choose it at creation or
+change it in **Details** as a current channel manager, owner or admin with
+access. Find it in the Channels list, **Jump to…** and the public directory
+search. Readable exports and operational backups preserve the selected value.
+
 ## Workspace policy
 
 Owners see a Workspace policy section in Channel details. Admins can read it; members and guests do not see it. Only owners can save it while delegation is unavailable.

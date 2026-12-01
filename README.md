@@ -272,9 +272,60 @@ rer dev
 `rer dev --foreground` stays attached for logs. The app binds to loopback,
 including in a remote development container. Run browser checks in the same
 environment, or use a local port forward. Keep the `RER_OPEN` link private in
-either case. For `rer verify` on a fresh machine, install the pinned Playwright
-Chromium once with `pnpm exec playwright install chromium` after dev has
-installed dependencies. See [verification methods](docs/verify.md).
+either case. `rer verify` prepares the pinned Playwright Chromium automatically.
+To run browser test scripts directly, install it once with
+`node_modules/.bin/playwright install chromium` after dev has installed
+dependencies. See [verification methods](docs/verify.md).
+
+In a minimal Linux container, setup can finish claiming the owner and then
+report `Your application is running locally failed (Error)` if the container's
+PID 1 leaves exited Worker processes unreaped. Check `ps -eo ppid,state,comm`
+for zombie `workerd` processes with parent 1. Retry under an init that reaps
+child processes. Where Linux user namespaces are available, run in a fresh
+PID namespace and stop the foreground server with Ctrl+C.
+
+```sh
+unshare --user --map-current-user --pid --fork --mount-proc \
+  bash -c '"$@" & wait "$!"' _ rer dev --foreground
+```
+
+The same wrapper can run `rer setup` or `rer verify`. If the container disables
+user namespaces, start the container with an init process, such as Docker's
+`--init` option.
+
+## Adapt Nook for your team
+
+Use [Juniper Legal](examples/juniper-legal/README.md) as a worked example of
+branding, a channel category and a workspace rule. In your business checkout,
+edit `src/brand/workspace-profile.json` and restart dev. Its fields are optional.
+The seed starts with an empty profile.
+
+| Profile field | What it controls |
+| --- | --- |
+| `brand` | `name`, six-digit hex `primaryColor` and one line of `welcome` copy on the empty Channels page. The profile takes precedence over installer branding on the workspace, setup and sign-in. The run site and seed attribution carry the Nook product identity. |
+| `channelCategory` | A `label` and 1–30 case-insensitively distinct string `options` (up to 64 characters each). The optional selection is available on public and private channels. |
+
+Use **Channels → Create channel** to pick a category and **Details** to change
+it. The Channels list shows it next to the name. **Jump to…** (Ctrl+K or Cmd+K)
+finds readable channels by category, including private channels the current user
+can read. **Browse public channels** also searches by category. General message
+search searches messages. Public category values are visible to workspace members
+who can browse the channel. Use broad labels that can safely have that audience.
+
+Readable JSON, JSONL and HTML exports carry the selected value in the
+conversation record as `category`. Backups preserve the value. Keep the
+source profile separately. Removing an option keeps existing selections
+readable and exportable. Replacing a selected value requires a channel edit.
+
+Set channel creation and archive rules through
+[Workspace policy](docs/channel-policy.md#workspace-policy). Create a channel
+and open **Details** to reach it. Saving for the first time requires an explicit
+archive choice. To verify a restriction, switch to the local member persona and
+try the same operation. The server enforces the saved policy.
+
+Before committing a business variant, run `node scripts/edition-authoring/cli.mjs lock`
+and `rer run test:base`. Apply the profile only to your business checkout when
+starting from an example.
 
 ## Where things live
 

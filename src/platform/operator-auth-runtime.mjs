@@ -2,6 +2,7 @@
 import {createOperatorAuth,AuthError,isLoopbackHost} from '../base/modules/operator-auth/index.mjs';
 import {createMailSender,MailValidationError} from '../base/modules/mail/index.mjs';
 import {migrateAccent} from '../brand/accent-colour.mjs';
+import {workspaceTheme} from '../brand/workspace-profile.mjs';
 import {pageThemeHref} from '../brand/page-theme.mjs';
 export function authBindings(env){return env.AUTH_LOCAL==='true'&&env.RER_DEV_ORIGIN?{...env,AUTH_ORIGIN:env.RER_DEV_ORIGIN}:env}
 export function developmentMail(bindings){const env=authBindings(bindings);if(env.RER_DEMO==='1')return false;try{const url=new URL(env.AUTH_ORIGIN);return env.AUTH_LOCAL==='true'&&env.MAIL_PROVIDER==='development'&&url.origin===env.AUTH_ORIGIN&&isLoopbackHost(url.hostname)&&['http:','https:'].includes(url.protocol)}catch{return false}}
@@ -35,7 +36,7 @@ export function mailSender(env){
 }
 export function authConfig(bindings,branding){
  const env=authBindings(bindings),local=env.AUTH_LOCAL==='true';
- return {origin:env.AUTH_ORIGIN,local,OWNER_EMAIL:env.OWNER_EMAIL,SESSION_SECRET:env.SESSION_SECRET,SETUP_TOKEN:env.SETUP_TOKEN,MAIL_FROM:env.MAIL_FROM,branding:{productName:branding.name,accentColor:migrateAccent(branding.primaryColor),signInPath:'/signin',theme:pageThemeHref},...(local?{ipLimit:1000,emailLimit:100}:{})};
+ return {origin:env.AUTH_ORIGIN,local,OWNER_EMAIL:env.OWNER_EMAIL,SESSION_SECRET:env.SESSION_SECRET,SETUP_TOKEN:env.SETUP_TOKEN,MAIL_FROM:env.MAIL_FROM,branding:{productName:branding.name,accentColor:workspaceTheme?branding.primaryColor:migrateAccent(branding.primaryColor),signInPath:'/signin',theme:workspaceTheme??pageThemeHref},...(local?{ipLimit:1000,emailLimit:100}:{})};
 }
 export function createConfiguredAuth(bindings,branding,businessSettings){
  const env=authBindings(bindings),local=env.AUTH_LOCAL==='true';

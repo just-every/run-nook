@@ -28,6 +28,7 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_saved_items(id,user,conversation,kind,target,created) VALUES('save-live',?,'review','message','m',?),('save-unavailable',?,'review','message','erased-source',?)").run(f.owner.operatorId,now,f.owner.operatorId,now);
   f.db.prepare("INSERT INTO nook_channel_pins(id,conversation,message,actor,created) VALUES('pin-live','review','m',?,?)").run(f.owner.operatorId,now);
   f.db.prepare("INSERT INTO nook_channel_descriptions VALUES('review','Synthetic archived channel description')").run();
+  f.db.prepare("INSERT INTO nook_channel_categories VALUES('review','Client intake')").run();
   f.db.prepare("INSERT INTO nook_workspace_channel_policy VALUES(1,1,'owners','admins','owners')").run();
   f.db.prepare('INSERT INTO nook_default_policy VALUES(1,1)').run();
   f.db.prepare("INSERT INTO nook_default_channels VALUES('launch',1)").run();
@@ -75,6 +76,7 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   assert.equal((await f.call('/auth/operator/status',{operatorId:creator,status:'inactive'},f.ownerCookie)).status,200);
   await restoredArchive(await exportedArchive(f),{inspect:target=>{
    assert.equal(target.db.prepare("SELECT description FROM nook_channel_descriptions WHERE conversation='review'").get().description,'Synthetic archived channel description');
+   assert.equal(target.db.prepare("SELECT category FROM nook_channel_categories WHERE conversation='review'").get().category,'Client intake');
    assert.deepEqual({...target.db.prepare('SELECT create_public,create_private,archive FROM nook_workspace_channel_policy').get()},{create_public:'owners',create_private:'admins',archive:'owners'});
    assert.equal(target.db.prepare('SELECT zone FROM nook_profiles WHERE user=?').get(guest).zone,'America/Los_Angeles');
    assert.equal(target.db.prepare("SELECT value FROM nook_profile_values WHERE user=? AND field='department'").get(guest).value,'Customer success');

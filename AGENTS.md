@@ -26,6 +26,10 @@ owned mode-0600 `--env-file`, never in `owner-deployment.json`: see OPERATIONS.m
 
 ## Working on Nook
 
+For business adaptations, start with README's **Adapt Nook for your team**
+and the runnable profile under `examples/juniper-legal/`. Use Workspace policy
+for channel permissions. The existing branding file belongs to the installer.
+
 Read README.md, CONTRACT.md, OPERATIONS.md and ACCEPTANCE.md first. Nook is a
 team workspace: every private read and write checks the caller's current session
 and current conversation membership on the server, and owner or admin roles never

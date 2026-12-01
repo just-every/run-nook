@@ -44,6 +44,7 @@ import {firstRunResponse} from './base/setup'
 import {lobbyResponse} from './base/lobby'
 import {baseOwnerClaim,setupStateResponse} from './base/setup-state'
 import {identity} from './identity'
+import {workspaceThemeResponse} from './brand/workspace-theme'
 import {notifySettings,updateNotifySettings} from './notify/preferences'
 import {unsubscribeRoute} from './notify/unsubscribe'
 import {theme} from './theme'
@@ -149,6 +150,8 @@ export default withDemo({
   if(asset) return asset
   const publicEnv = authBindings(env)
   if(!acceptsRequest(env,request)) return new Response('Not found',{status:404})
+  const workspaceCss = workspaceThemeResponse(request)
+  if(workspaceCss) return workspaceCss
   const businessResponse=await businessSettings({...env,...publicEnv}).handle(request)
   if(businessResponse)return businessResponse
   const agentResponse=await nookAgentDoor(env).handle(request)

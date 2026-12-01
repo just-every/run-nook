@@ -102,3 +102,5 @@ body:has(> #rer-dev-badge):has(> .nook-app) { display: flex; flex-direction: col
 body:has(> .nook-app) > #rer-dev-badge { flex: none; margin-bottom: 0; }
 body:has(> #rer-dev-badge) > .nook-app { flex: 1; min-height: 0; }
 body:has(> #rer-dev-badge) > .nook-app .app { height: 100%; }
+
+.nook-app .conversation-category { color: var(--ink-soft); font-weight: 400; }

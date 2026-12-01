@@ -1,5 +1,5 @@
 import type { EditionIdentity } from './base/identity'
-import branding from './branding.json'
+import {workspaceBrand as branding, workspaceTheme} from './brand/workspace-profile.mjs'
 import { productIdentity } from './brand/product'
 
-export const identity: EditionIdentity = { ...productIdentity, deployment: branding.name }
+export const identity: EditionIdentity = { ...productIdentity, deployment: branding.name, theme: workspaceTheme ?? productIdentity.theme }

@@ -6,7 +6,7 @@ import {withDevIdentity} from './base/modules/operator-auth/dev/index.mjs'
 import {devGate} from './base/modules/operator-auth/index.mjs'
 // @ts-ignore Product configuration uses the portable Base JavaScript API.
 import {authBindings,authConfig} from './platform/operator-auth-runtime.mjs'
-import branding from './branding.json'
+import {workspaceBrand as branding} from './brand/workspace-profile.mjs'
 import {devPersonas} from './dev/personas'
 import {admitPersona} from './dev/admit.server'
 import type {Bindings} from './platform/repository.server'
