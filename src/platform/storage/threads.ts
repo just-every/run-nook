@@ -8,8 +8,8 @@ import {Context} from './context'
 
 // Imported roots remain source records. Native participation only writes the
 // member's choices and native reply, never the imported message or its history.
-export const liveThreadRoots=`SELECT id,conversation,created FROM nook_messages WHERE parent IS NULL AND deleted=0
- UNION ALL SELECT r.id,r.conversation,strftime('%Y-%m-%dT%H:%M:%fZ',CAST(r.source_timestamp AS REAL),'unixepoch') AS created
+export const liveThreadRoots=`SELECT id,conversation,created,version FROM nook_messages WHERE parent IS NULL AND deleted=0
+ UNION ALL SELECT r.id,r.conversation,strftime('%Y-%m-%dT%H:%M:%fZ',CAST(r.source_timestamp AS REAL),'unixepoch') AS created,1 AS version
  FROM nook_import_records r JOIN nook_imports j ON j.id=r.job WHERE r.parent IS NULL AND j.state='complete' AND ${publishedImport}`
 const historicalThreadRoots=`SELECT id,conversation FROM nook_message_history WHERE parent IS NULL
  UNION ALL SELECT r.id,r.conversation FROM nook_import_history r JOIN nook_imports j ON j.id=r.job WHERE r.parent IS NULL AND j.state='complete' AND ${publishedImport}`

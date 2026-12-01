@@ -18,8 +18,10 @@ it prepared the revision for.
 
 With `messages:write`, call `nook.messages.post` with `conversation`,
 `body` and an `idempotency_key`. For `nook.messages.reply`, add `parent`
-with the thread root's message ID. Both tools send text to internal public or
-private channels through the same action as the message composer. The sponsor
+with the thread root's message ID. The optional `expected_revision` is the
+channel version for a post and the thread root's version for a reply. Both tools
+send text to internal public or private channels through the same action as the
+message composer. The sponsor
 needs current membership and posting or reply permission. DMs and channels with
 active guests are outside this send scope. Channel-wide mentions follow the
 native broadcast policy, including any requirement for human confirmation.

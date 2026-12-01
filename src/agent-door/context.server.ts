@@ -23,8 +23,8 @@ class AgentContext extends Context {
   const guard=`EXISTS(SELECT 1 FROM agent_door_state s WHERE s.id=1 AND s.local_paused=0 AND ${policyFence}) AND EXISTS(SELECT 1 FROM agent_door_agents a WHERE a.id=? AND a.sponsor=? AND a.revoked=0)`
   // The send must commit under the policy revision that admitted it and the current channel audience.
   const channelGuard=this.channelOnly?` AND EXISTS(SELECT 1 FROM agent_door_audit a JOIN agent_door_state s ON s.id=1
-   WHERE a.id=? AND json_extract(a.row,'$.revision')=${paired?"json_extract(s.envelope,'$.revision')":'s.local_revision'})
-   ${paired?'AND EXISTS(SELECT 1 FROM bs_settings WHERE singleton=1 AND stopped=0)':''}
+   WHERE a.id=? AND json_extract(a.row,'$.revision')=${paired?"json_extract(s.envelope,'$.revision')":'s.local_revision'}
+   ${paired?"AND EXISTS(SELECT 1 FROM bs_settings WHERE singleton=1 AND stopped=0 AND json_extract(document,'$.business')=json_extract(s.envelope,'$.business'))":''})
    AND EXISTS(SELECT 1 FROM nook_conversations WHERE id=? AND kind IN ('channel','private'))
    AND NOT EXISTS(${externalAudience})`:''
   await super.batch(statements,conversation,`(${condition}) AND ${guard}${channelGuard}`,[...values,...(paired?[state?.envelope??'',who.agent.id,who.consent??'']:[state?.local_revision??-1]),who.agent.id,who.person.id,...(this.channelOnly?[who.operationId,conversation,conversation]:[])])
