@@ -8674,7 +8674,7 @@
       "executable": false
     },
     "tests/readable-export.test.mjs": {
-      "sha256": "ace96d92c33dcc83ce1fee8b01a4c4e76a240760ba4224f880a91c49d50b31a1",
+      "sha256": "164024c22e2711d6069d4a340d6201aafc1e72c70d000f7b6994309fbda8bf7e",
       "executable": false
     },
     "tests/readme-journey.mjs": {

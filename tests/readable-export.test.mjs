@@ -115,6 +115,9 @@ test('NOOK-047 readable exit pages native/imported threads, histories, acceptanc
   const embedded=html.match(/<script type="application\/json" id="nook-export">(.*?)<\/script>/s)[1]
   assert.deepEqual(JSON.parse(embedded),bundle)
   for(const file of bundle.files)assert.equal(hash(Buffer.from(file.base64,'base64')),file.sha256)
+  f.db.prepare("UPDATE nook_channel_categories SET category='Practice review' WHERE conversation='launch'").run()
+  await denied(f.json(f.owner,`/${job.id}`),409)
+  await denied(f.json(f.owner,`/${job.id}/pages/0`),409)
  }finally{f.close()}
 })
 
