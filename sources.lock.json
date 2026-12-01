@@ -6253,7 +6253,7 @@
       "executable": false
     },
     "src/forwards/files.ts": {
-      "sha256": "f5ec81ab8e280b4de0df3719d329d2be873b2e6e2474f142ff0b29baaa61e662",
+      "sha256": "1f700ac364f7066457438c3250e490888cf5fed3ac558ae196b73d133d707b86",
       "executable": false
     },
     "src/forwards/ForwardCard.tsx": {
@@ -6273,7 +6273,7 @@
       "executable": false
     },
     "src/forwards/plan.ts": {
-      "sha256": "5a96444de0194c9fe449c4710898cd906ea65811721c925416d9f1dd0b6f59fa",
+      "sha256": "d5085d0988bbb4c6a1526150aef97b354e2d4423dfd4b6db41ea012ed144f3e7",
       "executable": false
     },
     "src/forwards/projection.ts": {
@@ -6281,7 +6281,7 @@
       "executable": false
     },
     "src/forwards/server.ts": {
-      "sha256": "2df68c61d1ceb6b817a0fe886dfd4339e271f3cacc052a094c4a3889bc693fe7",
+      "sha256": "1a84222f5f003bdea3a12da9ee04a0fbf37ba944bfe32ba9fad29c753df9c158",
       "executable": false
     },
     "src/forwards/undo.ts": {
@@ -8181,7 +8181,7 @@
       "executable": false
     },
     "tests/confidential-forwards.mjs": {
-      "sha256": "c8ed3d301e7f55758a0dd4817266810aeb3de9ec257f01c51dcd1c872dfa379a",
+      "sha256": "d8b32ad31f0f75937424681efd69984d18138bd8025145690b315d2db9f1bf30",
       "executable": false
     },
     "tests/conversation-details.mjs": {

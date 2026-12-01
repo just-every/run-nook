@@ -93,7 +93,19 @@ test('NOOK-040 confidential channel forwards recheck the current audience before
   await call('/api/forwards/'+link.id+'/source','GET',undefined,outsider.cookie,404);
 
   assert.equal((await label(false)).confidential,false);
-  assert.equal((await preview()).body,source.body);
+  const reviewedAgain=await preview();
+  assert.equal(reviewedAgain.body,source.body);
+  const beforeStaging=await footprint();
+  // Change the label at the boundary between R2 staging and the message
+  // transaction, while sending through the same HTTP route a member uses.
+  await db.prepare(`CREATE TRIGGER test_label_during_staging AFTER UPDATE OF state ON nook_attachments
+   WHEN NEW.conversation='${wider.id}' AND NEW.state='staged'
+   BEGIN INSERT INTO nook_confidential_channels VALUES('${channel.id}'); END`).run();
+  try{assertRefusal(await submit(input,reviewedAgain,{},403))}
+  finally{await db.prepare('DROP TRIGGER test_label_during_staging').run()}
+  assert.equal((await details()).confidential,true);
+  assert.deepEqual(await footprint(),beforeStaging,'an in-flight refusal discards staged attachment copies');
+  assert.equal((await label(false)).confidential,false);
   const email='budget-admin@example.test';
   await call('/api/team/invitations','POST',{email,role:'admin',mode:'member',scopes:[channel.id]},ownerCookie);
   await call('/auth/invite','POST',{email,role:'admin',displayName:'Budget admin'},ownerCookie,202);

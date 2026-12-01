@@ -21,7 +21,7 @@ const showAudienceAllowed=`NOT EXISTS(
   AND ${allowedGrant('original.user','original.conversation')})
 )`
 
-type ForwardGuard={condition:string;values:string[]}
+export type ForwardGuard={condition:string;values:string[]}
 export async function checkForwardAudience(c:Context,conversation:string,guard:ForwardGuard){
  if(!await c.one('SELECT 1 WHERE '+guard.condition,guard.values,conversation))
   fail(403,'Confidential channel messages and files can only be copied to conversations where every reader already has source access. Choose Link only to share a source link.')
