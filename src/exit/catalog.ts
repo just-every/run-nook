@@ -3,7 +3,7 @@ import {forwardExport} from '../forwards/export'
 import {importAttestationExport} from '../imports/attestation-export'
 import {cutoverInvitationExport} from '../imports/cutover-export'
 import {noteExportDatasets} from '../notes/export'
-import {pollExportDatasets} from '../team/polls-export'
+import {pollExportDatasets,pollVoteExportDataset} from '../team/polls-export'
 import {bookmarkExportDatasets} from '../team/bookmarks-export'
 import {publicMattermostRecord} from '../imports/mattermost-public'
 import {publishedImport} from '../imports/projection'
@@ -64,6 +64,8 @@ export const datasets:Dataset[]=[
  {name:'posting_policy',sql:`SELECT json_array(p.conversation) AS _key,p.conversation,p.level,p.replies FROM nook_posting_policy p WHERE ${scoped('p')}`},
  {name:'posting_people',sql:`SELECT json_array(p.conversation,p.user) AS _key,p.conversation,p.user FROM nook_posting_people p WHERE ${scoped('p')}`},
  {name:'channel_history',sql:`SELECT json_array(a.conversation,a.id) AS _key,a.conversation,a.id,a.version,a.sequence,a.action,a.actor,a.subject,a.created,p.level,p.replies,p.people FROM nook_channel_actions a LEFT JOIN nook_posting_changes p ON p.action=a.id WHERE ${scoped('a')}`},
+ // Keep existing dataset indexes stable for stored cursors.
+ pollVoteExportDataset,
 ]
 export function exportRecord(dataset:Dataset,row:Record<string,any>):ExportRecord {
  const {_key,...data}=row

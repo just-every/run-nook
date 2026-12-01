@@ -27,6 +27,7 @@ import {validateTeamArchive} from '../../team/portability.mjs';
 import {validateChannelArchive} from '../../team/channel-archive.mjs';
 import {validatePostingArchive} from '../../team/posting-archive.mjs';
 import {validateSavedArchive} from '../../team/saved-archive.mjs';
+import {validateNamedPollArchive} from '../../team/polls-archive.mjs';
 import {archiveRead} from './archive-inventory.mjs';
 // Offline archive graph validation. Linear indexes replace per-row scans so a
 // team's full history can be checked without quadratic work or a workspace cell.
@@ -85,6 +86,7 @@ export async function validateNormalizedArchive({read,manifest,db,tables:stagedT
  // attribution requires its validated fixed roster, even after deactivation
  // or regrant elsewhere removes the participant's current DM access.
  const participant=(cid,user)=>actors.has(user)&&conv.has(cid)&&(conv.get(cid).kind!=='dm'||history.participant(cid,user));
+ await validateNamedPollArchive(readTable,manifest,{messages:msg,actors,participant});
  const events=index(rows('events'),e=>tuple(e.conversation,e.seq),'duplicate_event'),eventGroups=groups(rows('events'),e=>e.conversation),messageGroups=groups(rows('messages'),m=>m.conversation),revisions=groups(rows('revisions'),r=>r.message),authorTotals=new Map();
  index(rows('messages'),m=>tuple(m.conversation,m.author,m.intent),'duplicate_sender_intent');index(rows('revisions'),r=>tuple(r.message,r.version),'duplicate_revision');
  for(const c of conv.values()){

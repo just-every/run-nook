@@ -13,6 +13,24 @@ function index(records:ExportRecord[],key:string){
  return result
 }
 const pretty=(value:unknown)=>'<pre>'+escape(JSON.stringify(value,null,2))+'</pre>'
+function pollResults(poll:ExportRecord,votes:ExportRecord[]){
+ const names=new Map<number,string[]>()
+ if(!poll.data.anonymous){
+  for(const {data:vote} of votes){
+   for(const position of vote.choices){
+    const voters=names.get(position)??[]
+    voters.push(vote.name)
+    names.set(position,voters)
+   }
+  }
+ }
+ const options=poll.data.options.map((option:{position:number;label:string;count:number})=>{
+  const voters=names.get(option.position)
+  return '<li>'+escape(option.label)+' · '+escape(option.count)+' '+(option.count===1?'vote':'votes')+
+   (voters?.length?' · '+escape(voters.sort((a,b)=>a.localeCompare(b)).join(', ')):'')+'</li>'
+ }).join('')
+ return '<p>'+(poll.data.anonymous?'Anonymous poll':'Named poll')+'</p><ul aria-label="Poll results">'+options+'</ul>'
+}
 /** Fully static, self-contained reading copy. No remote resources, executable
  * script, active source links or Markdown HTML are used. The complete format is
  * also embedded as inert JSON for a downstream importer. */
@@ -22,6 +40,7 @@ export function offlineHtml(bundle:ExportBundle){
  const body=conversations.map(conversation=>{
   const c=conversation.data,records=byConversation.get(conversation.conversation)??[],messages=records.filter(r=>r.type==='messages'||r.type==='imported_messages')
   const versions=index(records.filter(r=>r.type==='message_versions'),'message'),reactions=index(records.filter(r=>r.type==='reactions'),'message'),files=index(records.filter(r=>r.type==='files'),'message')
+  const polls=new Map(records.filter(r=>r.type==='polls').map(r=>[r.data.message,r])),pollVotes=index(records.filter(r=>r.type==='poll_votes'),'message')
   const byId=new Map(messages.map(m=>[m.data.id,m])),groups=new Map<string,ExportRecord[]>()
   const time=(m:ExportRecord)=>m.type==='imported_messages'?Number(m.data.source_timestamp)*1000:Date.parse(m.data.created)
   messages.sort((a,b)=>(time(a)-time(b))||String(a.data.id).localeCompare(String(b.data.id)))
@@ -32,8 +51,8 @@ export function offlineHtml(bundle:ExportBundle){
   }
   const timeline=[...groups].map(([root,thread])=>'<section class="thread" aria-label="Conversation thread">'+thread.map(message=>{
    const m=message.data,created=message.type==='imported_messages'?new Date(Number(m.source_timestamp)*1000).toISOString():m.created
-   const history=versions.get(m.id)??[],nativeReactions=reactions.get(m.id)??[],attached=files.get(m.id)??[]
-   return `<article id="${escape(anchor(m.id))}" class="${m.id===root?'root':'reply'}"><header><strong>${escape(m.authorName??m.author??'Erased author')}</strong> <time>${escape(created)}</time> · ${message.type==='imported_messages'?'Imported history':'Posted in Nook'} · version ${escape(m.version??1)}</header>${m.parent?`<p class="context">Reply to <a href="#${escape(anchor(m.parent))}">${escape(m.parent)}</a></p>`:''}<pre class="message">${escape(m.deleted?'[Deleted message]':m.body)}</pre>${m.erased?'<p class="context">'+(m.retained_body?'Current body retained under erasure policy; author and prior versions erased.':'Content erased; structural thread position retained.')+'</p>':''}${nativeReactions.length?'<p>Reactions: '+nativeReactions.map(r=>escape(r.data.emoji)+' '+escape(r.data.actorName??r.data.user)).join(' · ')+'</p>':''}${m.reactions?.length?'<details><summary>Imported reactions</summary>'+pretty(m.reactions)+'</details>':''}${attached.map(record=>{
+   const history=versions.get(m.id)??[],nativeReactions=reactions.get(m.id)??[],attached=files.get(m.id)??[],poll=polls.get(m.id)
+   return `<article id="${escape(anchor(m.id))}" class="${m.id===root?'root':'reply'}"><header><strong>${escape(m.authorName??m.author??'Erased author')}</strong> <time>${escape(created)}</time> · ${message.type==='imported_messages'?'Imported history':'Posted in Nook'} · version ${escape(m.version??1)}</header>${m.parent?`<p class="context">Reply to <a href="#${escape(anchor(m.parent))}">${escape(m.parent)}</a></p>`:''}<pre class="message">${escape(m.deleted?'[Deleted message]':m.body)}</pre>${poll?pollResults(poll,pollVotes.get(m.id)??[]):''}${m.erased?'<p class="context">'+(m.retained_body?'Current body retained under erasure policy; author and prior versions erased.':'Content erased; structural thread position retained.')+'</p>':''}${nativeReactions.length?'<p>Reactions: '+nativeReactions.map(r=>escape(r.data.emoji)+' '+escape(r.data.actorName??r.data.user)).join(' · ')+'</p>':''}${m.reactions?.length?'<details><summary>Imported reactions</summary>'+pretty(m.reactions)+'</details>':''}${attached.map(record=>{
     const f=record.data,file=bytes.get(f.id)
     return file?`<p><a download="${escape(f.name)}" href="data:application/octet-stream;base64,${file.base64}">${escape(f.name)}</a> · ${escape(file.size)} bytes · SHA-256 <code>${escape(file.sha256)}</code></p>`:'<p>File omitted: '+escape(f.omission??f.id)+'</p>'
    }).join('')}${history.length?'<details><summary>Message version history</summary>'+history.sort((a,b)=>a.data.version-b.data.version).map(r=>'<p>Version '+escape(r.data.version)+' · '+escape(r.data.at)+'</p><pre>'+escape(r.data.body)+'</pre>').join('')+'</details>':''}${m.omissions?.length?'<details open><summary>Source omissions</summary>'+pretty(m.omissions)+'</details>':''}${message.type==='imported_messages'?'<details><summary>Source mapping and received source record</summary>'+pretty(m)+'</details>':''}</article>`
@@ -42,7 +61,7 @@ export function offlineHtml(bundle:ExportBundle){
   const work=outcomes.map(({data:o})=>`<article><h3>${escape(o.kind)} · ${escape(o.status)}</h3><pre>${escape(o.body||'[Erased outcome text]')}</pre><p>Author: ${escape(o.authorName??o.author??'Erased member')} · Assignee: ${escape(o.assigneeName??o.assignee??(o.assigneeErased?'Erased member':'—'))} · Version ${escape(o.version)} · Due ${escape(o.deadline??'—')}</p><details open><summary>Acceptance and version history</summary>${(outcomeVersions.get(o.id)??[]).sort((a,b)=>a.data.version-b.data.version).map(({data:v})=>`<p>Version ${escape(v.version)} · ${escape(v.status)} · ${escape(v.actorName??v.actor??'Erased actor')}</p><pre>${escape(v.body)}</pre>`).join('')}</details>${o.source?`<p>Source: <a href="#${escape(anchor(o.source))}">${escape(o.source)}</a>, version ${escape(o.source_version)}</p>`:''}</article>`).join('')
   const notes=records.filter(r=>r.type==='notes').map(({data:n})=>'<article><h3>'+escape(n.deleted?'[Erased note]':n.title)+'</h3><p>Version '+escape(n.version)+(n.pinned?' · Pinned':'')+'</p><pre>'+escape(n.body)+'</pre>'+pretty(JSON.parse(n.items_json))+'<p>Provider documents: link, not synced</p>'+pretty(JSON.parse(n.links_json))+'<details><summary>Note version history</summary>'+records.filter(r=>r.type==='note_versions'&&r.data.note===n.id).map(r=>pretty(r.data)).join('')+'</details></article>').join('')
   const memberships=records.filter(r=>['members','dm_roster','membership_history'].includes(r.type))
-  const metadata=records.filter(r=>!['conversations','messages','imported_messages','message_versions','outcomes','outcome_versions','members','dm_roster','membership_history'].includes(r.type))
+  const metadata=records.filter(r=>!['conversations','messages','imported_messages','message_versions','outcomes','outcome_versions','members','dm_roster','membership_history','polls','poll_votes'].includes(r.type))
   return `<section id="conversation-${escape(encodeURIComponent(c.id))}"><h2>${escape(c.name)} <small>${escape(c.kind)}</small></h2>${c.topic?'<p>'+escape(c.topic)+'</p>':''}<details><summary>Conversation and membership history</summary>${pretty(c)}${memberships.map(r=>'<h3>'+escape(r.type)+'</h3>'+pretty(r.data)).join('')}</details><h3>Messages and threads</h3>${timeline||'<p>No messages in this scope.</p>'}<h3>Notes and checklists</h3>${notes||'<p>No notes.</p>'}<h3>Decisions and commitments</h3>${work||'<p>No outcomes.</p>'}<details><summary>Source mappings, file index, reactions and configuration</summary>${metadata.map(r=>'<h3>'+escape(r.type)+'</h3>'+pretty(r.data)).join('')}</details></section>`
  }).join('')
  const embedded=JSON.stringify(bundle).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')

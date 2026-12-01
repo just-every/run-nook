@@ -717,7 +717,7 @@
       "executable": false
     },
     "docs/conversations.md": {
-      "sha256": "7d2dc4a5728a8c2942bc8660e4505054a620fa5d7a6f5694d476d97ba42856a0",
+      "sha256": "4e0d9102bb295e06d49735e85ff4d637c8ff0a771725a00ed67a790151969a0d",
       "executable": false
     },
     "docs/decisions-and-commitments.md": {
@@ -6089,7 +6089,7 @@
       "executable": false
     },
     "src/exit/catalog.ts": {
-      "sha256": "13246edcf0a8357a2b31523341e673ff93cbb8b3efa159d7337926357c0e9749",
+      "sha256": "5fe65b53cc1c15405f7a0a9d11c8f151397dfb06da0ff9c1ba58b2388f710da6",
       "executable": false
     },
     "src/exit/client.ts": {
@@ -6101,7 +6101,7 @@
       "executable": false
     },
     "src/exit/format.ts": {
-      "sha256": "90cbb3938019a2b791acea5a775cf47936caf122c973ca47f8aa23e5a9dbc69c",
+      "sha256": "cc5a756c2216ef6f9dfaf970cdc35e699904e8d2e1380ed349cf310b477cf624",
       "executable": false
     },
     "src/exit/OwnerExportPolicy.tsx": {
@@ -7189,7 +7189,7 @@
       "executable": false
     },
     "src/platform/storage/archive-validation.mjs": {
-      "sha256": "c28b9e7f9a7f2de193b84576c4a7b4a54b4b9a230bd9459040a45bd3712f3fbd",
+      "sha256": "a6b597ad400aa319cc5a9ac6981865562e1071c4b799f69d16dc9b71d267841b",
       "executable": false
     },
     "src/platform/storage/commands.ts": {
@@ -7241,7 +7241,7 @@
       "executable": false
     },
     "src/platform/storage/portability.mjs": {
-      "sha256": "aa976fd66e1e5d1dffe5a157382348e3d580b7917ef6edcb2b3783344a936d4d",
+      "sha256": "39842ab22ca2b50d3973820ef6e28d2fd6d50a09aa16b5335950f4cebff58900",
       "executable": false
     },
     "src/platform/storage/read.ts": {
@@ -7781,11 +7781,11 @@
       "executable": false
     },
     "src/team/erasure/graph.ts": {
-      "sha256": "34732627379da7b4cbc869ccd8f797ee2f0cb630c1ee63587a66955def460e0e",
+      "sha256": "75ae9fc98060f1b2cd3ee47690638b199a19a2e7ec680e0f10681a6a8e3b2a80",
       "executable": false
     },
     "src/team/erasure/identity.ts": {
-      "sha256": "805201f7125c0b79ca7f674610eacb11ee235441610e18fb7b680cac7ed215ff",
+      "sha256": "d5a0eefcf534c0b9d8f0d9fddafccebd44bf7461e486c9dfe0b61f9af6c4447a",
       "executable": false
     },
     "src/team/erasure/import-commit.ts": {
@@ -7865,7 +7865,7 @@
       "executable": false
     },
     "src/team/group-conversion.server.ts": {
-      "sha256": "37f8573e54d13b4faef238933695299b69ea4e2420eb4149a72a1307ff2b8334",
+      "sha256": "529e5bb6e0a92f9e10a4b2e35143a036a7822d0000e0854590585ed682bfdcd0",
       "executable": false
     },
     "src/team/image-format.d.mts": {
@@ -7897,7 +7897,7 @@
       "executable": false
     },
     "src/team/poll-custody.ts": {
-      "sha256": "48cc01be4d20a8bf07add47ff730da94ac07149b439605c938446c8bae5f4eea",
+      "sha256": "49fc4cccf6d3acf42a5251b464fc7098abe47d43266548d151aeb471866ef73e",
       "executable": false
     },
     "src/team/poll-limits.ts": {
@@ -7905,15 +7905,15 @@
       "executable": false
     },
     "src/team/PollCard.tsx": {
-      "sha256": "1a01e2d871558550627d30c8ef34460295035ee5043d3f896ec3ae10e8a93bfe",
+      "sha256": "01e9eaeba0232af324ba9adfdfba5de5f55a05459f515deb1864022a490cb038",
       "executable": false
     },
     "src/team/PollForm.tsx": {
-      "sha256": "5250b47597f8577eeb03b25424a5b02e5d887286c06e41fbdd997f3a5fb87111",
+      "sha256": "a6b71f060af5b33df17c0694574dbd91948f5c1c206edf251722578fbf2f1f0b",
       "executable": false
     },
     "src/team/polls-export.ts": {
-      "sha256": "83edf1025fb52ec178753e849016cb3f0f1badeeb78c7842f7ffb0930faba57c",
+      "sha256": "7f129d36594bd5f7bc13d08fc5be44e0ab6213d6f970326f5508571f6a699c6d",
       "executable": false
     },
     "src/team/polls.css": {
@@ -7921,7 +7921,7 @@
       "executable": false
     },
     "src/team/polls.server.ts": {
-      "sha256": "7f06047e8b2a2a4641b95386605230b816471ce781fa33f6cb9561907b6cdc30",
+      "sha256": "c45ba46a90728e064d7a9d44b3494bd0e8ed5ce7de3558db64b7d0f3f492298b",
       "executable": false
     },
     "src/team/portability.mjs": {
@@ -8521,11 +8521,11 @@
       "executable": false
     },
     "tests/polls-browser.mjs": {
-      "sha256": "bafb14c49b344e8b5734cee44b533ffe092442720a228e3df11058f3bb158c12",
+      "sha256": "cf8663e4690f66549c6698ed0da22fc67f0597e9c2cc8cbc6bff3b9e6558f914",
       "executable": false
     },
     "tests/polls-journey.mjs": {
-      "sha256": "6cd4a56d29d2b1251bc71098312180465650552c1f799d24b8d6405f7c7295dc",
+      "sha256": "84d755bf1a5fe30526ff0356873cdc2e9b8a216362b5a75e15f07073ca63ac19",
       "executable": false
     },
     "tests/posting-browser.mjs": {
