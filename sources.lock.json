@@ -1624,6 +1624,10 @@
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "executable": false
     },
+    "migrations/0109_request_agreements.sql": {
+      "sha256": "e6655e553f600b4d93c92ce9f54c16ec82884898005acaacf31a9e00e38bcb19",
+      "executable": false
+    },
     "OPERATIONS.json": {
       "sha256": "6faa9c4609e691f56f26e2c4c72f95eb49810d4227bb48cc3795c796ac57829f",
       "executable": false
@@ -6200,6 +6204,10 @@
       "sha256": "251a6760c2b4dd3b72af5e1f4856bd721687a74bc31c9f980af30161d113a1d4",
       "executable": false
     },
+    "src/family/team-chat/request-draft.ts": {
+      "sha256": "35be537f5ccb6b1f76e6c7968c324c3b7814387bdb3ab275d15f3de4ea61b857",
+      "executable": false
+    },
     "src/files/FilePolicySettings.tsx": {
       "sha256": "d9767de3bb7f9b21cc029b000dcc52fb668884619e7c9e5a955763529a6bbaff",
       "executable": false
@@ -7246,6 +7254,10 @@
     },
     "src/platform/storage/read.ts": {
       "sha256": "9c486f05260d70bda0b312371f918e3d5f172f3936cbb6399f7476a396f16cee",
+      "executable": false
+    },
+    "src/platform/storage/request-draft.ts": {
+      "sha256": "77aafd05552717876b912362967fe6b5efaa53e4da2491920d4bef3aa82aac0b",
       "executable": false
     },
     "src/platform/storage/thread-badge.ts": {
@@ -8676,12 +8688,16 @@
       "sha256": "ca09da28846654d3667f2280c121db9d38ef5aa460908a9598a9f21ea377e5ab",
       "executable": false
     },
+    "tests/request-drafts-browser.mjs": {
+      "sha256": "6d1513760f37ffbc22f7a54e21a139bf2407378845e5bc662e8ae4213b366c53",
+      "executable": false
+    },
     "tests/runtime-portability.mjs": {
       "sha256": "755a587243af408d20a253e8d7b2f81fa6abce529fe93499be2a729dfd671729",
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "521d94be5dd7b157652a0783ffe826a81bc1ac030beeca1b20ad56b86b0cb810",
+      "sha256": "095f67b5b451fb8cbca0a34ed4848c451c818e61eb80c45501a5df198ba3a2b7",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {
@@ -8825,7 +8841,7 @@
       "executable": false
     },
     "tests/team-portability.test.mjs": {
-      "sha256": "0267b73fc3d0dcc7ae5014f3c56e6dc6110ed7ff437358c99d63b816c105d160",
+      "sha256": "ff1f46233be4838c08094760ce0f49ecaaaaf5d7ccb2673b6d9d03efe39579de",
       "executable": false
     },
     "tests/team-runtime.mjs": {

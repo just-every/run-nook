@@ -16,7 +16,8 @@ import {mailEdge} from './mail-edge.mjs'
 
 const withoutBrowser=process.argv.includes('--without-browser');
 const suite=process.argv.find(arg=>arg.startsWith('--suite='))?.slice('--suite='.length)??'all';
-assert.ok(['all','core','core-api','core-api-storage','core-api-product','core-browser','installer','unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite),'runtime suite must be all, core, core-api, core-browser or installer');
+const scopedSuites=['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations','request-drafts'];
+assert.ok(['all','core','core-api','core-api-storage','core-api-product','core-browser','installer',...scopedSuites].includes(suite),'runtime suite must be all, core, core-api, core-browser or installer');
 const root = process.cwd();let state = await mkdtemp(resolve(tmpdir(),'team-chat-d1-'));const states=[state]
 const env = {...process.env,WRANGLER_LOG_PATH:resolve(state,'wrangler.log'),WRANGLER_SEND_METRICS:'false',X_LOCAL_EXPLORER:'false',CI:'true'}
 const cli = ['node_modules/wrangler/bin/wrangler.js']
@@ -93,10 +94,6 @@ try {
  await request('/api/me',{status:401})
  assert.equal((await sql('SELECT count(*) AS n FROM workspace'))[0].n,beforeDenied,'denied empty-workspace read does not initialize state')
  const owner=await registered('NativeOwner'),member=await registered('NativeMember'),outsider=await registered('NativeOutsider'),expired=await registered('ExpiredControl'),revoked=await registered('RevokedControl')
- if(!withoutBrowser&&['all','core','core-browser','threads'].includes(suite))await check('NOOK-055 cited request drafts and assignee acceptance at 1440 and 390',async()=>{
-  await import('./request-drafts-browser.mjs').then(m=>m.requestDraftsBrowser({origin,owner,member,outsider,registered,request}))
-  await validateArchive()
- })
  const c=(await request('/api/conversations',{method:'POST',cookie:owner.cookie,body:{name:'PrivateSessionMatrixMarker',kind:'private',participants:[member.user.id]}})).data
  await sql(`UPDATE oa_sessions SET expires_at=0 WHERE operator_id='${expired.user.id}'`)
  await request('/api/logout',{method:'POST',cookie:revoked.cookie,body:{}})
@@ -105,9 +102,15 @@ try {
  let broadcastFixture,reportFixture,runDirectory
  if(['core-api-product','core-browser'].includes(suite)){const harness={post:(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get:(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status}),request,owner,member,registered,sql,check,origin:()=>origin};const fixture=reportFixture=await(await import('./reports.mjs')).reportsJourney(harness);if(suite==='core-browser'&&!withoutBrowser)await check('Report filters, current source drill-through and CSV at 1440 and 390',()=>import('./reports-browser.mjs').then(m=>m.reportsBrowser({origin,owner,fixture})))}
  assert.ok(fnId,'private generated transport must exist in emitted artifact')
- if(['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
+ if(scopedSuites.includes(suite)){
  const post=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get=(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status});
- if(suite==='integrations'){const fixture=await(await import('./integration-tokens.mjs')).integrationTokensJourney({post,get,request,owner,member,check,sql,origin:()=>origin});if(!withoutBrowser)await check('NOOK-079 an owner creates, rotates and revokes an integration token at 1440 and 390',()=>import('./integration-tokens-browser.mjs').then(m=>m.integrationTokensBrowser({origin,owner,alerts:fixture.alerts})))}
+ if(suite==='request-drafts'){
+  if(!withoutBrowser)await check('NOOK-055 cited request drafts and assignee acceptance at 1440 and 390',async()=>{
+   await import('./request-drafts-browser.mjs').then(m=>m.requestDraftsBrowser({origin,owner,member,outsider,registered,request}))
+   await validateArchive()
+  })
+ }
+ else if(suite==='integrations'){const fixture=await(await import('./integration-tokens.mjs')).integrationTokensJourney({post,get,request,owner,member,check,sql,origin:()=>origin});if(!withoutBrowser)await check('NOOK-079 an owner creates, rotates and revokes an integration token at 1440 and 390',()=>import('./integration-tokens-browser.mjs').then(m=>m.integrationTokensBrowser({origin,owner,alerts:fixture.alerts})))}
  else if(suite==='mattermost-imports'){const journey=await(await import('./mattermost-import/journey.mjs')).mattermostJourney({origin,owner,restart:async()=>{await stop();await start(port)},sql,validateArchive,check});if(!withoutBrowser)await check('NOOK-046 Mattermost import review and history at 1440 and 390',()=>import('./mattermost-import/browser.mjs').then(m=>m.mattermostBrowser({origin,owner,journey})))}
  else if(suite==='campfire-imports'){await(await import('./google-chat-import/journey.mjs')).googleChatJourney({origin,owner,sql,validateArchive,restart:async()=>{await stop();await start(port)},check});if(!withoutBrowser)await(await import('./google-chat-import/browser.mjs')).googleChatBrowser({origin});const journey=await(await import('./campfire-import/journey.mjs')).campfireJourney({origin,owner,restart:async()=>{await stop();await start(port)},sql,validateArchive,check});if(!withoutBrowser)await check('NOOK-044 Campfire reviewed import screens and populated history at 1440 and 390',()=>import('./campfire-import/browser.mjs').then(m=>m.campfireBrowser({origin,owner,journey})));await(await import('./campfire-import/journey.mjs')).campfireErasure({journey,check,validateArchive})}
  else if(suite==='slack-imports'){await check('Slack ZIP review, immutable native history, search, resume and guarded undo',async()=>{await(await import('./slack-import/journey.mjs')).importJourney({origin,owner,restart:async()=>{await stop();await start(port)},sql,validateArchive})});if(!withoutBrowser)await(await import('./slack-import-browser.mjs')).runSlackBrowser(origin)}
@@ -125,7 +128,7 @@ try {
  else{if(!process.argv.includes('--browser-only'))await (await import('./unreads.mjs')).unreadsJourney({post,get,request,owner,member,outsider,check,registered,validateArchive,restart:async()=>{await stop();await start(port)},sql});
  if(!withoutBrowser)await (await import('./unreads-browser.mjs')).unreadsBrowser({origin,owner,member,outsider});}
  }
- if(suite!=='core-browser'&&!['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
+ if(suite!=='core-browser'&&!scopedSuites.includes(suite)){
  if(suite!=='core-api-product'){
  await check('BASE-ACCESS-002 same-wire missing/expired/revoked/valid session matrix',async()=>{
   for(const [label,cookie,valid] of [['missing','',false],['expired',expired.cookie,false],['revoked',revoked.cookie,false],['valid',owner.cookie,true]]) {
@@ -174,7 +177,7 @@ try {
  await check('Slack ZIP review, immutable native history, search, resume and guarded undo',async()=>{const checks=await(await import('./slack-import/journey.mjs')).importJourney({origin,owner,restart:async()=>restart({transferFaults:null}),sql});evidence.slackImports=checks})
  }
  }
- if(!['core-api','core-api-storage','core-api-product'].includes(suite)&&!['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
+ if(!['core-api','core-api-storage','core-api-product'].includes(suite)&&!scopedSuites.includes(suite)){
  if(withoutBrowser){evidence.skipped=[{name:'Browser journey',reason:'Explicit --without-browser; no UI verdict'}]}else{
   broadcastFixture??=await(await import('./broadcast.mjs')).broadcastJourney({check,post:(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),patch:(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'PATCH',body,cookie,status}),get:(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status}),request,owner,member,outsider,sql,origin:()=>origin,restart:async()=>{await stop();await start(port)}})
   await(await import('./broadcast-browser.mjs')).broadcastBrowser({origin,owner,member,people:broadcastFixture.people})
@@ -201,14 +204,16 @@ try {
  await runDirectory?.()
  await stop()
  // These journeys use fresh state, as they do in CI.
- const isolatedSuites=withoutBrowser?['conversion']:['conversion','readable-export']
- if(suite==='all'||suite==='core')for(const isolated of isolatedSuites){
+ const isolatedSuites=[]
+ if(suite==='all'||suite==='core')isolatedSuites.push(...(withoutBrowser?['conversion']:['conversion','readable-export']))
+ if(!withoutBrowser&&['all','core','core-browser'].includes(suite))isolatedSuites.push('request-drafts')
+ for(const isolated of isolatedSuites){
   await new Promise((ok,bad)=>{
    const child=spawn(process.execPath,['tests/runtime.mjs',`--suite=${isolated}`],{cwd:root,env,stdio:'inherit'});
    child.once('error',bad);child.once('exit',code=>code===0?ok():bad(Error(`Isolated ${isolated} journey failed`)))
   })
  }
- if(suite!=='core-api-product'&&suite!=='core-browser'&&!['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite))await check('original migrations, resumable R2 conversion and actual Base portability',async()=>{await import('./storage-migration.mjs')})
+ if(suite!=='core-api-product'&&suite!=='core-browser'&&!scopedSuites.includes(suite))await check('original migrations, resumable R2 conversion and actual Base portability',async()=>{await import('./storage-migration.mjs')})
  if(['all','core','threads'].includes(suite))await new Promise((ok,bad)=>{const child=spawn(process.execPath,['--test','--test-concurrency=1','tests/thread-delivery.mjs'],{cwd:root,env,stdio:'inherit'});child.once('error',bad);child.once('exit',code=>code===0?ok():bad(Error('Thread delivery journey failed')))})
  await lossConfig.close();lossConfig=null
  }
