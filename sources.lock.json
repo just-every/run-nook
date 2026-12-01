@@ -1261,7 +1261,7 @@
       "executable": false
     },
     "examples/atlas-robotics/README.md": {
-      "sha256": "e62c2c3d48e24034e4e955affda81ae9320ad3568caa92111715981ccd2d425b",
+      "sha256": "fed0a94bd63a69b28b64af4aedf2fb96925209b9c5d08bd02fcc7094af233ef8",
       "executable": false
     },
     "IMPORT-APPLY.md": {
@@ -8221,7 +8221,7 @@
       "executable": false
     },
     "tests/exit-export.test.mjs": {
-      "sha256": "fae080039b567965a4c5064223c57f5dac7f1b4adb598573647fc15925fc9f63",
+      "sha256": "4aa8e44dd4c6ab1bedd08bd1f781132a996911acdd2d8332c31f573be99b5065",
       "executable": false
     },
     "tests/fake-account.mjs": {

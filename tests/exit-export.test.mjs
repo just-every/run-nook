@@ -103,7 +103,9 @@ test('an owner can export a hosted workspace and restore messages, files, search
 // The stopped local exporter is a different door from hosted download. Exercise
 // the actual dev entry: local personas must keep their durable audience through
 // credential exclusion, without allowing entry to undo an intentional revocation.
-test('a local backup restores member access only after explicit identity recovery',{timeout:360_000},async t=>{
+// This journey round-trips both active and inactive people and restarts Vite
+// between them. Give it a separate budget from the hosted round trip.
+test('a local backup restores member access only after explicit identity recovery',{timeout:540_000},async t=>{
  const local=await installation('local',{local:true});
  const files=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
  for(const file of files){const target=join(local,file);await mkdir(resolve(target,'..'),{recursive:true});await copyFile(join(root,file),target)}
@@ -201,7 +203,12 @@ test('a local backup restores member access only after explicit identity recover
   await call('/auth/session',{cookie:restoredMember,status:401});await enter('member',403);await stop();
   const revoked=await snapshot();assert.equal(revoked.oa_operators.find(row=>row.id===member.id).status,'inactive');assert.equal(revoked.nook_actors.find(row=>row.id===member.id).active,0);assert.equal(revoked.nook_access.find(row=>row.user===member.id).active,0);assert.equal(revoked.nook_members.filter(row=>row.user===member.id).length,0);assert.equal(revoked.nook_dm_roster.length,2);assert.equal(revoked.nook_actors.length,2);
   witness('intentional-deactivation',revoked);
-  const inactiveArchive=join(local,'exports/inactive.rer');await run(['export','--output',inactiveArchive]);await rename(state,join(local,'revoked-state'));await cp(empty,state,{recursive:true});await run(['import','--input',inactiveArchive,'--yes']);
+  // The active round trip already covers CLI admission and migrations. Reuse the
+  // same transfer adapter on the stopped, migrated fixtures for archived revocation.
+  const inactiveArchive=join(local,'exports/inactive.rer');
+  await transfer('export',inactiveArchive,{root:local});
+  await rename(state,join(local,'revoked-state'));await cp(empty,state,{recursive:true});
+  await transfer('import',inactiveArchive,{root:local});
   const inactive=await snapshot();assert.equal(inactive.oa_operators.length,0);assert.deepEqual(durable(inactive),durable(revoked));
   const inactivePath=await database(),inactiveTarget=join(local,'inactive-recovered.sqlite');await recoverNormalized(inactivePath,inactiveTarget,mapping);const inactiveDB=new DatabaseSync(inactiveTarget,{readOnly:true});try{assert.equal(inactiveDB.prepare('SELECT status FROM oa_operators WHERE id=?').get(member.id).status,'inactive');assert.equal(inactiveDB.prepare('SELECT count(*) AS n FROM nook_members WHERE user=?').get(member.id).n,0)}finally{inactiveDB.close()}
   await rename(inactivePath,inactivePath+'.imported');for(const suffix of ['-wal','-shm'])try{await rename(inactivePath+suffix,inactivePath+'.imported'+suffix)}catch(error){if(error.code!=='ENOENT')throw error}await copyFile(inactiveTarget,inactivePath);

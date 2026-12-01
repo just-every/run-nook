@@ -63,5 +63,7 @@ and audience live in the workspace and travel in the operational archive.
 
 In the source rehearsal from Nook 0.6.1 to 0.6.2, the Atlas answers and an
 Atlas addition to the team guide merged without manual edits. Git merged the
-source lock too, but the lock check failed until it was regenerated. These
-releases share a migration set, so this rehearsal covers the source merge.
+source lock too, but the lock check failed until it was regenerated. After
+backing up a populated 0.6.1 workspace, we fast-forwarded it to the reviewed
+merge and ran setup. The brand, profile search, attachment bytes and member
+access checks passed again. These releases share the same migration set.
