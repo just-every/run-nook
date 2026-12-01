@@ -1,7 +1,6 @@
 import {browseChannels} from '../../team/channels.server'
 import {Fault} from '../../family/team-chat/domain'
 import {allowedGrant} from '../../team/access'
-import {translationPolicy} from '../../team/translation-policy.server'
 import {notifySettings} from '../../notify/preferences'
 import {authorizedPushSnapshot} from '../../push/snapshot'
 import type {Context} from './context'
@@ -14,16 +13,16 @@ import {attentionSignature} from './workspace-signature'
 // bounded at their existing public endpoints.
 export async function workspaceSnapshot(c:Context,query:URLSearchParams){
  const identity=read(c,'me')
- const [user,conversations,users,attention,notify,pushSync,projection,signature,channelPage,translation]=await Promise.all([
+ const [user,conversations,users,attention,notify,pushSync,projection,signature,channelPage]=await Promise.all([
   identity,namedConversations(c),read(c,'users'),read(c,'attention'),
   notifySettings(c),authorizedPushSnapshot(c),
   query.get('conversation')?conversationProjection(c,query).then(data=>({data,error:null})).catch((error:unknown)=>{if(error instanceof Fault&&[403,404].includes(error.status))return {data:null,error:{status:error.status,message:error.message}};throw error}):null,
-  c.one(attentionSignature,[c.uid,c.uid]),
+  c.one<{v:string;translation_enabled:number;translation_version:number}>(attentionSignature,[c.uid,c.uid]),
   (query.get('view')??'channels')==='channels'?identity.then(user=>user.mode==='member'?browseChannels(c):null):null,
-  translationPolicy(c),
  ])
  // Every returned database projection carries its own current SQL fence.
- return {user,conversations,users,attention,notify,pushSync,channelPage,translation,data:projection?.data??null,dataError:projection?.error??null,signature:signature.v}
+ const translation={enabled:signature?.translation_enabled===1,version:signature?.translation_version??0}
+ return {user,conversations,users,attention,notify,pushSync,channelPage,translation,data:projection?.data??null,dataError:projection?.error??null,signature:signature?.v??''}
 }
 export async function readAcknowledgement(c:Context,id:string){
  const [conversations,pushSync]=await Promise.all([read(c,'conversations'),authorizedPushSnapshot(c,id)])

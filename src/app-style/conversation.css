@@ -29,8 +29,8 @@
 .nook-app .message.deleted .message-body { color: var(--ink-soft); font-style: italic; }
 .nook-app .message-translation { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-block: var(--s2); }
 .nook-app .message-translation label { display: inline-flex; align-items: center; gap: var(--s1); }
-.nook-app .message-translation select { max-width: 11rem; }
-.nook-app .message-translation [role="status"]:empty { margin: 0; }
+.nook-app .message-translation select { max-width: 11rem; min-height: 32px; padding: 3px 6px; border: 1px solid var(--line-field); border-radius: var(--r-control); background: var(--surface-raised); color: inherit; font: inherit; }
+.nook-app .message-translation [role="status"]:empty { position: absolute; }
 .nook-app .message .reply-button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin: 4px 0 0 -10px; font-size: 13px; font-weight: 600; }
 .nook-app .message .reply-button svg { width: 16px; height: 16px; }
 .nook-app .message-routing { display: flex; flex-wrap: wrap; gap: 2px var(--s2); margin-top: 4px; color: var(--ink-soft); font-size: var(--fs-meta); overflow-wrap: anywhere; }

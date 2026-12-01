@@ -78,7 +78,7 @@ api.all('/api/*', async c => {
  const session=await repository.authenticated(req.headers),exit=await readableExportRoute(session,req,input);if(exit)return exit
  if(action==='translation'&&id==='policy'&&p.length===3){
   if(req.method==='GET')return c.json(await translationPolicy(session))
-  if(req.method==='PATCH')return c.json(await updateTranslationPolicy(session,input))
+  if(req.method==='PATCH')return c.json(await updateTranslationPolicy(session,input as Record<string,unknown>))
  }
  const team=await teamRoute(session,req,input);if(team)return team
  if(['ai-search','recaps'].includes(action)&&req.headers.has('signature-agent'))fail(403,'AI search is not available to agents')

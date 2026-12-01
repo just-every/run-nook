@@ -25,8 +25,9 @@ const languages=[
 
 export function MessageTranslation({body,original,version,request,onClose}:{body:string;original:React.ReactNode;version:number;request:TeamRequest;onClose:()=>void}){
  const [source,setSource]=useState(''),[target,setTarget]=useState('en'),[translation,setTranslation]=useState(''),[pending,setPending]=useState(false),[notice,setNotice]=useState('')
- const active=useRef<AbortController|null>(null)
+ const active=useRef<AbortController|null>(null),form=useRef<HTMLFormElement>(null),restore=useRef<HTMLButtonElement>(null),focusResult=useRef(false)
  useEffect(()=>()=>active.current?.abort(),[])
+ useEffect(()=>{if(translation&&focusResult.current)restore.current?.focus({preventScroll:true})},[translation])
 
  async function translate(event:React.FormEvent){
   event.preventDefault()
@@ -50,6 +51,7 @@ export function MessageTranslation({body,original,version,request,onClose}:{body
     const result=await translator.translate(body,{signal})
     if(!await allowed()){setNotice('The workspace translation policy changed.');return}
     if(!result.trim()){setNotice('A translation is unavailable for this message.');return}
+    focusResult.current=Boolean(form.current?.contains(document.activeElement))
     setTranslation(result);setNotice('')
    }finally{translator.destroy()}
   }catch{
@@ -64,11 +66,11 @@ export function MessageTranslation({body,original,version,request,onClose}:{body
  return <>
   {translation?<div className="message-body" lang={target} dir="auto"><SafeMarkdown text={translation} literal/></div>:original}
   {translation
-   ?<div className="message-translation"><span role="status">Translated to {languages.find(([code])=>code===target)?.[1]}</span><button type="button" className="text-button" onClick={onClose}>Show original</button></div>
-   :<form className="message-translation" aria-label="Translate message" onSubmit={translate}>
-    <label>From <select autoFocus required value={source} disabled={pending} onChange={event=>setSource(event.target.value)}><option value="">Choose language</option>{options}</select></label>
-    <label>To <select value={target} disabled={pending} onChange={event=>setTarget(event.target.value)}>{options}</select></label>
-    <button type="submit" className="soft-button" disabled={pending||!source||source===target}>Translate</button>
+   ?<div className="message-translation"><span role="status">Translated to {languages.find(([code])=>code===target)?.[1]}</span><button type="button" ref={restore} className="text-button" onClick={onClose}>Show original</button></div>
+   :<form ref={form} className="message-translation" aria-label="Translate message" onSubmit={translate} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();onClose()}}}>
+    <label>From <select autoFocus required value={source} disabled={pending} onChange={event=>{setSource(event.target.value);setNotice('')}}><option value="">Choose language</option>{options}</select></label>
+    <label>To <select value={target} disabled={pending} onChange={event=>{setTarget(event.target.value);setNotice('')}}>{options}</select></label>
+    <button type="submit" className="soft-button" disabled={!source||source===target} aria-disabled={pending||undefined}>Translate</button>
     <button type="button" className="text-button" onClick={onClose}>Cancel</button>
     <div role="status">{notice}</div>
    </form>}

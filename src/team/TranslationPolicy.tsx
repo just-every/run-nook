@@ -16,7 +16,7 @@ export function TranslationPolicy({policy,onSave}:{policy:Policy;onSave:(policy:
   <h2>Message translation</h2>
   <p>Members can translate messages on demand in browsers that support on-device translation.</p>
   <form onSubmit={save}>
-   <label className="field">On-device translation<select value={(draft??policy).enabled?'on':'off'} disabled={saving} onChange={event=>setDraft({enabled:event.target.value==='on',version:draft?.version??policy.version})}><option value="off">Off</option><option value="on">Allow</option></select></label>
+   <label className="field">On-device translation<select aria-label="On-device translation" value={(draft??policy).enabled?'on':'off'} disabled={saving} onChange={event=>setDraft({enabled:event.target.value==='on',version:draft?.version??policy.version})}><option value="off">Off</option><option value="on">Allow</option></select></label>
    <button type="submit" className="soft-button" disabled={saving}>Save translation policy</button>
   </form>
   <p role="status">{notice}</p>

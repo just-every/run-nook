@@ -12,7 +12,7 @@ export async function translationPolicy(c:Context){
 export async function updateTranslationPolicy(c:Context,input:Record<string,unknown>){
  if(!await c.one(`SELECT 1 WHERE ${owner}`,[c.uid]))fail(403,'Only owners can change message translation')
  const {enabled,version}=input
- if(typeof enabled!=='boolean'||typeof version!=='number'||!Number.isSafeInteger(version)||version<0||Object.keys(input).length!==2)fail(400,'Choose whether to allow translation and provide the current policy version')
+ if(typeof enabled!=='boolean'||typeof version!=='number'||!Number.isSafeInteger(version)||version<0||version===Number.MAX_SAFE_INTEGER||Object.keys(input).length!==2)return fail(400,'Choose whether to allow translation and provide the current policy version')
  const next=version+1
  await c.batch([
   c.sql('INSERT INTO nook_translation_policy VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,version=excluded.version',Number(enabled),next),
