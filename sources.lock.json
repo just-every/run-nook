@@ -8354,7 +8354,7 @@
       "executable": false
     },
     "test-budget.json": {
-      "sha256": "b27781a0a55c19c3ace25be01ec56c5cd4249cb81c33883b37a50fb58c2de571",
+      "sha256": "4a60eaecaa8d0b2a837c5126a07a54557ac183ac333be15bc0c6539a7ae4ae9d",
       "executable": false
     },
     "tests/accessibility.mjs": {
@@ -8498,7 +8498,7 @@
       "executable": false
     },
     "tests/docs-site.test.mjs": {
-      "sha256": "b4457004a5f5506e34ce3af1a67a73a110249bbfdcb031d33a5e84047e9ee68e",
+      "sha256": "6a14efe1d8ff07ed0d20d1e56816fb455d90a8db723d9cf2f41b3db6c2366993",
       "executable": false
     },
     "tests/erasure-browser-support.mjs": {
@@ -8510,7 +8510,7 @@
       "executable": false
     },
     "tests/erasure.test.mjs": {
-      "sha256": "758e256f832a8b0bfe374efb9f31f31dd07c81d7a95f3b84186d29cd6db5d523",
+      "sha256": "4c322de8ab61d24ed84a71ecc6de6a3ef00e04417c146d477ea59416e13401db",
       "executable": false
     },
     "tests/exit-export.test.mjs": {
@@ -8590,11 +8590,11 @@
       "executable": false
     },
     "tests/import-preview-readonly.test.mjs": {
-      "sha256": "a61c6e99f5df41dd785c1ec41ae30bb2f684f41549346ea9994cd7cef9761ede",
+      "sha256": "44664206f33674e17560300909101eb79f65b9ddea0a810e1021d445b701837b",
       "executable": false
     },
     "tests/import-preview.test.mjs": {
-      "sha256": "83cac08c91d57896c189b4fabddfb7e66bebc227c46f37cee690d8483afce865",
+      "sha256": "c67d5c8fb9010167e4e0b2c654aa8e226ebfa87e1efa55772fb8b7b8c5ac1e87",
       "executable": false
     },
     "tests/install-dependencies.mjs": {
@@ -9021,6 +9021,10 @@
       "sha256": "96a18a9cf5f8bf21213894f25b0ff2a5d3de11a6304644568bac7bf01cfcf9cc",
       "executable": false
     },
+    "tests/run-cases.mjs": {
+      "sha256": "4c7f369db9e67eccd5ef83002c441f95cc7b1ce9dbd784f39fb996cfd2cf1be9",
+      "executable": false
+    },
     "tests/runtime-portability.mjs": {
       "sha256": "755a587243af408d20a253e8d7b2f81fa6abce529fe93499be2a729dfd671729",
       "executable": false
@@ -9074,7 +9078,7 @@
       "executable": false
     },
     "tests/slack-files.test.mjs": {
-      "sha256": "d6c3cf6c0c72910260f501a846312e041242e0d79e833ffdb207d39d87785432",
+      "sha256": "6b7641507139cf6ec4b2e9aa6eddd5d3c2e19dcb4a97c3d68e44b2937ac4c4e0",
       "executable": false
     },
     "tests/slack-import-browser.mjs": {
@@ -9086,7 +9090,7 @@
       "executable": false
     },
     "tests/slack-import.test.mjs": {
-      "sha256": "6163610de6d1fb9057f94888d91feb7e462b6e80785452a9bbb7df1f5a7cf4ab",
+      "sha256": "f1d73c3fdf6b0093e8eea0fa1e44e50228b954f243109020e4bbe3aa0fa185c6",
       "executable": false
     },
     "tests/slack-import/archive-roundtrip.mjs": {
@@ -9178,7 +9182,7 @@
       "executable": false
     },
     "tests/team-portability.test.mjs": {
-      "sha256": "ea5d3a9aafa94b0952c9e81a6bdcdb1d1cced62f9096d0cac7f6b2a8286271d7",
+      "sha256": "fb35e67c94140959c189b920fa548d1a3fc00b669a240c03969ecadc6cfe5086",
       "executable": false
     },
     "tests/team-runtime.mjs": {
@@ -9186,7 +9190,7 @@
       "executable": false
     },
     "tests/team-security.test.mjs": {
-      "sha256": "f25dac2291ecaf073cb057b2e3c1e4c24f09c7f2a681a376615f9265b8daa7bb",
+      "sha256": "2d321c1d22eb2e20b0139f16926209d7c9ddd04bef1557ee34f300cf3897c094",
       "executable": false
     },
     "tests/team-sql-support.mjs": {
@@ -9230,7 +9234,7 @@
       "executable": false
     },
     "tests/workspace-profile.test.mjs": {
-      "sha256": "ad7cb6094e5bb41709dc1b4ffa1a5e718dcb7b85705c31aa99f762de41887a95",
+      "sha256": "7845ee6c5ec994a937749800def1139046f6d871fa17c399ebc5660b0e6e3988",
       "executable": false
     },
     "tests/workspaces-browser.mjs": {

@@ -1,3 +1,4 @@
+import {runCases} from './run-cases.mjs';
 import {migrationHistory} from './migration-history.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -17,71 +18,137 @@ import {createHash} from 'node:crypto';
 const policy={product:'team-chat/team-workspace',replaceableTables:['schema_migrations','nook_storage'],...normalizedPortability};
 const emptyBucket={async list(){return {objects:[],truncated:false}},async get(){return null}};
 
-test('reaction workflow backup preserves source fields and restore reports inert workflow state',async()=>{
- const f=await teamFixture();try{
-  const owner=f.owner.operatorId,now=new Date().toISOString(),body='A historical record';
-  f.db.prepare("INSERT INTO nook_messages VALUES('source','review',?,?,?,NULL,1,0,?,'intent',?,1,1,1)")
-   .run(owner,body,body.toLowerCase(),now,JSON.stringify({body,parent:null,attachments:[],mentions:[],urgent:false,urgentReason:null}));
-  f.db.prepare("INSERT INTO nook_revisions VALUES('source',1,?,?)").run(body,now);
-  f.db.prepare("UPDATE nook_conversations SET seq=1,message_count=1 WHERE id='review'").run();
-  f.db.prepare("INSERT INTO nook_author_counts VALUES('review',?,1)").run(owner);
-  f.db.prepare("INSERT INTO nook_events VALUES('review',1,'message','source',?)").run(owner);
-  f.db.prepare("INSERT INTO nook_reaction_workflows VALUES('review',2,'published','👀',?,?,'Review the request')").run(owner,owner);
-  f.db.prepare("INSERT INTO nook_reaction_workflow_runs VALUES('review','source',2,1234,'pending',NULL,NULL)").run();
+test("Operational backup restores reaction workflows, request triage and user groups", async t => {
+  await runCases(t, [
+    ['reaction workflow backup preserves source fields and restore reports inert workflow state', async()=>{
+     const f=await teamFixture();try{
+      const owner=f.owner.operatorId,now=new Date().toISOString(),body='A historical record';
+      f.db.prepare("INSERT INTO nook_messages VALUES('source','review',?,?,?,NULL,1,0,?,'intent',?,1,1,1)")
+       .run(owner,body,body.toLowerCase(),now,JSON.stringify({body,parent:null,attachments:[],mentions:[],urgent:false,urgentReason:null}));
+      f.db.prepare("INSERT INTO nook_revisions VALUES('source',1,?,?)").run(body,now);
+      f.db.prepare("UPDATE nook_conversations SET seq=1,message_count=1 WHERE id='review'").run();
+      f.db.prepare("INSERT INTO nook_author_counts VALUES('review',?,1)").run(owner);
+      f.db.prepare("INSERT INTO nook_events VALUES('review',1,'message','source',?)").run(owner);
+      f.db.prepare("INSERT INTO nook_reaction_workflows VALUES('review',2,'published','👀',?,?,'Review the request')").run(owner,owner);
+      f.db.prepare("INSERT INTO nook_reaction_workflow_runs VALUES('review','source',2,1234,'pending',NULL,NULL)").run();
 
-  const records=await exportedArchive(f);
-  const definition={...f.db.prepare('SELECT * FROM nook_reaction_workflows').get()};
-  const run={...f.db.prepare('SELECT * FROM nook_reaction_workflow_runs').get()};
-  const exported=table=>records.flatMap(r=>r.items??[]).find(item=>item.table===table).row;
-  assert.deepEqual(exported('nook_reaction_workflows'),definition);
-  assert.deepEqual(exported('nook_reaction_workflow_runs'),run);
-  await restoredArchive(records,{inspect:(target,status)=>{
-   assert.deepEqual({...target.db.prepare('SELECT * FROM nook_reaction_workflows').get()},{...definition,state:'paused'});
-   const reason='Restored workflow: review and publish to handle new reactions.';
-   assert.deepEqual({...target.db.prepare('SELECT * FROM nook_reaction_workflow_runs').get()},{...run,state:'stopped',reason});
-   assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_outcomes').get().n,0);
-   assert.deepEqual(status.safetyChanges.filter(change=>change.table.startsWith('nook_reaction_workflow')),[
-    {table:'nook_reaction_workflow_runs',column:'state',value:'stopped',rows:1},
-    {table:'nook_reaction_workflow_runs',column:'reason',value:reason,rows:1},
-    {table:'nook_reaction_workflows',column:'state',value:'paused',rows:1},
-   ]);
-  }});
- }finally{f.close()}
+      const records=await exportedArchive(f);
+      const definition={...f.db.prepare('SELECT * FROM nook_reaction_workflows').get()};
+      const run={...f.db.prepare('SELECT * FROM nook_reaction_workflow_runs').get()};
+      const exported=table=>records.flatMap(r=>r.items??[]).find(item=>item.table===table).row;
+      assert.deepEqual(exported('nook_reaction_workflows'),definition);
+      assert.deepEqual(exported('nook_reaction_workflow_runs'),run);
+      await restoredArchive(records,{inspect:(target,status)=>{
+       assert.deepEqual({...target.db.prepare('SELECT * FROM nook_reaction_workflows').get()},{...definition,state:'paused'});
+       const reason='Restored workflow: review and publish to handle new reactions.';
+       assert.deepEqual({...target.db.prepare('SELECT * FROM nook_reaction_workflow_runs').get()},{...run,state:'stopped',reason});
+       assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_outcomes').get().n,0);
+       assert.deepEqual(status.safetyChanges.filter(change=>change.table.startsWith('nook_reaction_workflow')),[
+        {table:'nook_reaction_workflow_runs',column:'state',value:'stopped',rows:1},
+        {table:'nook_reaction_workflow_runs',column:'reason',value:reason,rows:1},
+        {table:'nook_reaction_workflows',column:'state',value:'paused',rows:1},
+       ]);
+      }});
+     }finally{f.close()}
+    }],
+    ['Nook backup restores dismissed and snoozed request follow-ups with their versions', async()=>{
+     const f=await teamFixture();
+     try{
+      const owner=f.owner.operatorId;
+      await f.accept(await f.invite('assignee@example.test',{scopes:['launch']}));
+      const assignee=f.db.prepare("SELECT id FROM oa_operators WHERE email='assignee@example.test'").get().id;
+      const deadline='2020-01-01',snoozeUntil=Date.now()+3600000;
+      const outcome=f.db.prepare("INSERT INTO nook_outcomes VALUES(?,'launch',?,?,'commitment',?,NULL,NULL,1,'proposed',?)");
+      const version=f.db.prepare("INSERT INTO nook_outcome_versions VALUES(?,1,?,?,'proposed',?)");
+      const event=f.db.prepare("INSERT INTO nook_events VALUES('launch',?,'outcome',?,?)");
+      const choice=f.db.prepare('INSERT INTO nook_request_followups VALUES(?,1,?)');
+      const choices=[{outcome:'dismissed-request',version:1,snooze_until:null},{outcome:'snoozed-request',version:1,snooze_until:snoozeUntil}];
+      for(const [index,row] of choices.entries()){
+       const body='Test request '+(index+1);
+       outcome.run(row.outcome,owner,assignee,body,deadline);
+       version.run(row.outcome,owner,body,deadline);
+       event.run(index+1,row.outcome,owner);
+       choice.run(row.outcome,row.snooze_until);
+      }
+      f.db.prepare("UPDATE nook_conversations SET seq=2 WHERE id='launch'").run();
+      const archive=await exportedArchive(f);
+      const rows=records=>records.flatMap(record=>record.items??[]).filter(item=>item.kind==='row'&&item.table==='nook_request_followups').map(item=>item.row);
+      assert.deepEqual(rows(archive),choices);
+      await restoredArchive(archive,{inspect:async target=>assert.deepEqual(rows(await exportedArchive(target)),choices)});
+     }finally{f.close()}
+    }],
+    ['backup restores user groups, committed mention recipients and scheduled group intent', async()=>{
+     const f=await teamFixture();try{
+      const owner=f.owner.operatorId;
+      await f.accept(await f.invite('design@example.test',{scopes:['review']}));
+      const recipient=f.db.prepare("SELECT id FROM nook_actors WHERE email='design@example.test'").get().id;
+      const now=new Date().toISOString(),localAt=now.slice(0,16),due=Date.parse(localAt+'Z');
+      const payload={body:'Please review, @design',parent:null,attachments:[],mentions:[],urgent:false,urgentReason:null,groupMentions:['design']};
+      const legacyScheduledPayload={...payload,confirmBroadcast:true};
+      f.db.prepare("INSERT INTO nook_user_groups VALUES('design')").run();
+      f.db.prepare("INSERT INTO nook_user_group_members VALUES('design',?)").run(recipient);
+      f.db.prepare("INSERT INTO nook_messages VALUES('group-message','review',?,?,lower(?),NULL,1,0,?,'scheduled:design:1',?,1,1,1)").run(owner,payload.body,payload.body,now,JSON.stringify(legacyScheduledPayload));
+      f.db.prepare("INSERT INTO nook_revisions VALUES('group-message',1,?,?)").run(payload.body,now);
+      f.db.prepare("INSERT INTO nook_events VALUES('review',1,'message','group-message',?)").run(owner);
+      f.db.prepare("UPDATE nook_conversations SET seq=1,message_count=1 WHERE id='review'").run();
+      f.db.prepare("INSERT INTO nook_author_counts VALUES('review',?,1)").run(owner);
+      f.db.prepare("INSERT INTO nook_attention VALUES(?,?,'review',1,'group-message',NULL,'mention','done',NULL,?)").run('group-message.'+recipient,recipient,now);
+      const time={localAt,zone:'UTC',recurrence:'none',endDate:null},definition=JSON.stringify({...time,payload});
+      f.db.prepare("INSERT INTO nook_schedules VALUES('group-schedule',?,'review','schedule-intent',?,?,?,?, 'none',NULL,?,'active',1,1,1,NULL,?,?)").run(owner,definition,JSON.stringify(payload),localAt,'UTC',due,due,due);
+      await restoredArchive(await exportedArchive(f),{inspect:({db})=>{
+       assert.deepEqual(db.prepare('SELECT handle,user FROM nook_user_group_members').all().map(row=>({...row})),[{handle:'design',user:recipient}]);
+       assert.equal(db.prepare('SELECT handle FROM nook_user_groups').get().handle,'design');
+       assert.deepEqual(JSON.parse(db.prepare("SELECT payload FROM nook_messages WHERE id='group-message'").get().payload),legacyScheduledPayload);
+       assert.deepEqual({...db.prepare("SELECT user,reason,state FROM nook_attention WHERE message='group-message'").get()},{user:recipient,reason:'mention',state:'done'});
+       const schedule=db.prepare("SELECT definition,payload,state,reason FROM nook_schedules WHERE id='group-schedule'").get();
+       assert.deepEqual(JSON.parse(schedule.definition),JSON.parse(definition));
+       assert.deepEqual(JSON.parse(schedule.payload),payload);
+       assert.equal(schedule.state,'paused');
+       assert.match(schedule.reason,/Restored schedule/);
+       assert.equal(db.prepare('SELECT count(*) AS n FROM nook_notify_queue').get().n,0);
+      }});
+     }finally{f.close()}
+    }],
+  ]);
 });
 
-test('guest grants from before expiry was supported restore with an open deadline',async()=>{
- const f=await teamFixture({beforeMigration:'0118_guest_access_expiry.sql',migrationLedger:true});
- try{
-  const response=await f.accept(await f.invite('legacy-guest@example.test',{mode:'guest',scopes:['review']}));
-  assert.equal(response.status,303);
-  const guest=f.db.prepare("SELECT id FROM oa_operators WHERE email='legacy-guest@example.test'").get().id;
-  await restoredArchive(await exportedArchive(f),{migrationLedger:true,inspect:target=>{
-   const access=target.db.prepare('SELECT mode,active,guest_expires_at FROM nook_access WHERE user=?').get(guest);
-   assert.equal(access.mode,'guest');
-   assert.equal(access.active,1);
-   assert.equal(access.guest_expires_at,null);
-   assert.equal(target.db.prepare('SELECT conversation FROM nook_guest_grants WHERE user=?').get(guest).conversation,'review');
-  }});
- }finally{f.close()}
+test("Earlier archives restore guest grants and attachment bytes with schema defaults", async t => {
+  await runCases(t, [
+    ['guest grants from before expiry was supported restore with an open deadline', async()=>{
+     const f=await teamFixture({beforeMigration:'0118_guest_access_expiry.sql',migrationLedger:true});
+     try{
+      const response=await f.accept(await f.invite('legacy-guest@example.test',{mode:'guest',scopes:['review']}));
+      assert.equal(response.status,303);
+      const guest=f.db.prepare("SELECT id FROM oa_operators WHERE email='legacy-guest@example.test'").get().id;
+      await restoredArchive(await exportedArchive(f),{migrationLedger:true,inspect:target=>{
+       const access=target.db.prepare('SELECT mode,active,guest_expires_at FROM nook_access WHERE user=?').get(guest);
+       assert.equal(access.mode,'guest');
+       assert.equal(access.active,1);
+       assert.equal(access.guest_expires_at,null);
+       assert.equal(target.db.prepare('SELECT conversation FROM nook_guest_grants WHERE user=?').get(guest).conversation,'review');
+      }});
+     }finally{f.close()}
+    }],
+    ['an archive made before scanning restores its private attachment bytes and legacy status', async()=>{
+     const beforeMigration='0120_attachment_scanning.sql',f=await teamFixture({beforeMigration,migrationLedger:true});try{
+      const bytes=Buffer.from('An attachment from before scan verdicts'),sha256=createHash('sha256').update(bytes).digest('hex');
+      const key='private/pre-scan-file',source=testBucket(),destination=testBucket();
+      await source.put(key,bytes,{httpMetadata:{contentType:'text/plain'},customMetadata:{sha256}});
+      f.db.prepare(`INSERT INTO nook_attachments(id,conversation,author,name,mime,size,sha256,expires,state,created,object_key,intent)
+       VALUES('old-file','launch',?,'scan.txt','text/plain',?,?,?,'staged',?,?,'legacy-file')`)
+       .run(f.owner.operatorId,bytes.length,sha256,Date.now()+86400000,new Date().toISOString(),key);
+      const records=await exportedArchive(f,source);
+      assert.ok(!records[0].tables.find(table=>table.name==='nook_attachments').columns.some(column=>column.name==='scan_status'));
+      await restoredArchive(records,{bucket:destination,migrationLedger:true,inspect:async target=>{
+       const restored=target.db.prepare("SELECT name,sha256,scan_status,scan_after FROM nook_attachments WHERE id='old-file'").get();
+       assert.deepEqual({...restored},{name:'scan.txt',sha256,scan_status:'legacy',scan_after:0});
+       assert.deepEqual(Buffer.from(await (await destination.get(key)).arrayBuffer()),bytes);
+      }});
+     }finally{f.close()}
+    }],
+  ]);
 });
 
-test('an archive made before scanning restores its private attachment bytes and legacy status',async()=>{
- const beforeMigration='0120_attachment_scanning.sql',f=await teamFixture({beforeMigration,migrationLedger:true});try{
-  const bytes=Buffer.from('An attachment from before scan verdicts'),sha256=createHash('sha256').update(bytes).digest('hex');
-  const key='private/pre-scan-file',source=testBucket(),destination=testBucket();
-  await source.put(key,bytes,{httpMetadata:{contentType:'text/plain'},customMetadata:{sha256}});
-  f.db.prepare(`INSERT INTO nook_attachments(id,conversation,author,name,mime,size,sha256,expires,state,created,object_key,intent)
-   VALUES('old-file','launch',?,'scan.txt','text/plain',?,?,?,'staged',?,?,'legacy-file')`)
-   .run(f.owner.operatorId,bytes.length,sha256,Date.now()+86400000,new Date().toISOString(),key);
-  const records=await exportedArchive(f,source);
-  assert.ok(!records[0].tables.find(table=>table.name==='nook_attachments').columns.some(column=>column.name==='scan_status'));
-  await restoredArchive(records,{bucket:destination,migrationLedger:true,inspect:async target=>{
-   const restored=target.db.prepare("SELECT name,sha256,scan_status,scan_after FROM nook_attachments WHERE id='old-file'").get();
-   assert.deepEqual({...restored},{name:'scan.txt',sha256,scan_status:'legacy',scan_after:0});
-   assert.deepEqual(Buffer.from(await (await destination.get(key)).arrayBuffer()),bytes);
-  }});
- }finally{f.close()}
-});
 test('archive validation rejects live held files while accepting clean and legacy attachments',async()=>{
  const f=await teamFixture();try{
   const read=async table=>f.db.prepare('SELECT * FROM '+table).all();
@@ -304,32 +371,6 @@ test('recovery validates current guest scope and fixed DM attribution while pres
  }finally{f.close()}
 });
 
-test('Nook backup restores dismissed and snoozed request follow-ups with their versions',async()=>{
- const f=await teamFixture();
- try{
-  const owner=f.owner.operatorId;
-  await f.accept(await f.invite('assignee@example.test',{scopes:['launch']}));
-  const assignee=f.db.prepare("SELECT id FROM oa_operators WHERE email='assignee@example.test'").get().id;
-  const deadline='2020-01-01',snoozeUntil=Date.now()+3600000;
-  const outcome=f.db.prepare("INSERT INTO nook_outcomes VALUES(?,'launch',?,?,'commitment',?,NULL,NULL,1,'proposed',?)");
-  const version=f.db.prepare("INSERT INTO nook_outcome_versions VALUES(?,1,?,?,'proposed',?)");
-  const event=f.db.prepare("INSERT INTO nook_events VALUES('launch',?,'outcome',?,?)");
-  const choice=f.db.prepare('INSERT INTO nook_request_followups VALUES(?,1,?)');
-  const choices=[{outcome:'dismissed-request',version:1,snooze_until:null},{outcome:'snoozed-request',version:1,snooze_until:snoozeUntil}];
-  for(const [index,row] of choices.entries()){
-   const body='Test request '+(index+1);
-   outcome.run(row.outcome,owner,assignee,body,deadline);
-   version.run(row.outcome,owner,body,deadline);
-   event.run(index+1,row.outcome,owner);
-   choice.run(row.outcome,row.snooze_until);
-  }
-  f.db.prepare("UPDATE nook_conversations SET seq=2 WHERE id='launch'").run();
-  const archive=await exportedArchive(f);
-  const rows=records=>records.flatMap(record=>record.items??[]).filter(item=>item.kind==='row'&&item.table==='nook_request_followups').map(item=>item.row);
-  assert.deepEqual(rows(archive),choices);
-  await restoredArchive(archive,{inspect:async target=>assert.deepEqual(rows(await exportedArchive(target)),choices)});
- }finally{f.close()}
-});
 
 async function exportedArchive(f,bucket=emptyBucket){
  const exporter=await createPortability({db:f.adapter,buckets:{FILES:bucket},policy}),exportId=await exporter.exports.create();
@@ -339,38 +380,6 @@ async function exportedArchive(f,bucket=emptyBucket){
  }finally{await exporter.exports.abort(exportId)}
 }
 
-test('backup restores user groups, committed mention recipients and scheduled group intent',async()=>{
- const f=await teamFixture();try{
-  const owner=f.owner.operatorId;
-  await f.accept(await f.invite('design@example.test',{scopes:['review']}));
-  const recipient=f.db.prepare("SELECT id FROM nook_actors WHERE email='design@example.test'").get().id;
-  const now=new Date().toISOString(),localAt=now.slice(0,16),due=Date.parse(localAt+'Z');
-  const payload={body:'Please review, @design',parent:null,attachments:[],mentions:[],urgent:false,urgentReason:null,groupMentions:['design']};
-  const legacyScheduledPayload={...payload,confirmBroadcast:true};
-  f.db.prepare("INSERT INTO nook_user_groups VALUES('design')").run();
-  f.db.prepare("INSERT INTO nook_user_group_members VALUES('design',?)").run(recipient);
-  f.db.prepare("INSERT INTO nook_messages VALUES('group-message','review',?,?,lower(?),NULL,1,0,?,'scheduled:design:1',?,1,1,1)").run(owner,payload.body,payload.body,now,JSON.stringify(legacyScheduledPayload));
-  f.db.prepare("INSERT INTO nook_revisions VALUES('group-message',1,?,?)").run(payload.body,now);
-  f.db.prepare("INSERT INTO nook_events VALUES('review',1,'message','group-message',?)").run(owner);
-  f.db.prepare("UPDATE nook_conversations SET seq=1,message_count=1 WHERE id='review'").run();
-  f.db.prepare("INSERT INTO nook_author_counts VALUES('review',?,1)").run(owner);
-  f.db.prepare("INSERT INTO nook_attention VALUES(?,?,'review',1,'group-message',NULL,'mention','done',NULL,?)").run('group-message.'+recipient,recipient,now);
-  const time={localAt,zone:'UTC',recurrence:'none',endDate:null},definition=JSON.stringify({...time,payload});
-  f.db.prepare("INSERT INTO nook_schedules VALUES('group-schedule',?,'review','schedule-intent',?,?,?,?, 'none',NULL,?,'active',1,1,1,NULL,?,?)").run(owner,definition,JSON.stringify(payload),localAt,'UTC',due,due,due);
-  await restoredArchive(await exportedArchive(f),{inspect:({db})=>{
-   assert.deepEqual(db.prepare('SELECT handle,user FROM nook_user_group_members').all().map(row=>({...row})),[{handle:'design',user:recipient}]);
-   assert.equal(db.prepare('SELECT handle FROM nook_user_groups').get().handle,'design');
-   assert.deepEqual(JSON.parse(db.prepare("SELECT payload FROM nook_messages WHERE id='group-message'").get().payload),legacyScheduledPayload);
-   assert.deepEqual({...db.prepare("SELECT user,reason,state FROM nook_attention WHERE message='group-message'").get()},{user:recipient,reason:'mention',state:'done'});
-   const schedule=db.prepare("SELECT definition,payload,state,reason FROM nook_schedules WHERE id='group-schedule'").get();
-   assert.deepEqual(JSON.parse(schedule.definition),JSON.parse(definition));
-   assert.deepEqual(JSON.parse(schedule.payload),payload);
-   assert.equal(schedule.state,'paused');
-   assert.match(schedule.reason,/Restored schedule/);
-   assert.equal(db.prepare('SELECT count(*) AS n FROM nook_notify_queue').get().n,0);
-  }});
- }finally{f.close()}
-});
 async function restoredArchive(records,{inspect,rejection,label,migrationLedger,bucket=emptyBucket}={}){
  const target=await teamFixture({bootstrap:false,migrationLedger});try{
   const importer=await createPortability({db:target.adapter,buckets:{FILES:bucket},policy,migrations:migrationHistory(policy)});let importId,closing;
