@@ -16,6 +16,8 @@ Hover over a message, or tap it on a phone, to show its actions: add a reaction,
 
 The message box is a single line that grows as you write. Press Enter to send and Shift+Enter for a new line. Choose the paperclip to attach files, or **@** to notify a person or mark a message urgent with a reason.
 
+If the connection drops while a conversation is open, use **Queue message** or **Queue reply** for plain text. The composer shows how many sends are queued for that conversation or thread. Nook keeps them in this browser and tries them again when you reconnect with the app open. If your access changes while you’re away, Nook reports the failed send and clears its queued text.
+
 ## Files and search
 
 Each message can have up to five files. A file can be 1 byte to 25 MiB and must be UTF-8 plain text, PNG, JPEG or PDF with a matching file signature. Files are private downloads available to current conversation members. PNG and JPEG images can also appear inline after their bytes pass image validation. Previews use the same current conversation access checks as downloads; text and PDF files remain downloads. File validation is not virus scanning.

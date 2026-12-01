@@ -2076,8 +2076,8 @@ Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 0 | 17 | 0 | 17 |
-| Target and push further | 1 | 87 | 54 | 142 |
-| All | 1 | 104 | 54 | 159 |
+| Target and push further | 1 | 88 | 53 | 142 |
+| All | 1 | 105 | 53 | 159 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -2113,7 +2113,7 @@ Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290
 | `NOOK-096` | Verified-domain joining | target | missing |  | Verified-domain joining, DNS validation and second-factor admission for that door are absent. |
 | `NOOK-019` | Search conversations and files | target | partial | `src/search/server.ts`; `src/search/parse.ts`; `src/search/terms.ts`; `src/search/files.ts`; `src/chat/SearchView.tsx`; `src/files/server.ts`; `src/files/FilesView.tsx`; `tests/search.mjs`; `tests/search-browser.mjs`; `tests/files.mjs`; `tests/files-browser.mjs`; `tests/saved-search.mjs`; `tests/slack-import/journey.mjs` | Carried-done audit has no cited asserting line for Point 1: PDF phrase found, text-file phrase found, author filter, date filter, channel filter, context opens on each client. Point 2: short Q3 authorized-message matches, short HR authorized-message matches, short Q3 authorized-file matches, short HR authorized-file matches. Point 3: 80000-message complete census, no duplicates, no omissions, revoked snippets absent, revoked counts recomputed, cached results revoked. Point 4: typed and structured filters equal, modifier chips. Point 5: native file in private Files tab, imported file in private Files tab, non-member Files tab absent, non-member workspace files absent. Cited assertions establish imported reply found, deleted-file snippets absent, September in searcher time zone, negative-word exclusion. |
 | `NOOK-020` | Saved items and channel pins | target | partial | `src/team/saved.server.ts`; `src/team/saved-policy.ts`; `src/team/saved-reminders.server.ts`; `src/chat/SavedView.tsx`; `src/chat/SavedReminder.tsx`; `src/chat/ReminderCards.tsx`; `src/chat/PinsView.tsx`; `tests/saved-search.mjs`; `tests/saved-reminders.mjs`; `tests/saved-reminders-browser.mjs`; `tests/team-portability.test.mjs` | Carried-done audit has no cited asserting line for Point 1: saved item visible on another device. Cited assertions establish saved DM recovered after restart, channel pin recovered after restart, membership removal tombstones save, source erasure tombstones save, another person cannot list private save, unavailable item has no excerpt. |
-| `NOOK-021` | Signed native clients and offline catch-up | target | missing |  | No implementing source/test; acceptance journey above is pending. |
+| `NOOK-021` | Signed native clients and offline catch-up | target | partial | `src/chat/composition/useCompositionDelivery.ts`, `src/chat/composition/useMessageOutbox.ts`, `tests/offline-outbox-browser.mjs` | The web composer queues plain-text messages and thread replies in the current browser. Its two-session journey covers exact-intent replay after a lost acknowledgement and visible failure after channel access is revoked. Signed native clients, encrypted offline history, administrative retention controls and the remaining device acceptance steps are pending. |
 | `NOOK-097` | Native alert defaults and device convergence | target | missing |  | No implementing source/test; acceptance journey above is pending. |
 | `NOOK-098` | Native delivery measurement | target | missing |  | No implementing source/test; acceptance journey above is pending. |
 | `NOOK-022` | In-context voice, video and screen sharing | target | missing |  | No implementing source/test; acceptance journey above is pending. |

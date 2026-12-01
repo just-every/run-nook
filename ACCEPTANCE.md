@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 1 | 88 | 51 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 1 | 105 | 53 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -399,7 +399,7 @@ Core · target · **partial** · Rules D-1
 
 #### NOOK-021 — Signed native clients and offline catch-up
 
-Core · target · **missing** · From NOOK-021 · Rules D-1 · Register R-1
+Core · target · **partial** · From NOOK-021 · Rules D-1 · Register R-1
 
 **Requirement.** Ship signed iOS and Android apps and macOS, Windows and Linux desktop apps, alongside the web/PWA, with authenticated deep links, multi-workspace isolation, keyboard/screen-reader access, update/recovery paths and explicit supported OS versions. A device's first sign-in, the open-in-app links and QR codes that point it at this installation, and the MSI/MSIX, PKG, Linux and MDM-configured packages IT uses to deploy it are NOOK-074, NOOK-126. APNs and FCM power native notifications, badges and call invitations, reached from every customer installation through NOOK-078's push path (the publisher-operated Nook Push Gateway, or the owner's own credentials with self-built apps), with per-device preferences, the message-text previews, org caps and Reply/Mark-as-read actions defined in NOOK-062, NOOK-112. An OS share-sheet/share-target extension on iOS, Android and desktop shares photos, files, links and text from other apps into a chosen conversation or thread with an optional note, under current membership, NOOK-061 file policy and NOOK-066 posting permission. Encrypt authorized offline caches, make cached age/offline state visible, queue drafts/sends with intent identity, and reconcile history, edits, deletions, read state and revoked scope on reconnect. Logout clears local private data; an offline device cannot learn revocation until reconnect, and admins can disable offline retention. Show OS permission, registration, provider acknowledgment and observed device receipt distinctly; repair stale subscriptions without duplicate sends. Supported OS floor: the current and previous major releases of iOS/iPadOS and Android (Android with Google Play services for FCM), macOS, Windows 11, and the current and previous Ubuntu LTS, published in `/docs` and on the download page and re-stated each release; an install or sign-in below the floor shows an explicit unsupported notice instead of silently degraded alerts.
 
@@ -409,8 +409,8 @@ Core · target · **missing** · From NOOK-021 · Rules D-1 · Register R-1
 3. Share a photo and a PDF from the iOS and Android share sheets into a private channel thread and see each post once.
 4. A device below the published OS floor shows the unsupported notice; the native draft, status, notes, workspace and posting journeys use the same product rules as their web counterparts.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `src/chat/composition/useCompositionDelivery.ts`, `src/chat/composition/useMessageOutbox.ts`, `tests/offline-outbox-browser.mjs`
+**Gap.** The web composer queues plain-text messages and thread replies in the current browser. Its two-session journey covers exact-intent replay after a lost acknowledgement and visible failure after channel access is revoked. Signed native clients, encrypted offline history, administrative retention controls and the remaining device acceptance steps are pending.
 
 #### NOOK-097 — Native alert defaults and device convergence
 

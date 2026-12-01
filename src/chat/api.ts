@@ -3,8 +3,8 @@ import type {TeamRequest} from '../team/types'
 import {isClipMime,clipFile} from '../clips/media'
 import type {Attention,FileRecord,LocationState,MessageWindow,Outcome,Page,Projection,WorkspaceSnapshot,Replay} from './types'
 export class ApiError extends Error { constructor(public status:number,message:string,public broadcast?:import('../broadcast/ConfirmBroadcast').BroadcastPreview,public code?:string){super(message)} }
-export async function api<T>(path:string,data?:unknown,method=data===undefined?'GET':'POST'):Promise<T> {
- const response=await fetch('/api/'+path,{method,headers:data===undefined?undefined:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),cache:'no-store'})
+export async function api<T>(path:string,data?:unknown,method=data===undefined?'GET':'POST',signal?:AbortSignal):Promise<T> {
+ const response=await fetch('/api/'+path,{method,signal,headers:data===undefined?undefined:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),cache:'no-store'})
  return responseValue<T>(response)
 }
 async function responseValue<T>(response:Response):Promise<T>{

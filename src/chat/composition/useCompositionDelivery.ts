@@ -1,18 +1,43 @@
 import {useRef,useState} from 'react'
 import {ApiError,uploadAttachment} from '../api'
-import {acknowledgePart,blankDraft,recordSendFailure,type Draft,type DraftScope} from '../drafts'
+import {acknowledgePart,blankDraft,recordSendFailure,type Draft,type DraftScope,type Intent} from '../drafts'
 import {longMessagePlan,messageIntent,snippetFile} from './long-message'
+import {enqueueMessage} from './message-outbox'
 import type {BroadcastPreview} from '../../broadcast/ConfirmBroadcast'
 import {MESSAGE_LIMIT} from '../../family/team-chat/domain'
 
 type Options={scope:DraftScope;active:()=>boolean;privateSignal:AbortSignal;getDraft:()=>Draft;save:(draft:Draft,durable?:boolean)=>boolean;replace:(draft:Draft)=>void;uploadBusy:()=>boolean;override:boolean;beginWrite:()=>()=>void;sendMessage:(input:unknown)=>Promise<void>;onSent:()=>Promise<void>;onError:(error:unknown)=>void;onCommand?:(body:string,onSaved:()=>void)=>Promise<boolean>;onReminder?:(body:string,onSaved:()=>void)=>void;focus:()=>void;onStorageError:(message:string)=>void}
+const plainText=(body:string)=>Boolean(body.trim())&&body.length<=MESSAGE_LIMIT&&!/(?:^|[^\p{L}\p{N}_])@(?:channel|here|everyone)(?![\p{L}\p{N}_])|<!(?:channel|here|everyone)>/u.test(body)
+const plainIntent=(message:Intent)=>plainText(message.body)&&!message.attachments.length&&!message.mentions.length&&!message.urgent&&!message.adminOverride&&!message.channelBroadcast&&!message.confirmBroadcast
+export function canQueueDraft(draft:Draft,override:boolean){
+ if(draft.plan||draft.upload)return false
+ if(draft.pending)return plainIntent(draft.pending)
+ return !override&&!draft.body.startsWith('/')&&plainText(draft.body)&&!draft.files.length&&!draft.recipient&&!draft.mentionIds?.length&&!draft.urgent&&!draft.channelBroadcast
+}
 export function useCompositionDelivery(o:Options){
  const sending=useRef(false),[busy,setBusy]=useState(false),[confirmation,setConfirmation]=useState<BroadcastPreview|null>(null)
+ function queueSaved(message:Intent){
+  try{
+   enqueueMessage(o.scope,message)
+   // Use the same intent in both records until the outbox entry is durable.
+   // An interruption during the handoff can only retry the original send.
+   if(acknowledgePart(o.scope,message.intent)===null&&o.active()){o.replace(blankDraft());o.focus()}
+  }catch{
+   if(o.active())o.onStorageError('The message could not be moved to the outbox. Free browser storage and retry the saved message.')
+  }
+ }
  async function send(confirmed=false){
   if(!o.active()||sending.current||o.uploadBusy()||o.getDraft().upload)return
   sending.current=true;setBusy(true);let end:(()=>void)|undefined
   let current=o.getDraft(),pending=current.pending
   try{
+   if(!navigator.onLine){
+    if(canQueueDraft(current,o.override)){
+     pending??=messageIntent(current,o.scope.parent,o.override)
+     if(o.save({...current,pending,delivery:'unconfirmed',failure:''},true))queueSaved(pending)
+    }
+    return
+   }
    if(!pending&&!current.plan){
     const shrug=/^\/shrug(?:\s|$)/i.test(current.body)
     if(!shrug&&o.onCommand&&await o.onCommand(current.body,()=>o.save(blankDraft())))return
@@ -53,6 +78,9 @@ export function useCompositionDelivery(o:Options){
     current=next;o.replace(next);pending=next.pending
    }
   }catch(error){
+   if(!o.privateSignal.aborted&&pending&&!current.plan&&plainIntent(pending)&&(error instanceof TypeError||!navigator.onLine)&&!(error instanceof ApiError)){
+    queueSaved(pending);return
+   }
    if(error instanceof ApiError&&error.broadcast&&o.active()){
     o.save({...current,pending:current.plan?pending:null,delivery:current.plan?'unconfirmed':'draft',failure:''});setConfirmation(error.broadcast);return
    }

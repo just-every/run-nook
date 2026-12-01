@@ -1,4 +1,5 @@
 import {clearCommandIntents} from '../commands/intents'
+import {clearMessageOutbox} from './composition/message-outbox'
 import type {FileRecord} from './types'
 import type {PendingUpload} from './useAttachmentUpload'
 
@@ -56,6 +57,7 @@ export function recordSendFailure(scope:DraftScope,intent:string,failure:string,
 export function clearUserDrafts(user:string){
  if(typeof window==='undefined')return
  clearCommandIntents(user)
+ clearMessageOutbox(user)
  const prefix=accountPrefix(user)
  for(const key of Object.keys(localStorage))if(key.startsWith(prefix))localStorage.removeItem(key)
  for(const key of Object.keys(sessionStorage))if(key.startsWith(`nook:draft:${user}:`))sessionStorage.removeItem(key)

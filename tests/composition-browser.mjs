@@ -2,6 +2,7 @@ import {withRestoredArchive} from './archive-roundtrip.mjs'
 import {installation} from './push/fixture.mjs'
 import {auditAccessibility} from './accessibility.mjs'
 import {profileFieldReadOrdering,profileFieldScopeOrdering} from './profile-fields-ordering.mjs'
+import {offlineOutboxBrowser} from './offline-outbox-browser.mjs'
 import {chromium,expect} from '@playwright/test'
 import {mkdir} from 'node:fs/promises'
 import {resolve} from 'node:path'
@@ -12,6 +13,7 @@ export async function compositionBrowser({origin,owner,member,outsider,destinati
  await call('/api/profile',{name:'Priya Chen'})
  const browser=await chromium.launch({headless:true,args:['--use-mock-keychain','--password-store=basic']})
  try{
+  await offlineOutboxBrowser({browser,origin:base,owner,member})
   if(destination)await mkdir(destination,{recursive:true})
   for(const width of [1440,390]){
    const context=await browser.newContext({serviceWorkers:'block',viewport:{width,height:width===390?844:1000},timezoneId:'America/Los_Angeles'})

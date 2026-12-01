@@ -84,8 +84,8 @@ on a real Cloudflare account, live mail-provider delivery, capacity beyond local
 measurement, integrations and real-team adoption remain unproven. Email has a
 local journey with a fake provider at the network edge; C15 Web Push has the bounded local checks
 below. Neither establishes delivery to a real inbox, browser or device. The
-installable PWA is shipped, but offline operation is not supported: its service
-worker caches no requests or private content. There is no native iOS/Android
+installable PWA’s service worker caches no requests or private content. An open
+web composer can queue plain-text sends and replay them on reconnect. There is no native iOS/Android
 push transport or paging guarantee. Local synthetic verification is not a
 production, parity or adoption claim.
 
@@ -100,8 +100,8 @@ prove installation or Web Push delivery on a particular browser or device.
 Safari on iPhone/iPad and macOS, Chromium browser and installed-app delivery,
 subscription disappearance, real lock-screen appearance, mobile keyboard/a11y
 and installed PWA layout remain evidence to collect on real devices. The service
-worker caches no requests or private content, so offline operation is not
-provided. No native iOS/Android transport exists. WebKit forbids silent Web
+worker caches no requests or private content. Offline message queueing uses the
+open web composer. No native iOS/Android transport exists. WebKit forbids silent Web
 Push, so immediate sleeping-device clear/badge-only behavior is explicitly
 blocked; foreground read synchronization and badges accompanying visible
 alerts are the supported web behavior.

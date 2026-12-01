@@ -13,7 +13,7 @@ import {MESSAGE_LIMIT} from '../family/team-chat/domain'
 import {CompositionTools,formatSelection,type FormatAction} from './composition/CompositionTools'
 import {SafeMarkdown} from './composition/SafeMarkdown'
 import {useFormatting} from './composition/useFormatting'
-import {useCompositionDelivery} from './composition/useCompositionDelivery'
+import {canQueueDraft,useCompositionDelivery} from './composition/useCompositionDelivery'
 import {BuiltinSuggestions} from '../commands/BuiltinSuggestions'
 import {messageIntent} from './composition/long-message'
 import {emptyForEditing,useLastMessageEdit} from './useLastMessageEdit'
@@ -62,6 +62,7 @@ export function Composer({restricted=false,user,conversation,name,parent,members
  const note=upload.uploading?'Uploading…':draft.upload?'Finish the file upload to send':''
  const hasFormatting=/[*_~`\[\]]|(?:^|\n)(?:>|- |\d+\. )/.test(draft.body)
  const overlength=draft.body.length>MESSAGE_LIMIT,countId=fieldId+'-count',retry=Boolean(draft.pending||draft.plan)&&!busy&&!confirmation
+ const offline=team.outbox.offline,queued=team.outbox.queued.filter(item=>item.conversation===conversation&&item.parent===parent).length
  if(restricted&&!override&&!draft.pending?.adminOverride&&!draft.plan?.parts[0]?.adminOverride)return <div className="archived-notice" role="status">Posting is restricted by this channel’s permissions. You can still read, react, save and follow.{(user.role==='owner'||user.role==='admin')&&<button className="text-button" onClick={()=>setOverride(true)}>Post with admin override</button>}</div>
  return <form className="composer" data-urgent={draft.urgent||undefined} onSubmit={e=>{e.preventDefault();if(!clipBusy)void send()}}>
   {confirmation&&<ConfirmBroadcast preview={confirmation} onConfirm={()=>void send(true)} onCancel={delivery.cancelConfirmation}/>}
@@ -81,12 +82,14 @@ export function Composer({restricted=false,user,conversation,name,parent,members
   {!!draft.files.length&&<div className="staged-files">{draft.files.map(f=><span key={f.id} role="group" aria-label={f.name}>{f.name}<button type="button" className="icon-button" disabled={locked} data-tooltip="Discard file" aria-label="Discard file" onClick={()=>void remove(f.id)}><IconClose/><span className="sr-only">Remove</span></button></span>)}</div>}
   {parent&&<label className="check composer-broadcast"><input type="checkbox" checked={!!draft.channelBroadcast} disabled={locked} onChange={event=>save({...draftRef.current,channelBroadcast:event.target.checked})}/>Also send to #{name}</label>}
   {onSchedule&&<button type="button" className="schedule-draft text-button" disabled={locked||upload.uploading||Boolean(draft.upload)||!draft.body.trim()||overlength||override||draft.channelBroadcast} onClick={()=>onSchedule({body:draft.body,parent,mentions:messageIntent(draft,parent,override).mentions,urgent:draft.urgent,urgentReason:draft.urgent?draft.reason:null,files:draft.files},()=>save(blankDraft()))}>Schedule for later</button>}
-  <button className="send" disabled={clipBusy||busy||upload.uploading||Boolean(draft.upload)||!draft.body.trim()||(overlength&&!draft.plan)}>{busy?'Sending…':retry||draft.delivery==='failed'?'Retry send':'Send'}</button>
+  <button className="send" disabled={clipBusy||busy||upload.uploading||Boolean(draft.upload)||!draft.body.trim()||(overlength&&!draft.plan)||(offline&&!canQueueDraft(draft,override))}>{busy?'Sending…':offline?(parent?'Queue reply':'Queue message'):retry||draft.delivery==='failed'?'Retry send':'Send'}</button>
   <span id={hintId} className="sr-only">Enter to send, Shift+Enter for a new line. Up arrow in an empty composer edits your last message.</span>
-  {(onEditLast||typing.label||note||draft.upload||retry||busy||draft.delivery==='failed'||formatting.error||storageError||draft.body.length>=36000)&&<div className="composer-notes">
+  {(onEditLast||typing.label||note||draft.upload||retry||busy||draft.delivery==='failed'||formatting.error||storageError||offline||queued>0||draft.body.length>=36000)&&<div className="composer-notes">
    {onEditLast&&<button type="button" className="text-button" disabled={lastEdit.busy||!canEditLast()} aria-keyshortcuts="ArrowUp" onClick={()=>void lastEdit.edit()}>{lastEdit.busy?'Finding last message…':'Edit last message'}</button>}
    {lastEdit.note&&<p className="draft-note" role="status">{lastEdit.note}</p>}
    {typing.label&&<p className="draft-note" role="status">{typing.label}</p>}
+   {offline&&<p className="draft-note" role="status">You’re offline. You can queue plain-text messages.</p>}
+   {queued>0&&<p className="draft-note" role="status">{queued} {parent?(queued===1?'reply':'replies'):(queued===1?'message':'messages')} queued. Nook sends them when connected.</p>}
    {draft.body.length>=36000&&<p id={countId} role={overlength&&!draft.plan?'alert':undefined} className={overlength&&!draft.plan?'warning':'draft-note'}>{draft.plan?`${draft.body.length.toLocaleString()} characters kept in this ${draft.plan.kind==='snippet'?'text snippet':'split message'}.`:overlength?`Message is ${draft.body.length-MESSAGE_LIMIT} characters over the 40,000-character limit and cannot be sent. All text is kept. Choose a snippet or split below.`:`${MESSAGE_LIMIT-draft.body.length} characters remaining`}</p>}
    {overlength&&!draft.plan&&<div className="long-message-actions"><button type="button" className="text-button" disabled={locked||upload.uploading||Boolean(draft.upload)} onClick={()=>delivery.startLong('snippet')}>Post as snippet</button><button type="button" className="text-button" disabled={locked||upload.uploading||Boolean(draft.upload)} onClick={()=>delivery.startLong('split')}>Split into messages</button></div>}
    {draft.plan&&<p className="draft-note" role="status">{draft.plan.kind==='split'?`${draft.plan.next} of ${draft.plan.parts.length} parts confirmed. Retry continues with the exact unsent part.`:'Text snippet prepared. Retry resumes its saved upload and message.'}</p>}
