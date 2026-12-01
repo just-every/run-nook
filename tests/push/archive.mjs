@@ -30,6 +30,10 @@ export async function archive(c){
  await upgradeHistory(c);
  const policyRoom=c.archiveConversation;
  await call(`/api/conversations/${policyRoom.id}/notify`,'PATCH',{level:'nothing',threads:'all'},member.cookie);
+ await call('/api/team/push-preview-policy','PATCH',{scope:'dm',level:'generic'},c.ownerCookie);
+ await call('/api/team/push-preview-policy','PATCH',{scope:'private',level:'sender'},c.ownerCookie);
+ await call('/api/devices/preview','PATCH',{id:c.device.id,preview:'generic'},member.cookie);
+ const previewPolicy={id:1,dm:'generic',private:'sender'};
  // Use the same public Base export/import service and product policy as rer's
  // filesystem operator command, over this journey's actual D1 and R2 bindings.
  await call('/api/devices/presence','POST',{id:c.device.id,page:crypto.randomUUID(),visible:true},member.cookie);
@@ -44,6 +48,7 @@ export async function archive(c){
   for(const table of excluded)assert.ok(!records[0].tables.some(row=>row.name===table),'archive excludes '+table);
   assert.ok(!records.flatMap(r=>r.items??[]).some(r=>r.table==='nook_push_delivery_records'&&c.removedRecords.includes(r.row.id)),'fresh archive excludes every positively witnessed erased record');
   const allRows=records.flatMap(r=>r.items??[]).filter(r=>r.kind==='row');assert.ok(allRows.some(r=>r.table==='nook_notify_preferences'&&r.row.user===member.user.id&&r.row.push_mentions===1));
+  assert.deepEqual(allRows.filter(r=>r.table==='nook_push_preview_policy').map(r=>r.row),[previewPolicy]);
   for(const target of c.recipients.values())assert.ok(!new TextDecoder().decode(bytes).includes(target.subscription.endpoint),'no subscription endpoint in exported bytes');
   let outbound=0;restore=await installation(async()=>{outbound++;return new Response(null,{status:201})},{bootstrap:false});
   const imported=await createPortability({db:restore.db,buckets:{FILES:await restore.mf.getR2Bucket('FILES')},policy:await productPolicy(restore.db),migrations:migrationHistory(await productPolicy(restore.db))});
@@ -56,6 +61,7 @@ export async function archive(c){
   const bad=await imported.imports.create(staged[0]);try{for(const record of staged)if(record.kind==='part')await imported.imports.uploadPart(bad,record.index,record);await assert.rejects(imported.imports.finalize(bad,{contentHash:content.digest(),archiveHash:binding.digest()}),/invalid_device_delivery_record/)}finally{await imported.imports.abort(bad)}
   const id=await imported.imports.create(records[0]);for(const record of records)if(record.kind==='part')await imported.imports.uploadPart(id,record.index,record);
   const closing=records.at(-1);await imported.imports.finalize(id,{contentHash:closing.contentHash,archiveHash:closing.archiveHash});
+  assert.deepEqual(await restore.db.prepare('SELECT * FROM nook_push_preview_policy').first(),previewPolicy,'restore preserves both owner limits');
   for(const table of excluded)assert.equal((await restore.db.prepare(`SELECT count(*) AS n FROM ${table}`).first()).n,0,'restored '+table+' empty');
   assert.deepEqual((await restore.db.prepare('SELECT * FROM nook_push_delivery_records ORDER BY id').all()).results,(await db.prepare('SELECT * FROM nook_push_delivery_records ORDER BY id').all()).results,'every retained routing field, reason and time restores exactly');
   for(const witness of c.holdWitnesses){const restored=await restore.db.prepare('SELECT holds FROM nook_push_delivery_records WHERE id=?').bind(witness.id).first();assert.deepEqual(JSON.parse(restored.holds),witness.holds,'each quiet/snooze hold and release time restores exactly')}

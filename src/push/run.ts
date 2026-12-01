@@ -15,7 +15,7 @@ const genericPreview='New message in Nook'
 // Project exactly the text we may encrypt. Reuse this projection when
 // authorizing the finished packet so policy and edits share the delivery fence.
 const previewSql=`WITH settings AS (
- SELECT c.id,c.name,c.kind,d.preview AS choice,CASE c.kind WHEN 'dm' THEN p.dm WHEN 'private' THEN p.private END AS cap
+ SELECT c.id,c.name,c.kind,d.user,d.preview AS choice,CASE c.kind WHEN 'dm' THEN p.dm WHEN 'private' THEN p.private END AS cap
  FROM nook_conversations c JOIN nook_push_devices d ON d.id=? AND d.user=?
  LEFT JOIN nook_push_preview_policy p ON p.id=1 WHERE c.id=?
 ), effective AS (
@@ -24,7 +24,11 @@ const previewSql=`WITH settings AS (
 )
 SELECT json_object('level',level,
  'actor',CASE WHEN level<>'generic' THEN COALESCE((SELECT display_name FROM oa_operators WHERE id=?),'Someone') END,
- 'place',CASE WHEN level<>'generic' THEN CASE kind WHEN 'dm' THEN name ELSE '#'||name END END,
+ 'place',CASE WHEN level<>'generic' THEN CASE kind WHEN 'dm' THEN COALESCE((
+  SELECT 'DM with '||substr(group_concat(a.name, ', ' ORDER BY a.id),1,80)
+  FROM nook_dm_roster r JOIN nook_actor_history a ON a.id=r.user
+  WHERE r.conversation=effective.id AND r.user<>effective.user
+ ),'a direct conversation') ELSE '#'||name END END,
  'body',CASE WHEN level='full' THEN (SELECT substr(body,1,160) FROM nook_messages WHERE id=? AND conversation=effective.id AND deleted=0) END)
 FROM effective`
 

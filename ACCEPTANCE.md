@@ -1105,8 +1105,8 @@ Core · target · **partial** · From NOOK-062 · Rules D-1
 3. Turn on email text and see it in the received email; turn it off and see the next email without text.
 4. Capture the packets for a `full` notification at the NOOK-078 gateway: no message text, sender or conversation name appears.
 
-**Evidence.** `src/team/PushControl.tsx`; `src/push/preferences.ts`; `src/push/run.ts`; `migrations/0109_push_preview.sql`; `tests/push/previews.mjs` via `tests/push-journey.mjs`; `tests/push-service-worker.test.mjs`
-**Gap.** Web Push ships per-browser full, sender and generic controls, plus owner caps for DMs and private channels. The You page and Worker alarm journey decrypts browser-specific packets with current text and proves a cap changed while queued applies at delivery. Account-wide defaults, caps for labeled and external/shared channels, email settings and native preview, lock-screen and gateway acceptance remain pending.
+**Evidence.** `src/team/PushControl.tsx`; `src/push/preferences.ts`; `src/push/run.ts`; `migrations/0109_push_preview.sql`; `tests/push/previews.mjs` via `tests/push-journey.mjs`; `tests/push-service-worker.test.mjs`; `tests/push-preview-migration.test.mjs`; `tests/push/archive.mjs`
+**Gap.** Web Push ships per-browser full, sender and generic controls, plus owner caps for DMs and private channels. New subscriptions default to full and existing subscriptions keep text-free previews on upgrade. The You page and Worker alarm journey decrypts browser-specific packets with current text and proves a cap changed while queued applies at delivery. Operational restore preserves both caps. Account-wide defaults, caps for labeled and external/shared channels, email settings and native preview, lock-screen and gateway acceptance remain pending.
 
 #### NOOK-112 — Notification reply and mark-read actions
 

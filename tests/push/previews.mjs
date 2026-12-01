@@ -1,23 +1,26 @@
 import assert from 'node:assert/strict';
 import {chromium,expect} from '@playwright/test';
+import {subscriber} from './packet.mjs';
 import {world} from './world.mjs';
 
 const policy='/api/team/push-preview-policy',devicePreview='/api/devices/preview';
 
 async function openYou(browser,origin,person,width,device){
  const context=await browser.newContext({serviceWorkers:'block',viewport:{width,height:900}});
- if(device)await context.addInitScript(({user,id,subscription})=>{
+ if(device)await context.addInitScript(({subscription})=>{
   // Supply only the browser's subscription machinery. The page still
   // registers and saves the choice through the authenticated Worker.
-  localStorage.setItem('nook.push.'+user,'on');
-  localStorage.setItem('nook.push.device',JSON.stringify({user,id}));
-  const registration={pushManager:{getSubscription:async()=>({expirationTime:null,options:{},toJSON:()=>subscription})}};
+  let subscribed=null;
+  const registration={pushManager:{
+   getSubscription:async()=>subscribed,
+   subscribe:async()=>subscribed={expirationTime:null,options:{},toJSON:()=>subscription},
+  }};
   Object.defineProperty(window,'PushManager',{value:class {}});
   Object.defineProperty(Notification,'permission',{value:'granted'});
   Object.defineProperty(navigator,'serviceWorker',{value:Object.assign(new EventTarget(),{
    register:async()=>registration,getRegistration:async()=>registration,ready:Promise.resolve(registration),
   })});
- },{user:person.user.id,id:device.id,subscription:device.subscription});
+ },{subscription:device.subscription});
  const [name,...value]=person.cookie.split('=');
  await context.addCookies([{name,value:value.join('='),url:origin}]);
  const page=await context.newPage();
@@ -27,9 +30,10 @@ async function openYou(browser,origin,person,width,device){
 
 export async function previewJourney(t){
  const {app,context}=await world(t);
- const {call,origin,member,sender,device,ownerCookie,register,room,send,rows,delivered,received}=context;
+ const {call,origin,member,sender,device,ownerCookie,register,recipients,room,send,rows,delivered,received}=context;
  try{
-  const senderOnly=await register(member,'sender browser'),generic=await register(member,'generic browser');
+  const senderOnly=await register(member,'sender browser'),generic=subscriber('generic-browser');
+  recipients.set(generic.subscription.endpoint,generic);
   assert.equal(device.preview,'full','new browser subscriptions default to full');
   await call(devicePreview,'PATCH',{id:device.id,preview:'generic'},'',401);
   await call(devicePreview,'PATCH',{id:device.id,preview:'generic'},ownerCookie,404);
@@ -48,14 +52,18 @@ export async function previewJourney(t){
   try{
    const memberPage=await openYou(browser,origin,member,390,generic);
    const selector=memberPage.getByLabel('Notification preview on this browser',{exact:true});
+   await memberPage.getByRole('button',{name:'Enable push on this device'}).click();
    await expect(selector).toHaveValue('full');
+   const devices=()=>call('/api/devices','GET',undefined,member.cookie);
+   const genericDevice=(await devices()).devices.find(d=>d.id!==device.id&&d.id!==senderOnly.id);
+   assert.equal(genericDevice.preview,'full','the first browser opt-in saves a full preview');
    await selector.selectOption('generic');
    await expect(selector).toHaveValue('generic');
    await expect(memberPage.getByRole('group',{name:'Workspace push preview limits'})).toHaveCount(0);
    await memberPage.reload();
    await expect(selector).toHaveValue('generic');
-   assert.deepEqual(Object.fromEntries((await call('/api/devices','GET',undefined,member.cookie)).devices.map(d=>[d.id,d.preview])),
-    {[device.id]:'full',[senderOnly.id]:'sender',[generic.id]:'generic'});
+   assert.deepEqual(Object.fromEntries((await devices()).devices.map(d=>[d.id,d.preview])),
+    {[device.id]:'full',[senderOnly.id]:'sender',[genericDevice.id]:'generic'});
    await memberPage.context().close();
 
    const ownerPage=await openYou(browser,origin,{cookie:ownerCookie},1440);

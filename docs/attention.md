@@ -16,7 +16,7 @@ Attention is a flat list of what needs you, each item with the conversation and 
 
 In **You**, enable push on this device to receive alerts while away. Choose mentions and commitments, urgent requests, direct messages and replies to threads you follow separately. Email has its own controls. Push permission is requested only when you press Enable.
 
-Use **Notification preview on this browser** to choose **Full message preview** (the default), **Sender and conversation**, or **Generic**. Full previews show up to 160 characters of the current message. Owners can set **Workspace push preview limits** in **You** separately for direct messages and private channels. Each delivery uses the more private of your browser choice and the workspace limit.
+Use **Notification preview on this browser** to choose **Full message preview** (the default when first enabling push), **Sender and conversation**, or **Generic**. Full previews show up to 160 characters of the current message. Owners can set **Workspace push preview limits** in **You** separately for direct messages and private channels. Each delivery uses the more private of your browser choice and the workspace limit.
 
 ## Email when you are away
 

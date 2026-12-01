@@ -536,8 +536,8 @@
     {
       "binding": "DB",
       "name": "0109_push_preview.sql",
-      "sha256": "33ed204371ef24173b3969a240a3aeb5495d339dab69e1a854c744a3591c81e5",
-      "sql": "ALTER TABLE nook_push_devices ADD COLUMN preview TEXT NOT NULL DEFAULT 'full'\n CHECK(preview IN ('full','sender','generic'));\n\nCREATE TABLE nook_push_preview_policy(\n id INTEGER PRIMARY KEY CHECK(id=1),\n dm TEXT NOT NULL DEFAULT 'full' CHECK(dm IN ('full','sender','generic')),\n private TEXT NOT NULL DEFAULT 'full' CHECK(private IN ('full','sender','generic'))\n);\n"
+      "sha256": "9fff59df24fd1b360df65e1d3861bfb729dfa437a0db3220b450ba7b72a860db",
+      "sql": "ALTER TABLE nook_push_devices ADD COLUMN preview TEXT NOT NULL DEFAULT 'full'\n CHECK(preview IN ('full','sender','generic'));\n\n-- Existing subscriptions were enabled with text-free previews.\nUPDATE nook_push_devices SET preview='sender';\n\nCREATE TABLE nook_push_preview_policy(\n id INTEGER PRIMARY KEY CHECK(id=1),\n dm TEXT NOT NULL DEFAULT 'full' CHECK(dm IN ('full','sender','generic')),\n private TEXT NOT NULL DEFAULT 'full' CHECK(private IN ('full','sender','generic'))\n);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

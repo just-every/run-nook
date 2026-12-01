@@ -57,7 +57,9 @@ export function usePush(user:string,request:TeamRequest,snapshot:WorkspaceSnapsh
    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(info.publicKey)})
    if(current.current!==user){await sub.unsubscribe();return}
    const saved=localStorage.getItem(previewKey)
-   const result=await post('/api/devices',{transport:'webpush',subscription:sub.toJSON(),deviceClass:classification(user),preview:saved==='sender'||saved==='generic'?saved:'full'})
+   // An opted-in browser without a saved level predates message previews.
+   const level=saved==='full'||saved==='generic'?saved:'sender'
+   const result=await post('/api/devices',{transport:'webpush',subscription:sub.toJSON(),deviceClass:classification(user),preview:level})
    if(privateSignal.aborted||current.current!==user)return
    device.current=result.id;localStorage.setItem(STORE,JSON.stringify({user,id:result.id}));localStorage.setItem(previewKey,result.preview);setPreview(result.preview);setEnabled(true)
    await post('/api/devices/presence',{id:result.id,page:page.current,visible:document.visibilityState==='visible',lastInputAt:lastInputAt.current,deviceClass:classification(user)})
@@ -101,8 +103,16 @@ export function usePush(user:string,request:TeamRequest,snapshot:WorkspaceSnapsh
  const enable=useCallback(async()=>{
   if(!supported())return
   setBusy(true);setError('')
-  try{const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;setPermission(permission);if(permission!=='granted')return;localStorage.setItem('nook.push.'+user,'on');await reconcile();await loadSettings()}catch(e){if(!privateSignal.aborted)setError(e instanceof Error?e.message:'Push unavailable; try enabling again')}finally{if(!privateSignal.aborted)setBusy(false)}
- },[user,reconcile,post,loadSettings,privateSignal])
+  try{
+   const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission
+   setPermission(permission)
+   if(permission!=='granted')return
+   const enabledKey='nook.push.'+user
+   if(localStorage.getItem(enabledKey)!=='on'&&localStorage.getItem(previewKey)===null)localStorage.setItem(previewKey,'full')
+   localStorage.setItem(enabledKey,'on')
+   await reconcile();await loadSettings()
+  }catch(e){if(!privateSignal.aborted)setError(e instanceof Error?e.message:'Push unavailable; try enabling again')}finally{if(!privateSignal.aborted)setBusy(false)}
+ },[user,reconcile,loadSettings,previewKey,privateSignal])
  const disable=useCallback(async()=>{
   setBusy(true);setError('')
   try{await clearPushNotices();localStorage.removeItem('nook.push.'+user);let stored;try{stored=JSON.parse(localStorage.getItem(STORE)??'null')}catch{}
