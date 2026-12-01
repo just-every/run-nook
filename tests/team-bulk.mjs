@@ -48,9 +48,9 @@ export async function runBulkInvitations({origin,call,json,launch,review,member,
 
  const expiryHead=head+',expiry',futureDate=new Date(Date.now()+7*86_400_000).toISOString().slice(0,10);
  const row=(i,expiry,role='guest')=>`${email(i)},Guest ${i},${role},${review.name},${expiry}`;
- const invalidCsv=[expiryHead,row(50,'tomorrow'),row(51,'2099-02-31'),row(52,'2000-01-01'),row(53,futureDate,'member')].join('\n');
+ const invalidCsv=[expiryHead,row(50,'tomorrow'),row(51,'2099-02-31'),row(52,'2000-01-01'),row(53,futureDate,'member'),row(57,','+futureDate),row(58,'"'+futureDate)].join('\n');
  const invalid=await json('/api/team/invitations/preview',{method:'POST',body:{csv:invalidCsv}});
- assert.deepEqual(invalid.rows.map(r=>r.status),['invalid-guest-expiry','invalid-guest-expiry','invalid-guest-expiry','expiry-guest-only']);
+ assert.deepEqual(invalid.rows.map(r=>r.status),['invalid-guest-expiry','invalid-guest-expiry','invalid-guest-expiry','expiry-guest-only','invalid-row','invalid-row']);
  assert.deepEqual(await json('/api/team/invitations/bulk',{method:'POST',body:{csv:invalidCsv,confirm:true}}),{sent:0,failed:[],remaining:0});
  const dateOnly=await json('/api/team/invitations/preview',{method:'POST',body:{csv:row(54,futureDate)}});
  assert.equal(dateOnly.rows[0].guestExpiresAt,futureDate+'T00:00:00.000Z','a date expires at midnight UTC at its start');
@@ -77,20 +77,24 @@ export async function runBulkInvitations({origin,call,json,launch,review,member,
   await call(messages,{cookie,status:401});
   await call(messages,{cookie,method:'POST',body:{body:'After expiry',intent:crypto.randomUUID()},status:401});
  }
+ const afterExpiry=await signIn(origin,email(55),{productStatus:401});
+ await call(messages,{cookie:afterExpiry.cookie,status:401});
  await call(messages,{cookie:acceptedGuest.cookie});
  await post('/api/team/invitations/resend',{email:email(56)},{status:409});
  const token=confirmationLink(origin,email(56)).searchParams.get('token');
  assert.ok(token,'synthetic confirmation token');
- const late=await post('/auth/confirm',{token},{status:400});
+ const late=await post('/auth/confirm',{token},{cookie:'',status:400});
  assert.equal(late.headers.has('set-cookie'),false,'an expired invitation cannot issue a session');
  const pendingGuest=(await people()).find(p=>p.email===email(56));
  assert.equal(pendingGuest.status,'invited','late confirmation did not admit the guest');
+ assert.equal(pendingGuest.guestExpiresAt,expires,'Team retains the expired pending deadline for the owner');
+ assert.equal((await people()).find(p=>p.email===email(55)).guestExpiresAt,expires,'Team retains the accepted deadline after a resend');
  await post('/auth/invite/cancel',{operatorId:pendingGuest.id});
  const replacementCsv=row(56,futureDate);
  const replacement=await json('/api/team/invitations/preview',{method:'POST',body:{csv:replacementCsv}});
  assert.equal(replacement.rows[0].status,'ok','a cancelled guest invitation can be replaced');
  assert.deepEqual(await json('/api/team/invitations/bulk',{method:'POST',body:{csv:replacementCsv,confirm:true}}),{sent:1,failed:[],remaining:0});
- await post('/auth/confirm',{token},{status:400});
+ await post('/auth/confirm',{token},{cookie:'',status:400});
  const renewed=await signIn(origin,email(56),{requestLink:false});
  assert.deepEqual(await visible(renewed.cookie),[review.id],'the replacement grants only its selected channel');
 }

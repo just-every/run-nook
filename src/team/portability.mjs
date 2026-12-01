@@ -14,7 +14,12 @@ export async function validateTeamArchive(input){
  const actor=new Map(actors.map(a=>[a.id,a])),admission=new Map(access.map(a=>[a.user,a])),conv=new Map(conversations.map(c=>[c.id,c])),message=new Map(messages.map(m=>[m.id,m]));
  const memberSet=new Set(members.map(m=>pair(m.user,m.conversation))),grantSet=new Set(grants.map(g=>pair(g.user,g.conversation))),rosterSet=new Set(roster.map(r=>pair(r.user,r.conversation))),rosterCounts=new Map(),reactionEvents=new Set(events.filter(e=>e.kind==='reaction').map(e=>pair(e.actor,e.object)));
  check(admission.size===access.length&&grantSet.size===grants.length&&rosterSet.size===roster.length,'duplicate_product_admission');
- for(const a of access)check(actor.has(a.user)&&['member','guest'].includes(a.mode)&&[0,1].includes(a.active)&&Number.isSafeInteger(a.generation)&&a.generation>=1&&(!a.active||actor.get(a.user).active===1)&&(a.mode!=='guest'||actor.get(a.user).role==='member'),'invalid_product_admission');
+ for(const a of access){
+  check(actor.has(a.user)&&['member','guest'].includes(a.mode)&&[0,1].includes(a.active)&&Number.isSafeInteger(a.generation)&&a.generation>=1&&(!a.active||actor.get(a.user).active===1)&&(a.mode!=='guest'||actor.get(a.user).role==='member'),'invalid_product_admission');
+  // Older archives omit the column. A present deadline survives restore even if it has already elapsed.
+  const expiry=a.guest_expires_at;
+  check(expiry==null||a.mode==='guest'&&Number.isSafeInteger(expiry)&&expiry>0&&Number.isFinite(new Date(expiry).valueOf()),'invalid_guest_access_expiry');
+ }
  for(const a of actors)check(!a.active||admission.get(a.id)?.active===1,'active_actor_without_admission');
  for(const g of grants)check(admission.get(g.user)?.mode==='guest'&&admission.get(g.user)?.active===1&&conv.has(g.conversation)&&conv.get(g.conversation).kind!=='dm'&&memberSet.has(pair(g.user,g.conversation)),'invalid_guest_scope');
  for(const m of members){const a=admission.get(m.user);check(a?.active===1&&(a.mode!=='guest'||grantSet.has(pair(m.user,m.conversation))),'invalid_active_membership');if(conv.get(m.conversation)?.kind==='dm')check(rosterSet.has(pair(m.user,m.conversation)),'invalid_dm_membership')}

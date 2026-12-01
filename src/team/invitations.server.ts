@@ -16,7 +16,7 @@ function configuration(input:Record<string,any>){
 }
 export async function prepareInvitation(c:Context,input:Record<string,any>,guestExpiresAt:number|null=null){
  const email=normalizeEmail(input.email),cfg=configuration(input),scopes=JSON.stringify(cfg.scopes);requireManager(c,cfg.role)
- if(guestExpiresAt!==null&&(cfg.mode!=='guest'||guestExpiresAt<=Date.now()))fail(400,'Choose a future expiry for a guest')
+ if(guestExpiresAt!==null&&(cfg.mode!=='guest'||!Number.isSafeInteger(guestExpiresAt)||guestExpiresAt<=Date.now()))fail(400,'Choose a future expiry for a guest')
  const selected=await c.rows("SELECT c.id FROM nook_conversations c JOIN nook_members m ON m.conversation=c.id WHERE c.id IN (SELECT value FROM json_each(?)) AND c.kind<>'dm' AND NOT EXISTS(SELECT 1 FROM nook_channel_settings WHERE conversation=c.id AND archived=1) AND m.user=? AND (SELECT count(*) FROM nook_members cap WHERE cap.conversation=c.id)<1000",[scopes,c.uid]);if(selected.length!==cfg.scopes.length)fail(400,'Choose current channels you can access')
  const current=await c.one("SELECT * FROM nook_invite_plans WHERE email=? AND state<>'cancelled'",[email]);
  if(current){
@@ -30,7 +30,12 @@ export async function prepareInvitation(c:Context,input:Record<string,any>,guest
 }
 export async function teamDirectory(c:Context){
  requireManager(c);await c.batch([],undefined,manager,[c.uid]);
- return c.rows(`SELECT o.id,o.display_name AS name,o.email,o.role,o.status,COALESCE(a.mode,'unprovisioned') AS mode,COALESCE(a.active,0) AS productActive FROM oa_operators o LEFT JOIN nook_access a ON a.user=o.id ORDER BY o.created_at,o.id LIMIT 1000`)
+ return c.rows(`SELECT o.id,o.display_name AS name,o.email,o.role,o.status,
+  COALESCE(a.mode,p.mode,'unprovisioned') AS mode,COALESCE(a.active,0) AS productActive,
+  COALESCE(a.guest_expires_at,p.guest_expires_at) AS guestExpiresAt
+  FROM oa_operators o LEFT JOIN nook_access a ON a.user=o.id
+  LEFT JOIN nook_invite_plans p ON p.email=o.email AND p.state='prepared' AND o.status='invited'
+  ORDER BY o.created_at,o.id LIMIT 1000`)
 }
 export async function regrant(c:Context,input:Record<string,any>){
  const user=text(input.user,128),cfg=configuration(input),scopes=JSON.stringify(cfg.scopes);await targetAuthority(c,user)

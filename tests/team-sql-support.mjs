@@ -3,11 +3,16 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {createMailSender} from '../src/base/modules/mail/index.mjs';
 import {mailEdge,mailBindings} from './mail-edge.mjs';
 import {createOperatorAuth,createAuthHandler} from '../src/base/modules/operator-auth/index.mjs';
-export async function teamFixture({bootstrap=true,database=':memory:'}={}){
+export async function teamFixture({bootstrap=true,database=':memory:',beforeMigration,migrationLedger=false}={}){
  const db=new DatabaseSync(database);
  const migrationDir=new URL('../migrations/',import.meta.url);
- const files=readdirSync(migrationDir).filter(x=>x.endsWith('.sql')).sort();
+ const files=readdirSync(migrationDir).filter(x=>x.endsWith('.sql')&&(!beforeMigration||x<beforeMigration)).sort();
  if(database===':memory:')for(const file of files)db.exec(readFileSync(new URL(file,migrationDir),'utf8'))
+ if(migrationLedger){
+  db.exec('CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)');
+  const record=db.prepare('INSERT INTO d1_migrations(name) VALUES(?)');
+  for(const file of files)record.run(file);
+ }
  class Statement{
   constructor(sql,args=[]){this.sql=sql;this.args=args}bind(...args){return new Statement(this.sql,args)}
   execute(){const before=db.prepare('SELECT total_changes() AS n').get().n;const s=db.prepare(this.sql);const results=s.columns().length?s.all(...this.args):[];if(!s.columns().length)s.run(...this.args);return {results,success:true,meta:{changes:db.prepare('SELECT total_changes() AS n').get().n-before}}}

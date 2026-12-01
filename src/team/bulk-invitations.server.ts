@@ -7,10 +7,10 @@ import {prepareInvitation,cancelPreparation} from './invitations.server'
 
 export const BULK_ROWS=1000,BULK_BYTES=262_144,SEND_CHUNK=5
 const address=/^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,255}\.[^\s@<>"',;]{1,63}$/
-type Row={line:number;email:string;name:string;role:string;channels:string[];expiry:string}
-export type Flag='invalid-address'|'duplicate-in-batch'|'existing-account'|'already-pending'|'role-not-allowed'|'name-missing'|'unknown-channel'|'guest-needs-channel'|'no-default-channel'|'expiry-guest-only'|'invalid-guest-expiry'
+type Row={line:number;email:string;name:string;role:string;channels:string[];expiry:string;malformed:boolean}
+export type Flag='invalid-row'|'invalid-address'|'duplicate-in-batch'|'existing-account'|'already-pending'|'role-not-allowed'|'name-missing'|'unknown-channel'|'guest-needs-channel'|'no-default-channel'|'expiry-guest-only'|'invalid-guest-expiry'
 type Checked=Row&{normalized:string;status:'ok'|Flag;scopes:string[];guestExpiresAt:number|null}
-const reasons:Record<Flag,string>={'invalid-address':'This is not a valid email address.','duplicate-in-batch':'This address appears earlier in the batch.','existing-account':'This address already has an account.','already-pending':'An invitation to this address is already pending.','role-not-allowed':'Bulk invitations are for members and guests; owners and admins are invited one at a time.','name-missing':'Add a name for this person.','unknown-channel':'A named channel is not one you belong to.','guest-needs-channel':'A guest needs at least one channel.','no-default-channel':'Name a channel, or set default channels first.','expiry-guest-only':'Only guests can have an access expiry.','invalid-guest-expiry':'Enter a future UTC date (YYYY-MM-DD) or timestamp (YYYY-MM-DDTHH:MM:SSZ).'}
+const reasons:Record<Flag,string>={'invalid-row':'Use five columns at most and close any quoted field.','invalid-address':'This is not a valid email address.','duplicate-in-batch':'This address appears earlier in the batch.','existing-account':'This address already has an account.','already-pending':'An invitation to this address is already pending.','role-not-allowed':'Bulk invitations are for members and guests; owners and admins are invited one at a time.','name-missing':'Add a name for this person.','unknown-channel':'A named channel is not one you belong to.','guest-needs-channel':'A guest needs at least one channel.','no-default-channel':'Name a channel, or set default channels first.','expiry-guest-only':'Only guests can have an access expiry.','invalid-guest-expiry':'Enter a future UTC date (YYYY-MM-DD) or timestamp (YYYY-MM-DDTHH:MM:SSZ).'}
 
 function guestExpiry(value:string,now:number){
  const match=/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}:\d{2})(?:\.(\d{3}))?Z)?$/.exec(value)
@@ -23,7 +23,7 @@ function guestExpiry(value:string,now:number){
 function cells(line:string){
  const out:string[]=[];let cell='',quoted=false
  for(let i=0;i<line.length;i++){const ch=line[i];if(quoted){if(ch==='"'&&line[i+1]==='"'){cell+='"';i++}else if(ch==='"')quoted=false;else cell+=ch}else if(ch==='"'&&!cell)quoted=true;else if(ch===','){out.push(cell.trim());cell=''}else cell+=ch}
- out.push(cell.trim());return out
+ out.push(cell.trim());return {values:out,unclosedQuote:quoted}
 }
 /** Pasted lines or an uploaded CSV: email, name, role (member or guest), channels separated by ";", optional guest expiry. */
 export function parseRows(input:Record<string,any>):Row[]{
@@ -33,7 +33,11 @@ export function parseRows(input:Record<string,any>):Row[]{
  if(lines.length&&/^\s*"?email"?\s*,/i.test(lines[0].text))lines.shift()
  if(lines.length>BULK_ROWS)fail(400,`A batch holds at most ${BULK_ROWS.toLocaleString('en-US')} rows`)
  if(!lines.length)fail(400,'Add at least one row')
- return lines.map(({text,line}:{text:string;line:number})=>{const [email='',name='',role='member',channels='',expiry='']=cells(text);return {line,email,name:name.slice(0,120),role:(role||'member').toLowerCase(),channels:channels.split(';').map(s=>s.trim()).filter(Boolean),expiry}})
+ return lines.map(({text,line}:{text:string;line:number})=>{
+  const {values,unclosedQuote}=cells(text)
+  const [email='',name='',role='member',channels='',expiry='',...extra]=values
+  return {line,email,name:name.slice(0,120),role:(role||'member').toLowerCase(),channels:channels.split(';').map(s=>s.trim()).filter(Boolean),expiry,malformed:unclosedQuote||extra.some(Boolean)}
+ })
 }
 async function check(c:Context,rows:Row[]):Promise<Checked[]>{
  const inviter=c.session.operator.role
@@ -52,6 +56,7 @@ async function check(c:Context,rows:Row[]):Promise<Checked[]>{
   const email=normalized[i],ids=[...new Set(row.channels.map(n=>byName.get(n.toLowerCase())))]
   const guestExpiresAt=row.role==='guest'&&row.expiry?guestExpiry(row.expiry,now):null
   const status=((): 'ok'|Flag=>{
+   if(row.malformed)return 'invalid-row'
    if(!email)return 'invalid-address'
    if(!['member','guest'].includes(row.role))return 'role-not-allowed'
    if(seen.has(email))return 'duplicate-in-batch'

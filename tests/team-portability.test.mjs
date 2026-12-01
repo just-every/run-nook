@@ -14,6 +14,21 @@ import {slackPortabilityFlow} from './slack-import/portability.mjs';
 import {normalizedPortability} from '../src/platform/storage/portability.mjs';
 const policy={product:'team-chat/team-workspace',replaceableTables:['schema_migrations','nook_storage'],...normalizedPortability};
 const emptyBucket={async list(){return {objects:[],truncated:false}},async get(){return null}};
+test('guest grants from before expiry was supported restore with an open deadline',async()=>{
+ const f=await teamFixture({beforeMigration:'0109_guest_access_expiry.sql',migrationLedger:true});
+ try{
+  const response=await f.accept(await f.invite('legacy-guest@example.test',{mode:'guest',scopes:['review']}));
+  assert.equal(response.status,303);
+  const guest=f.db.prepare("SELECT id FROM oa_operators WHERE email='legacy-guest@example.test'").get().id;
+  await restoredArchive(await exportedArchive(f),{migrationLedger:true,inspect:target=>{
+   const access=target.db.prepare('SELECT mode,active,guest_expires_at FROM nook_access WHERE user=?').get(guest);
+   assert.equal(access.mode,'guest');
+   assert.equal(access.active,1);
+   assert.equal(access.guest_expires_at,null);
+   assert.equal(target.db.prepare('SELECT conversation FROM nook_guest_grants WHERE user=?').get(guest).conversation,'review');
+  }});
+ }finally{f.close()}
+});
 test('recovery validates current guest scope and fixed DM attribution while preserving deactivated and regranted history',async()=>{
  const f=await teamFixture();try{
   await f.accept(await f.invite('recover@example.test',{mode:'guest',scopes:['review']}));
@@ -44,6 +59,9 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_integration_audit VALUES('audit-1','family-1','token-1','Vane reports',?,'post',?,'review','m',NULL,NULL)").run(Date.now(),f.owner.operatorId);
   const read=async table=>f.db.prepare('SELECT * FROM '+table).all();
   await validateTeamArchive({read});
+  for(const [user,expiry] of [[f.owner.operatorId,Date.now()],[guest,-1],[guest,'1700000000000']]){
+   await assert.rejects(validateTeamArchive({read:async table=>(await read(table)).map(row=>table==='nook_access'&&row.user===user?{...row,guest_expires_at:expiry}:row)}),/invalid_guest_access_expiry/);
+  }
   await assert.rejects(validateTeamArchive({read:async table=>table==='nook_guest_grants'?[{user:guest,conversation:'launch'}]:read(table)}),/invalid_guest_scope/);
   await assert.rejects(validateTeamArchive({read:async table=>table==='nook_events'?[...await read(table),{conversation:'launch',kind:'reaction',object:'m'}]:read(table)}),/invalid_reaction_event_scope/);
   assert.equal((await f.call('/auth/operator/status',{operatorId:guest,status:'inactive'},f.ownerCookie)).status,200);
@@ -178,6 +196,7 @@ test('recovery validates current guest scope and fixed DM attribution while pres
      assert.deepEqual(recovered.prepare('SELECT conversation FROM nook_members WHERE user=?').all(unvisited).map(row=>row.conversation),['review']);
      assert.equal(recovered.prepare('SELECT count(*) AS n FROM oa_sessions').get().n,0);
      assert.equal(recovered.prepare('SELECT status FROM oa_operators WHERE id=?').get(guest).status,'inactive');
+     assert.equal(recovered.prepare('SELECT guest_expires_at FROM nook_access WHERE user=?').get(activeOutsider).guest_expires_at,guestExpiry);
      assert.deepEqual(recovered.prepare('SELECT conversation FROM nook_members WHERE user=?').all(creator).map(r=>r.conversation),['launch']);
      assert.equal(recovered.prepare('SELECT count(*) AS n FROM nook_guest_grants').get().n,1);
     }finally{recovered.close()}
@@ -194,8 +213,8 @@ async function exportedArchive(f,bucket=emptyBucket){
   const records=[];for await(const record of readArchive(await exporter.exports.download(exportId)))records.push(record);return records;
  }finally{await exporter.exports.abort(exportId)}
 }
-async function restoredArchive(records,{inspect,rejection,label,bucket=emptyBucket}={}){
- const target=await teamFixture({bootstrap:false});try{
+async function restoredArchive(records,{inspect,rejection,label,migrationLedger,bucket=emptyBucket}={}){
+ const target=await teamFixture({bootstrap:false,migrationLedger});try{
   const importer=await createPortability({db:target.adapter,buckets:{FILES:bucket},policy,migrations:migrationHistory(policy)});let importId,closing;
   const source=new Blob([records.map(record=>JSON.stringify(record)).join('\n')+'\n']).stream();
   for await(const record of readArchive(source)){if(record.kind==='manifest')importId=await importer.imports.create(record);else if(record.kind==='part')await importer.imports.uploadPart(importId,record.index,record);else closing=record}
