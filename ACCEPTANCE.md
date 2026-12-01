@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 1 | 89 | 50 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 1 | 106 | 52 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -303,8 +303,8 @@ Core · target · **partial** · From NOOK-017 · Rules D-1
 1. Type `/` and see the built-in commands before app commands.
 2. Run `/remind me tomorrow at 3pm to send the deck`, `/invite @ana #sales`, `/topic Q4 launch`, `/rename #sales-us`, `/mute`, `/dnd 1 hour`, `/status :palm_tree: Out until Monday`, `/msg @ana hi`, `/huddle`, `/gif thumbs up`, `/shrug ok`, `/collapse` and `/leave`: each has the same effect, permission check and audit as its menu action. `/rename` by a member without rename permission is refused privately with the reason, and `/wat` posts nothing and offers to send it as text.
 
-**Evidence.** `src/chat/Composer.tsx`; `src/chat/composition/useCompositionDelivery.ts`; `src/commands/useCommands.tsx`; `src/profiles/server.ts`; `src/personal/workspace.server.ts`; `src/personal/typing.server.ts`; `src/workspaces/device-list.ts`; `src/workspaces/WorkspacesMenu.tsx`; `tests/composition-browser.mjs`; `src/profiles/FieldSettings.tsx`; `tests/profile-fields-ordering.mjs`; `tests/profiles.mjs`; `tests/personal.mjs`; `tests/personal-browser.mjs`; `tests/workspaces-browser.mjs`; `tests/team-portability.test.mjs`; `tests/storage-flows.mjs`
-**Gap.** Carried-done audit has no cited asserting line for Point 1: built-in commands precede app commands. Point 2: remind command equals menu action, invite command equals menu action, topic command equals menu action, rename command equals menu action, mute command equals menu action, quiet command equals menu action, status command equals menu action, DM command equals menu action, huddle command equals menu action, GIF command equals menu action, shrug command equals menu action, collapse command equals menu action, leave command equals menu action, each command same permission check, each command same audit, unknown command offers send-as-text. Cited assertions establish forbidden rename private reason, unknown command posts nothing.
+**Evidence.** `src/chat/Composer.tsx`; `src/chat/composition/useCompositionDelivery.ts`; `src/commands/useCommands.tsx`; `src/profiles/server.ts`; `src/personal/workspace.server.ts`; `src/personal/typing.server.ts`; `src/workspaces/device-list.ts`; `src/workspaces/WorkspacesMenu.tsx`; `tests/composition-browser.mjs`; `src/profiles/FieldSettings.tsx`; `tests/profile-fields-ordering.mjs`; `tests/profiles.mjs`; `tests/personal.mjs`; `tests/personal-browser.mjs`; `tests/workspaces-browser.mjs`; `tests/team-portability.test.mjs`; `tests/storage-flows.mjs`; `tests/app-commands-browser.mjs`
+**Gap.** The browser shows built-ins before a registered app command and the server reserves built-in names. Remaining parity checks in Point 2 include remind command equals menu action, invite command equals menu action, topic command equals menu action, rename command equals menu action, mute command equals menu action, quiet command equals menu action, status command equals menu action, DM command equals menu action, huddle command equals menu action, GIF command equals menu action, shrug command equals menu action, collapse command equals menu action, leave command equals menu action, each command same permission check, each command same audit, unknown command offers send-as-text. Cited assertions establish forbidden rename private reason, unknown command posts nothing.
 
 #### NOOK-093 — Drafts and sent messages view
 
@@ -486,7 +486,7 @@ Core · target · **partial** · Cites BASE-INPUT-003, BASE-DATA-006
 
 #### NOOK-025 — App platform and scoped event delivery
 
-Core · target · **missing** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGENT-007, BASE-AGENT-008 · Rules D-1
+Core · target · **partial** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGENT-007, BASE-AGENT-008 · Rules D-1
 
 **Requirement.** Owners install/revoke scoped apps with visible publisher, permissions and egress. Provide versioned REST/events APIs, incoming and outgoing signed webhooks, slash commands, interactive message buttons/forms and bot identities; the Slack-compatible webhook, Web API, Events API, slash-command and Block Kit surface with its published compatibility matrix is NOOK-063, NOOK-113, NOOK-115, NOOK-114, Zapier/Make/n8n connectors are NOOK-064 and app link unfurls are NOOK-068. Event cursors, signatures, replay protection, idempotency, rate limits, subscription filters and delivery/failure logs are public contracts. Bots do not impersonate people or gain private conversation membership without a grant. An accountable agent's own commitment action carries commitment under the company's policy, with truthful attribution. NOOK-090 supplies signature, replay, current-authority and linked-audit duties for this clause’s future app doors; the wider app-platform and Slack-compatibility obligations remain here.
 
@@ -494,8 +494,8 @@ Core · target · **missing** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGE
 1. Install an app as owner, subscribe only one channel, post a signed incoming event, invoke a slash command and click an interactive approval.
 2. Replay/forge payloads, exceed a rate limit, copy a private event ID and revoke the app: deny escalation, avoid duplicate effects and show delivery/uncertainty.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending. NOOK-090 now proves signed inbound event requests, installer-authorized button and shortcut posts, and current-installer app-token message reads within explicit channel approvals; this does not complete the wider app platform.
+**Evidence.** `src/notification-apps/commands.ts`; `src/commands/useCommands.tsx`; `tests/app-commands-browser.mjs`
+**Gap.** Owners register a command for a channel approval. A member receives its signed invocation’s reply privately. The local receiver counts one request across replay, wrong-channel and revoked attempts. NOOK-090 covers signed inbound events, installer-authorized buttons and shortcuts, and scoped reads. Subscription delivery, the interactive approval journey and full platform delivery controls still need proof.
 
 #### NOOK-099 — App direct messages and home
 
@@ -1133,7 +1133,7 @@ Core · target · **partial** · From NOOK-063 · Cites BASE-OPS-003, BASE-ROLE-
 2. Forge a signature, replay an old timestamp, post to an owners-only channel without permission and revoke the token: each is refused with Slack's error string and no message.
 
 **Evidence.** `src/notification-apps/webhook.ts`; `src/notification-apps/web-api.ts`; `src/notification-apps/slack-format.ts`; `src/notification-apps/NotificationApps.tsx`; `src/server.ts`; `tests/notification-webhooks.mjs`; `tests/notification-apps.mjs`
-**Gap.** Incoming webhooks deliver a bounded message-format subset with app identity, posting controls and visible refusals. Complete formatting compatibility, custom username/icon display and real GitHub Action execution remain unproved; local evidence establishes request shapes only. Other Web API methods and identity mapping remain NOOK-113; events and interactions remain NOOK-114; complete Block Kit coverage remains NOOK-115. NOOK-090 now adds opt-in `conversations.history` and `conversations.replies`, signed inbound message events and installer-authorized buttons and shortcuts. The other conversation methods, outgoing Slack Events API, slash commands, modals, stable Slack IDs and real SDK compatibility remain unproved; these limited inbound requests do not satisfy outgoing Slack event delivery.
+**Gap.** Incoming webhooks deliver a bounded message-format subset with app identity, posting controls and visible refusals. Complete formatting compatibility, custom username/icon display and real GitHub Action execution remain unproved; local evidence establishes request shapes only. Other Web API methods and identity mapping remain NOOK-113; events and interactions remain NOOK-114; complete Block Kit coverage remains NOOK-115. NOOK-090 now adds opt-in `conversations.history` and `conversations.replies`, signed inbound message events and installer-authorized buttons and shortcuts. The other conversation methods, outgoing Slack Events API, command follow-ups, modals, stable Slack IDs and real SDK compatibility remain unproved; these limited inbound requests do not satisfy outgoing Slack event delivery.
 
 #### NOOK-113 — Slack-compatible Web API
 
@@ -1147,19 +1147,19 @@ Core · target · **partial** · From NOOK-063 · Cites BASE-OPS-003, BASE-ROLE-
 3. The person blocks the app and the next DM is refused with `messages_tab_disabled` and posts nothing; a second app without the channel-management scope gets `missing_scope` from `conversations.create`; and no other DM or group DM is readable through either token by conversation-history reads, `users.conversations` or events.
 
 **Evidence.** `src/notification-apps/webhook.ts`; `src/notification-apps/web-api.ts`; `src/notification-apps/slack-format.ts`; `src/notification-apps/NotificationApps.tsx`; `src/server.ts`; `tests/notification-webhooks.mjs`; `tests/notification-apps.mjs`
-**Gap.** The first Web API methods are delivered. Remaining message, reaction, conversation and modal methods, token scopes, app DMs and blocking, channel management and Slack identity mapping remain missing. Real Slack SDK execution is unproved; local evidence establishes request shapes only. Events and interactions remain NOOK-114 and complete formatting compatibility remains NOOK-115. NOOK-090 now adds opt-in `conversations.history` and `conversations.replies`, signed inbound message events and installer-authorized buttons and shortcuts. The other conversation methods, outgoing Slack Events API, slash commands, modals, stable Slack IDs and real SDK compatibility remain unproved; these limited inbound requests do not satisfy outgoing Slack event delivery.
+**Gap.** The first Web API methods are delivered. Remaining message, reaction, conversation and modal methods, token scopes, app DMs and blocking, channel management and Slack identity mapping remain missing. Real Slack SDK execution is unproved; local evidence establishes request shapes only. Events and interactions remain NOOK-114 and complete formatting compatibility remains NOOK-115. NOOK-090 now adds opt-in `conversations.history` and `conversations.replies`, signed inbound message events and installer-authorized buttons and shortcuts. The other conversation methods, outgoing Slack Events API, command follow-ups, modals, stable Slack IDs and real SDK compatibility remain unproved; these limited inbound requests do not satisfy outgoing Slack event delivery.
 
 #### NOOK-114 — Slack event, command and interactive compatibility
 
-Core · target · **missing** · From NOOK-063 · Cites BASE-OPS-003, BASE-ROLE-001 · Rules D-1
+Core · target · **partial** · From NOOK-063 · Cites BASE-OPS-003, BASE-ROLE-001 · Rules D-1
 
 **Requirement.** Slack-compatible signed message, reaction, membership and link events use stable deduplication across retries. Commands support immediate private or channel responses, bounded follow-ups and interactive buttons, selects and modal submissions, through the [compatibility protocol](docs/contract/mechanism.md#nook-063).
 
 **Acceptance.**
 1. Run an unmodified `@slack/bolt` JavaScript app and a Python `slack_sdk` script with only base URL and token changed: `chat.postMessage` then `chat.update` edits one message; signed `message` and `reaction_added` events arrive once across a forced retry; a slash command answers ephemerally and through `response_url`; a button click returns `block_actions`.
 
-**Evidence.** None.
-**Gap.** Signed Slack event delivery, command follow-ups and interactive modal/button compatibility are absent. NOOK-090 now adds opt-in `conversations.history` and `conversations.replies`, signed inbound message events and installer-authorized buttons and shortcuts. The other conversation methods, outgoing Slack Events API, slash commands, modals, stable Slack IDs and real SDK compatibility remain unproved; these limited inbound requests do not satisfy outgoing Slack event delivery.
+**Evidence.** `tests/app-commands-browser.mjs`
+**Gap.** A local receiver verifies a signed form-encoded command and returns an immediate private text reply. SDK execution, channel replies and response URLs remain unproved. NOOK-090 now adds opt-in `conversations.history` and `conversations.replies`, signed inbound message events and installer-authorized buttons and shortcuts. The other conversation methods, outgoing Slack Events API, command follow-ups, modals, stable Slack IDs and real SDK compatibility remain unproved; these limited inbound requests do not satisfy outgoing Slack event delivery.
 
 #### NOOK-115 — Block formatting and compatibility disclosure
 

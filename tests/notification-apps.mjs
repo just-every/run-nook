@@ -274,3 +274,8 @@ test('NOOK-024 browser clips keep private bytes, seekable human captions and imm
 test('NOOK-077 later export ZIP delta preserves native work, revisions, audiences, inert history, idempotence and undo',{timeout:240000},async()=>{
  const {deltaJourney}=await import('./slack-import/delta-journey.mjs');await deltaJourney();
 });
+
+test('NOOK-025 owner registers a channel slash command and its signed invocation answers privately',{timeout:120000},async()=>{
+ const {appCommandsBrowser}=await import('./app-commands-browser.mjs')
+ await appCommandsBrowser()
+})

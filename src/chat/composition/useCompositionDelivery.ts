@@ -1,4 +1,3 @@
-import type {CommandSource} from '../../commands/catalog'
 import {useRef,useState} from 'react'
 import {ApiError,uploadAttachment} from '../api'
 import {acknowledgePart,blankDraft,recordSendFailure,type Draft,type DraftScope} from '../drafts'
@@ -6,7 +5,7 @@ import {longMessagePlan,messageIntent,snippetFile} from './long-message'
 import type {BroadcastPreview} from '../../broadcast/ConfirmBroadcast'
 import {MESSAGE_LIMIT} from '../../family/team-chat/domain'
 
-type Options={scope:DraftScope;active:()=>boolean;privateSignal:AbortSignal;getDraft:()=>Draft;save:(draft:Draft,durable?:boolean)=>boolean;replace:(draft:Draft)=>void;uploadBusy:()=>boolean;override:boolean;beginWrite:()=>()=>void;sendMessage:(input:unknown)=>Promise<void>;onSent:()=>Promise<void>;onError:(error:unknown)=>void;onCommand?:(body:string,onSaved:()=>void,source:CommandSource)=>Promise<boolean>;onReminder?:(body:string,onSaved:()=>void)=>void;focus:()=>void;onStorageError:(message:string)=>void}
+type Options={scope:DraftScope;active:()=>boolean;privateSignal:AbortSignal;getDraft:()=>Draft;save:(draft:Draft,durable?:boolean)=>boolean;replace:(draft:Draft)=>void;uploadBusy:()=>boolean;override:boolean;beginWrite:()=>()=>void;sendMessage:(input:unknown)=>Promise<void>;onSent:()=>Promise<void>;onError:(error:unknown)=>void;onCommand?:(body:string,onSaved:()=>void)=>Promise<boolean>;onReminder?:(body:string,onSaved:()=>void)=>void;focus:()=>void;onStorageError:(message:string)=>void}
 export function useCompositionDelivery(o:Options){
  const sending=useRef(false),[busy,setBusy]=useState(false),[confirmation,setConfirmation]=useState<BroadcastPreview|null>(null)
  async function send(confirmed=false){
@@ -16,7 +15,7 @@ export function useCompositionDelivery(o:Options){
   try{
    if(!pending&&!current.plan){
     const shrug=/^\/shrug(?:\s|$)/i.test(current.body)
-    if(!shrug&&o.onCommand&&await o.onCommand(current.body,()=>o.save(blankDraft()),{conversation:o.scope.conversation,active:o.active}))return
+    if(!shrug&&o.onCommand&&await o.onCommand(current.body,()=>o.save(blankDraft())))return
     if(!o.active())return
     if(!shrug&&/^\/remind\b/i.test(current.body)&&o.onReminder){o.onReminder(current.body,()=>o.save(blankDraft()));return}
     const shrugText=shrug?current.body.replace(/^\/shrug\s*/i,''):''

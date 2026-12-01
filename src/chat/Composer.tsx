@@ -14,6 +14,7 @@ import {CompositionTools,formatSelection,type FormatAction} from './composition/
 import {SafeMarkdown} from './composition/SafeMarkdown'
 import {useFormatting} from './composition/useFormatting'
 import {useCompositionDelivery} from './composition/useCompositionDelivery'
+import type {AppCommand} from '../commands/catalog'
 import {BuiltinSuggestions} from '../commands/BuiltinSuggestions'
 import {messageIntent} from './composition/long-message'
 import {emptyForEditing,useLastMessageEdit} from './useLastMessageEdit'
@@ -22,6 +23,7 @@ export function Composer({restricted=false,user,conversation,name,parent,members
  const [clipOpen,setClipOpen]=useState(false),[clipBusy,setClipBusy]=useState(false)
  const typing=useTyping({conversation,user:user.id,signal:privateSignal,enabled:user.typingEnabled!==false})
  const [override,setOverride]=useState(false)
+ const selectedCommand=useRef<AppCommand|undefined>(undefined)
  const fieldId=useId()
  const scope={user:user.id,conversation,parent},key=draftKey(scope)
  const isCurrent=usePrivateScope(privateSignal,key)
@@ -32,6 +34,7 @@ export function Composer({restricted=false,user,conversation,name,parent,members
  useEffect(()=>{if(isCurrent()&&viewCurrent())try{const restored=readDraft(scope);draftRef.current=restored;setDraft(restored);setStorageError('')}catch(error){setStorageError(error instanceof Error?error.message:'Saved draft could not be read.')}},[key,isCurrent,viewCurrent])
  const save=(next:Draft,requireDurable=false)=>{
   if(!active())return false
+  if(selectedCommand.current&&next.body.split(/\s/,1)[0].toLowerCase()!=='/'+selectedCommand.current.name)selectedCommand.current=undefined
   let saved=true
   try{writeDraft(scope,next);setStorageError('')}catch{saved=false;setStorageError('Draft could not be saved in this browser. Keep this page open and free browser storage before sending.')}
   if(saved||!requireDurable){draftRef.current=next;setDraft(next)}
@@ -39,7 +42,11 @@ export function Composer({restricted=false,user,conversation,name,parent,members
  }
  const upload=useAttachmentUpload({conversation,isCurrent:active,getPending:()=>draftRef.current.upload,getCount:()=>draftRef.current.files.length,onPending:pending=>{if(!save({...draftRef.current,upload:pending},Boolean(pending))&&pending)throw Error('Upload was not started because its retry intent could not be saved in this browser.')},onUploaded:file=>save({...draftRef.current,upload:null,files:[...draftRef.current.files,file]}),onError})
  const formatting=useFormatting(user.id)
- const delivery=useCompositionDelivery({scope,active,privateSignal,getDraft:()=>draftRef.current,save,replace:next=>{draftRef.current=next;setDraft(next)},uploadBusy:()=>upload.isBusy()||clipBusy,override,beginWrite,sendMessage,onSent,onError,onCommand:team.onCommand,onReminder:team.onReminderCommand,focus:()=>textarea.current?.focus(),onStorageError:setStorageError})
+ const runCommand=team.onCommand
+ const delivery=useCompositionDelivery({scope,active,privateSignal,getDraft:()=>draftRef.current,save,replace:next=>{draftRef.current=next;setDraft(next)},uploadBusy:()=>upload.isBusy()||clipBusy,override,beginWrite,sendMessage,onSent,onError,onCommand:runCommand&&((body,saved)=>runCommand(body,saved,{
+  conversation,active,selection:selectedCommand.current,
+  sendAsMessage:()=>{if(active()&&draftRef.current.body===body)textarea.current?.form?.requestSubmit()}
+ })),onReminder:team.onReminderCommand,focus:()=>textarea.current?.focus(),onStorageError:setStorageError})
  const {busy,confirmation,send}=delivery
  const focusSelection=(start:number,end=start)=>queueMicrotask(()=>{if(active()){textarea.current?.focus();textarea.current?.setSelectionRange(start,end)}})
  function changeBody(body:string,caret:number,composing=false){typing.onInput();const converted=composing?body:formatting.change(body,draftRef.current.body,caret);save({...draftRef.current,body:converted,delivery:'draft',failure:''});if(converted!==body)focusSelection(caret+converted.length-body.length)}
@@ -70,7 +77,7 @@ export function Composer({restricted=false,user,conversation,name,parent,members
   <textarea ref={textarea} id={'compose-'+(parent||'root')} rows={1} value={draft.body} readOnly={locked} required placeholder={parent?'Reply in thread…':`Message ${name}…`} aria-invalid={overlength&&!draft.plan||undefined} aria-describedby={hintId+(draft.body.length>=36000?' '+countId:'')} onChange={e=>changeBody(e.target.value,e.target.selectionStart,(e.nativeEvent as InputEvent).isComposing)} onKeyDown={e=>{if(e.nativeEvent.isComposing||e.keyCode===229)return;if(e.key==='ArrowUp'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&onEditLast&&canEditLast()){e.preventDefault();void lastEdit.edit();return}if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&formatting.canUndo&&!locked){e.preventDefault();undoFormatting();return}if((e.ctrlKey||e.metaKey)&&['b','i'].includes(e.key.toLowerCase())&&!locked){e.preventDefault();format(e.key.toLowerCase()==='b'?'bold':'italic');return}if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(draft.body.trim())if(!clipBusy)void send()}}}/>
   <CompositionTools disabled={locked} enabled={formatting.enabled} onToggle={formatting.toggle} onFormat={format} onInsert={insert} members={members} channels={team.channels??[]} onMention={person=>insert('@'+person.name+' ',person)} onDownload={downloadText} canUndo={formatting.canUndo} onUndo={undoFormatting}/>
   {draft.body&&hasFormatting&&draft.body.length<=MESSAGE_LIMIT&&<details className="composition-preview" open><summary>Formatted preview</summary><SafeMarkdown text={draft.pending?.body??draft.body} literal={formatting.literal||!formatting.enabled}/></details>}
-  {!locked&&<BuiltinSuggestions conversation={conversation} signal={privateSignal} body={draft.body} onChoose={body=>{save({...draftRef.current,body});textarea.current?.focus()}}/>}
+  {!locked&&<BuiltinSuggestions conversation={conversation} signal={privateSignal} body={draft.body} onChoose={(body,app)=>{selectedCommand.current=app;save({...draftRef.current,body});textarea.current?.focus()}}/>}
   <label className={'attach-button icon-button'+(locked?' disabled':'')} data-tooltip="Attach file"><IconAttach/><span className="sr-only">Attach file</span><input aria-label="Attach file" type="file" disabled={locked||upload.uploading} onChange={e=>{const file=e.target.files?.[0];if(file)void upload.select(file);e.target.value=''}}/></label>
   <button type="button" className="text-button clip-door" disabled={captureLocked||upload.uploading||draft.files.length>=5} onClick={()=>setClipOpen(!clipOpen)}>Record or upload clip</button>
   {clipOpen&&<ClipRecorder conversation={conversation} privateSignal={privateSignal} disabled={captureLocked||upload.uploading||draft.files.length>=5} onBusyChange={setClipBusy} onClose={()=>setClipOpen(false)} onUploaded={file=>save({...draftRef.current,body:draftRef.current.body||'Clip: '+file.name,files:[...draftRef.current.files,file]})}/>}

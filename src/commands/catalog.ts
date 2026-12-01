@@ -8,4 +8,4 @@ export const builtins=[
 export const builtinNames=new Set<string>(builtins.map(([name])=>name))
 
 export type AppCommand={name:string;app:string;appName:string;host:string}
-export type CommandSource={conversation:string;active:()=>boolean}
+export type CommandSource={conversation:string;active:()=>boolean;selection?:AppCommand;sendAsMessage:()=>void}

@@ -41,18 +41,22 @@ export function useCommands(p:Props){
   try{
    if(!builtinNames.has(name)){
     const path=`conversations/${source.conversation}/app-commands`
-    const {commands}=await call<{commands:AppCommand[]}>(path)
+    const app=source.selection?.name===name?source.selection:(await call<{commands:AppCommand[]}>(path)).commands.find(command=>command.name===name)
     if(!source.active())return true
-    const app=commands.find(command=>command.name===name)
     if(app){
      const intent=await commandIntent(p.user.id,JSON.stringify([source.conversation,app.app,body]))
      if(!source.active())return true
-     const reply=await call<{appName:string;text:string}>(path,{app:app.app,name,text:args,intent:intent.value.intent})
-     intent.complete()
-     if(source.active()){saved();setPrompt({active:source.active,title:reply.appName+' · Only visible to you',text:reply.text})}
+     try{
+      const reply=await call<{appName:string;text:string}>(path,{app:app.app,name,text:args,intent:intent.value.intent})
+      intent.complete()
+      if(source.active()){saved();setPrompt({active:source.active,title:reply.appName+' · Only visible to you',text:reply.text})}
+     }catch(error){
+      if(error instanceof ApiError&&error.status<500&&error.status!==409){intent.complete();throw error}
+      if(source.active())setPrompt({active:source.active,title:'Delivery unconfirmed',text:'The app may have received this command. To send it again, start a new invocation and submit your draft.',confirmLabel:'Start a new invocation',confirm:async()=>{intent.complete();setPrompt(null)}})
+     }
      return true
     }
-    setPrompt({active:source.active,title:'Unknown command',text:`/${name} is unavailable in this conversation. Nothing was posted.`,confirmLabel:'Send as a message',confirm:async()=>{literal.current=body;setPrompt(null);Array.from(document.querySelectorAll<HTMLTextAreaElement>('.composer textarea')).find(field=>field.value===body)?.form?.requestSubmit()}});return true
+    setPrompt({active:source.active,title:'Unknown command',text:`/${name} is unavailable in this conversation. Nothing was posted.`,confirmLabel:'Send as a message',confirm:async()=>{literal.current=body;setPrompt(null);try{source.sendAsMessage()}finally{literal.current=''}}});return true
    }
    if(name==='remind'){p.remind(body,saved);return true}
    if(name==='shrug')return false // Composer adds the shrug before saving the send intent.

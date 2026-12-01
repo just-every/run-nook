@@ -66,6 +66,14 @@ The app sends a bearer token to `POST /api/notification-destinations/<channel>/m
 
 App posts display their own name and **App** badge. Approval, token issue, revocation, refusals and writes enter the administrative audit. Approvals and messages travel in readable export and operational backup, while tokens, hashes and mailbox proofs do not. Restored approvals need reissue. Erasing the approving person removes their attribution without deleting the app's channel messages; normal channel erasure still applies.
 
+### Give a channel an app command
+
+As the workspace owner, open the approved app under **Team → Notification apps**. Choose **Register a slash command**, enter a name such as `/oncall`, the receiver URL and the signing secret you share with that receiver. Built-in names are reserved. The same name may be registered independently in another channel.
+
+In the approved channel, type `/` and look below the built-ins for the app and its receiver host. Choose the command, add any arguments and press Enter. The reply appears privately above the conversation. Revoking or reissuing the approval removes its commands.
+
+The receiver accepts an HTTPS form POST. Local development also accepts HTTP on loopback. The form contains `command`, `text`, `channel_id`, `user_id`, `api_app_id` and a per-invocation `trigger_id`. Verify the fresh `X-Slack-Request-Timestamp` and `X-Slack-Signature` against the raw form bytes using HMAC-SHA256 over `v0:<timestamp>:<raw body>` with the shared secret. The signature is `v0=` followed by the lowercase hex digest. Return a successful JSON response such as `{"text":"Jamie is on call."}` within three seconds. Arguments and reply text each have a 4,000-character limit. Nook keeps the signing secret encrypted and excludes receiver credentials from exports.
+
 ## Ask with cited evidence
 
 Owners configure AI search under **Team → AI search settings**. It starts off. Supply a provider key, model ID and provider origin (default Anthropic Messages, Haiku-class), then enable it. The default daily limit is 20 attempted calls per installation, resetting at UTC midnight; failures consume a reservation. Settings show off, ready or capped and the provider hostname. Saving a replacement key rotates it without revealing the old key. Restores start off and need a new key.

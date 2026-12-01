@@ -8,14 +8,15 @@ import {readText} from './body'
 import {audit} from './context'
 import {requestKey,sealSigning,signature,unsealSigning} from './signing'
 
-const approval = `FROM nook_notification_apps app
+const tables = `FROM nook_notification_apps app
  JOIN nook_notification_secrets secret ON secret.app=app.id
- JOIN nook_conversations room ON room.id=app.conversation
- WHERE app.state='active' AND room.kind IN ('channel','private') AND ${channelWritable('app.conversation')}
+ JOIN nook_conversations room ON room.id=app.conversation`
+const live = `app.state='active' AND room.kind IN ('channel','private') AND ${channelWritable('app.conversation')}
  AND EXISTS(SELECT 1 FROM nook_members m WHERE m.user=app.creator AND m.conversation=app.conversation AND ${allowedGrant('m.user','m.conversation')})
  AND NOT EXISTS(SELECT 1 FROM nook_notification_sharing s WHERE s.conversation=app.conversation AND s.state<>'local')`
-const available = `FROM nook_app_commands cmd JOIN nook_notification_apps installed ON installed.id=cmd.app
- WHERE cmd.conversation=? AND EXISTS(SELECT 1 ${approval} AND app.id=cmd.app AND app.conversation=cmd.conversation)`
+const approval = `${tables} WHERE ${live}`
+const available = `${tables} JOIN nook_app_commands cmd ON cmd.app=app.id AND cmd.conversation=app.conversation
+ WHERE cmd.conversation=? AND ${live}`
 
 function receiver(c:Context,value:unknown){
  let url:URL
@@ -26,15 +27,16 @@ function receiver(c:Context,value:unknown){
 }
 export async function registerCommand(c:Context,app:string,input:Record<string,unknown>){
  if(!await c.one(`SELECT 1 WHERE ${owner}`,[c.uid]))fail(403,'Only the owner can register app commands')
- const row=await c.one<{conversation:string}>(`SELECT app.conversation ${approval} AND app.id=?`,[app])??fail(404,'Approval unavailable')
+ const row=await c.one<{conversation:string}>(`SELECT app.conversation ${approval} AND app.id=? AND EXISTS(SELECT 1 FROM nook_members viewer WHERE viewer.conversation=app.conversation AND viewer.user=?)`,[app,c.uid])??fail(404,'Approval unavailable')
  const name=text(input.name,33).replace(/^\//,'').toLowerCase(),endpoint=receiver(c,input.endpoint)
  if(!/^[a-z][a-z0-9_-]{0,31}$/.test(name))fail(400,'Use a command name of up to 32 letters, digits, hyphens or underscores starting with a letter')
  if(builtinNames.has(name))fail(409,'That name belongs to a built-in command')
  if(typeof input.signingSecret!=='string'||input.signingSecret.length<8||input.signingSecret.length>256)return fail(400,'Enter a receiver signing secret of 8 to 256 characters')
+ if(await c.one('SELECT 1 FROM nook_app_commands WHERE conversation=? AND name=?',[row.conversation,name],row.conversation))fail(409,'That command is already registered in this channel')
  const signing=await sealSigning(input.signingSecret,c.env.SESSION_SECRET)
  await c.batch([
   c.sql('INSERT INTO nook_app_commands(app,conversation,name,endpoint,signing) VALUES(?,?,?,?,?)',app,row.conversation,name,endpoint,signing),
-  audit(c,app,row.conversation,c.uid,'command.register')
+  audit(c,app,row.conversation,c.uid,'command.register','confirmed',name)
  ],row.conversation,`${owner} AND EXISTS(SELECT 1 ${approval} AND app.id=? AND app.conversation=?)`,[c.uid,app,row.conversation])
  return {name}
 }
@@ -42,14 +44,14 @@ export async function registerCommand(c:Context,app:string,input:Record<string,u
 type Command={app:string;appName:string;name:string;endpoint:string;signing:string}
 export async function channelCommands(c:Context,channel:string,method:string,input:Record<string,unknown>){
  if(method==='GET'){
-  const rows=await c.rows<Omit<Command,'signing'>>(`SELECT cmd.app,installed.name AS appName,cmd.name,cmd.endpoint ${available} ORDER BY cmd.name`,[channel],channel)
+  const rows=await c.rows<Omit<Command,'signing'>>(`SELECT cmd.app,app.name AS appName,cmd.name,cmd.endpoint ${available} ORDER BY cmd.name`,[channel],channel)
   return {commands:rows.map(({endpoint,...command})=>({...command,host:new URL(endpoint).host}))}
  }
  if(method!=='POST')return fail(405,'Unsupported method')
  const name=text(input.name,32),app=text(input.app,80),intent=text(input.intent,100)
  if(typeof input.text!=='string'||input.text.length>4000)return fail(400,'Command arguments must be at most 4,000 characters')
  const selected=`${available} AND cmd.app=? AND cmd.name=?`,values=[channel,app,name]
- const command=await c.one<Command>(`SELECT cmd.*,installed.name AS appName ${selected}`,values,channel)??fail(404,'Command unavailable in this channel')
+ const command=await c.one<Command>(`SELECT cmd.*,app.name AS appName ${selected}`,values,channel)??fail(404,'Command unavailable in this channel')
  const timestamp=String(Math.floor(Date.now()/1000)),body=new URLSearchParams({command:'/'+name,text:input.text,channel_id:channel,user_id:c.uid,api_app_id:app,trigger_id:intent}).toString()
  const key=await unsealSigning(command.signing,c.env.SESSION_SECRET),signed=await signature(key,timestamp,body)
  const receipt='command:'+await requestKey(JSON.stringify([c.uid,name,intent]))
@@ -59,11 +61,11 @@ export async function channelCommands(c:Context,channel:string,method:string,inp
  const auditId=crypto.randomUUID()
  await c.batch([
   c.sql('INSERT INTO nook_notification_requests VALUES(?,?)',app,receipt),
-  audit(c,app,channel,c.uid,'command.invoke','uncertain','',auditId)
+  audit(c,app,channel,c.uid,'command.invoke','uncertain',name,auditId)
  ],channel,`EXISTS(SELECT 1 ${selected})`,values)
  let reply:string
  try{
-  const response=await fetch(command.endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),headers:{
+  const response=await fetch(command.endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(3000),headers:{
    'Content-Type':'application/x-www-form-urlencoded','X-Slack-Request-Timestamp':timestamp,'X-Slack-Signature':signed
   },body})
   if(!response.ok)throw Error()

@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "b708e4877d7c80c63ca8cabc16b0ec6d41fbdca74c6f41fbbf281fc9af44eefe",
+      "sha256": "57bcbb9831d82c3d9e9182f06e3ee98bb3ac3293c580eb6a8d41db4c88260b0b",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1d9c414a7044c5594767fef74b56a429f9d09f5cd70f9ea99bed70c985ef27b8",
+      "sha256": "837694e3ac9e90bfd6fa13695654b8edc244a08932007c46c749802e8bb08475",
       "executable": false
     },
     "DEMO.md": {
@@ -713,7 +713,7 @@
       "executable": false
     },
     "docs/contract/mechanism.md": {
-      "sha256": "c6cff965e4b003b6b33d791b5c1a30a422ebf8eef6d1a96bd93a595c5053260e",
+      "sha256": "eefd3b62cde88b8c6247ad8bd515e30c10445942021bf5917baa2eeb44cfd86f",
       "executable": false
     },
     "docs/conversations.md": {
@@ -789,7 +789,7 @@
       "executable": false
     },
     "docs/your-team.md": {
-      "sha256": "8706e8975fe78518f6fe05646b700a596701a0e9bd3e94514bee601216244cc3",
+      "sha256": "0fff6fcbd6524a6b47f0e6a5206103529634ac72c303c08f799cfb94e5ede5d6",
       "executable": false
     },
     "edition.json": {
@@ -5605,7 +5605,7 @@
       "executable": false
     },
     "src/chat/Composer.tsx": {
-      "sha256": "a6c790fa35e1b7bb9c1e8def90cdb72517bcfaceee6df479a8d0dd2da6012076",
+      "sha256": "1f03d4f5d1ea67ea3007fc984a0a3449d1104beb48272f61599add9e34611358",
       "executable": false
     },
     "src/chat/composition/composition.css": {
@@ -5625,7 +5625,7 @@
       "executable": false
     },
     "src/chat/composition/useCompositionDelivery.ts": {
-      "sha256": "ed5b50d567065194d8424c6a6ec7122021724db8eaae0d397811195a2bc76bc0",
+      "sha256": "3227add33103cd4ec42712c139584bc401ef5480f7d2e1a4442624222d59966e",
       "executable": false
     },
     "src/chat/composition/useFormatting.ts": {
@@ -5909,11 +5909,11 @@
       "executable": false
     },
     "src/commands/BuiltinSuggestions.tsx": {
-      "sha256": "5e2f81bbcabc15cd282c64dbd4ee3a090b907641764175d5d1e8e91ff8e422a0",
+      "sha256": "93bb42a000582a19669ff69383a43d1ff54b8e6907d77e74e298645c9928d342",
       "executable": false
     },
     "src/commands/catalog.ts": {
-      "sha256": "94114fb73054b9058568e260ebbf28d721925c048c76d317d3de1bcc4113d222",
+      "sha256": "af7747cc07662db1e897557af4099940bfcfc5e76f1770d8c8910dc0a7b84344",
       "executable": false
     },
     "src/commands/intents.ts": {
@@ -5921,7 +5921,7 @@
       "executable": false
     },
     "src/commands/useCommands.tsx": {
-      "sha256": "c7e3d5c1f6fd6a6ee10e827c79fcf6bfb81140aaf188463507b9e7e69258b6fb",
+      "sha256": "21f0569535244ddb462b53d250eb0724117350bd4c4b70127ea609474b028b17",
       "executable": false
     },
     "src/demo.ts": {
@@ -6989,7 +6989,7 @@
       "executable": false
     },
     "src/notification-apps/commands.ts": {
-      "sha256": "d82398d6dd9d265134ff37a4690d9d7dceb1b96111387dc36162fc0a7b749b9d",
+      "sha256": "31653a82b0bcc779b0ee91b4b2722ed0dad7e9d5d39bde21b60e44dcfb47852e",
       "executable": false
     },
     "src/notification-apps/context.ts": {
@@ -8084,6 +8084,10 @@
       "sha256": "ec27bd88127c5d5bef73495ae106234fc23c64b0865f676469d132d252ac0144",
       "executable": false
     },
+    "tests/app-commands-browser.mjs": {
+      "sha256": "7b0bfe7f8232a79d5fd43bbf598ce825fbc9ad23a44deb440b4b04cd8b931370",
+      "executable": false
+    },
     "tests/archive-content.mjs": {
       "sha256": "ef9f60ba97d77ba083e14ceb80af34353724b18e89a9c3228fde42183fa5a1b8",
       "executable": false
@@ -8313,7 +8317,7 @@
       "executable": false
     },
     "tests/integration-tokens-browser.mjs": {
-      "sha256": "f500acf3b971aa5e9640292b7d0802d2fb870dd3daeb421680ca7186edf4f827",
+      "sha256": "f07bf8bb153e46597e8b05892206b77289517672532912d7789642a956188603",
       "executable": false
     },
     "tests/integration-tokens.mjs": {
@@ -8385,7 +8389,7 @@
       "executable": false
     },
     "tests/notification-apps.mjs": {
-      "sha256": "20e9e6e50e7eb41b310cb2732af7bbc075f87c08c556e938527f1c47373f20f1",
+      "sha256": "c0e95fe26c5189d7d4e542cff3d0ab3d1d8f5e1139f23c6076e4dc4616822e27",
       "executable": false
     },
     "tests/notification-extension.mjs": {
