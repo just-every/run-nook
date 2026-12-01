@@ -532,6 +532,12 @@
       "name": "0108_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0109_channel_message_retention.sql",
+      "sha256": "ddaa855f3e3124a559208e4eb9315476b0a91fbb1adabd560867c44c677073c4",
+      "sql": "CREATE TABLE nook_channel_retention(\n conversation TEXT PRIMARY KEY REFERENCES nook_conversations(id) ON DELETE CASCADE,\n days INTEGER CHECK(days IS NULL OR (typeof(days)='integer' AND days BETWEEN 1 AND 3650)),\n version INTEGER NOT NULL CHECK(version>0)\n);\nCREATE INDEX nook_message_retention_age ON nook_messages(conversation,created,id) WHERE deleted=0;\nCREATE INDEX nook_retained_message_age ON nook_erased_messages(conversation,created,id);\n\n-- The optional former-member body policy still leaves readable native messages.\n-- Structural tombstones without a retained body and imported history are absent.\nCREATE VIEW nook_retention_messages AS\n SELECT id,conversation,created,version,body,0 AS retained FROM nook_messages WHERE deleted=0\n UNION ALL\n SELECT m.id,m.conversation,m.created,m.version,b.body,1 FROM nook_erased_messages m\n JOIN nook_retained_message_bodies b ON b.id=m.id;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
