@@ -1,10 +1,11 @@
+import {messageAuthor} from '../platform/storage/message-attribution'
 import type {Context} from '../platform/storage/context'
 import {allowedGrant} from '../team/access'
 import {publishedImport,sourceCreated} from '../imports/projection'
 // This is a disclosed copy projection, not a source read grant. The destination
 // is authorized first; only Show message permits its body. No source name leaks.
 async function source(c:Context,id:string){
- const native=await c.one(`SELECT m.id,m.conversation,m.body,m.parent,m.version,m.created,a.name AS authorName FROM nook_messages m JOIN nook_actors a ON a.id=m.author WHERE m.id=? AND m.deleted=0`,[id]);if(native)return native
+ const native=await c.one(`SELECT m.id,m.conversation,m.body,m.parent,m.version,m.created,${messageAuthor('m.id','a.name')} AS authorName FROM nook_messages m JOIN nook_actors a ON a.id=m.author WHERE m.id=? AND m.deleted=0`,[id]);if(native)return native
  const row=await c.one(`SELECT r.id,r.conversation,r.body,r.parent,1 AS version,r.source_timestamp,a.source_record FROM nook_import_records r JOIN nook_imports j ON j.id=r.job AND j.state='complete' AND ${publishedImport} LEFT JOIN nook_import_actors a ON a.job=r.job AND a.source_id=r.source_actor WHERE r.id=?`,[id]);if(!row)return null
  let actor:any={};try{actor=JSON.parse(row.source_record??'{}')}catch{}return {...row,created:sourceCreated(row.source_timestamp),authorName:actor.real_name??actor.name??'Imported author'}
 }
