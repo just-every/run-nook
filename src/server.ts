@@ -52,6 +52,7 @@ import {deploymentHealth} from './base/deployment-health'
 import {workspaceSnapshot,readAcknowledgement} from './platform/storage/workspace'
 import {huddleConversation,huddleConversationFromPath,huddleScope,joinHuddle} from './platform/storage/huddles'
 import {withRepository} from './platform/request.server'
+import {readLinkPreview,dismissLinkPreview} from './link-previews/route.server'
 
 const api = new Hono<{ Bindings: Bindings }>()
 api.use('*', async (c,next) => { c.header('Cache-Control','no-store'); c.header('X-Content-Type-Options','nosniff'); await next() })
@@ -83,6 +84,10 @@ api.all('/api/*', async c => {
    if(Object.keys(input).length)fail(400,'Huddle admission takes no options.')
    return joinHuddle(session,huddleConversationFromPath(id))
   }
+ }
+ if(action==='conversations'&&sub==='messages'&&p.length===6&&p[5]==='link-preview'){
+  if(req.method==='GET')return c.json(await readLinkPreview(session,id,p[4]))
+  if(req.method==='DELETE')return c.json(await dismissLinkPreview(session,id,p[4],input as Record<string,unknown>))
  }
  const team=await teamRoute(session,req,input);if(team)return team
  if(['ai-search','recaps'].includes(action)&&req.headers.has('signature-agent'))fail(403,'AI search is not available to agents')

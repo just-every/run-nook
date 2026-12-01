@@ -29,7 +29,7 @@
     "onboard": "node scripts/install.mjs",
     "build:app": "vite build",
     "verify:app": "pnpm verify:core && pnpm test:pilot",
-    "verify:core": "node scripts/test-budget.mjs && pnpm test:base && pnpm test && pnpm run build:app && pnpm integration:check && pnpm typecheck && rer build --site && pnpm test:runtime && pnpm test:readme && pnpm test:notify && pnpm test:push && pnpm test:notes && pnpm test:notification-apps",
+    "verify:core": "node scripts/test-budget.mjs && pnpm test:base && pnpm test && pnpm run build:app && pnpm integration:check && pnpm typecheck && rer build --site && pnpm test:runtime && pnpm test:readme && pnpm test:notify && pnpm test:push && pnpm test:notes && pnpm test:link-previews && pnpm test:notification-apps",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
     "test:runtime": "node tests/runtime.mjs",
@@ -42,6 +42,7 @@
     "integration:generate": "node scripts/delivery/integration.mjs",
     "integration:check": "node scripts/delivery/integration.mjs --check",
     "test:notes": "node --test --test-concurrency=1 tests/notes-journey.mjs tests/polls-journey.mjs tests/bookmarks-journey.mjs",
+    "test:link-previews": "node --test tests/link-previews-journey.mjs",
     "test:notification-apps": "node --test tests/notification-apps.mjs"
   },
   "dependencies": {
@@ -55,7 +56,9 @@
     "parse5": "8.0.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "remark-parse": "9.0.0",
     "sql.js": "1.15.0",
+    "unified": "9.2.2",
     "unpdf": "1.9.0"
   },
   "devDependencies": {

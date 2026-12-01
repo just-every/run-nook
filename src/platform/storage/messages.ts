@@ -54,5 +54,6 @@ export async function edit(c:Context,id:string,input:Record<string,any>){
  const posting=canPost('?','?','?'),postingValues=[old.conversation,old.parent,c.uid]
  if(!await c.one(`SELECT 1 WHERE ${posting}`,postingValues,old.conversation))fail(403,'Posting is restricted in this channel; ask a channel manager')
  const statements=[...c.event(old.conversation,'edit',id),c.sql('UPDATE nook_messages SET body=?,body_lower=?,version=version+1 WHERE id=?',body,body.toLowerCase(),id),c.sql('DELETE FROM nook_search WHERE message=?',id),indexMessage(c,id,old.conversation,body),c.sql('INSERT INTO nook_revisions VALUES(?,?,?,?)',id,input.version+1,body,now)];
+ statements.push(c.sql('DELETE FROM nook_link_preview_cache WHERE message=?',id));
  await c.writeBatch(statements,old.conversation,`${posting} AND EXISTS(SELECT 1 FROM nook_messages WHERE id=? AND author=? AND version=? AND deleted=0)`,[...postingValues,id,c.uid,input.version]);await c.hint();return message(c,id)
 }

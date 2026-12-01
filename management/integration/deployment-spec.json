@@ -532,6 +532,12 @@
       "name": "0108_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0109_link_previews.sql",
+      "sha256": "749eb310585ae53e650168eee19fb4a842ea11d089a820d6f3d01449d4ddb91c",
+      "sql": "CREATE TABLE nook_link_preview_dismissals (\n message TEXT PRIMARY KEY REFERENCES nook_messages(id) ON DELETE CASCADE\n);\n\nCREATE TABLE nook_link_preview_cache (\n message TEXT PRIMARY KEY REFERENCES nook_messages(id) ON DELETE CASCADE,\n version INTEGER NOT NULL,\n expires INTEGER NOT NULL,\n metadata TEXT\n);\nCREATE INDEX nook_link_preview_cache_expiry ON nook_link_preview_cache(expires);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

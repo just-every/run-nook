@@ -52,7 +52,7 @@ jobs:
             command: node scripts/ci-stage.mjs 'pnpm test:runtime --suite=mattermost-imports && pnpm test:runtime --suite=teams-imports' 'pnpm test:runtime --suite=campfire-imports && node tests/workspaces-browser.mjs && pnpm test:runtime --suite=keyboard'
           - stage: integrations and composition
             browser: true
-            command: node scripts/ci-stage.mjs 'node --test tests/notification-apps.mjs' 'pnpm test:runtime --suite=integrations && pnpm test:runtime --suite=composition'
+            command: node scripts/ci-stage.mjs 'node --test tests/notification-apps.mjs' 'pnpm test:runtime --suite=integrations && pnpm test:runtime --suite=composition && pnpm test:link-previews'
           - stage: browser huddles
             browser: true
             command: pnpm test:huddles
