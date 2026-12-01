@@ -18,6 +18,6 @@ Conversion keeps current members, posts a visible system notice and records an a
 
 Open **Details** → **Make channel private** → **Preview who keeps access**, then confirm. The current channel manager can make this change. The preview lists everyone who will keep access, including guests with access to the channel. They keep the full history and its files. Other teammates can no longer find the channel in **Browse public channels** or join on their own. If the member list changes before you confirm, review it again.
 
-Restore an archived channel before changing its visibility. For a default channel, remove it from **Team** → **Default channels** before making it private. Imported channels keep their original visibility.
+Restore an archived channel before changing its visibility. For a default channel, remove it from **Team** → **Default channels** before making it private. If a workspace owner designated the channel for @everyone, ask them to clear it in **Workspace broadcasts**. Imported channels keep their original visibility.
 
 Delegated policy permissions, custom roles and groups, guest expiry, invitation/domain policy and links, message edit/delete windows, custom emoji, group defaults and organization notification defaults remain incomplete. Existing posting and broadcast settings retain their own controls.

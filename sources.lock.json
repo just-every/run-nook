@@ -685,7 +685,7 @@
       "executable": false
     },
     "docs/channel-policy.md": {
-      "sha256": "3ab3dc519bf209e890ee801d6c0c7d862ecc6481a0fc58edf2dd78d5898738a6",
+      "sha256": "028519726119c6308d11d79513b9e1eb61cba83235035ed813d7a63aac890b7f",
       "executable": false
     },
     "docs/CLAIMS.md": {
@@ -5521,7 +5521,7 @@
       "executable": false
     },
     "src/broadcast/archive.mjs": {
-      "sha256": "e487fa23862821dc8ec536103d935d65fee0c4aae259e24b9577333c93ba1cba",
+      "sha256": "023ad1bb9ca562c9b7145453098ad7607cc4b70d6115af70fcb3dc3927990656",
       "executable": false
     },
     "src/broadcast/audience.ts": {
@@ -5549,7 +5549,7 @@
       "executable": false
     },
     "src/broadcast/PolicySettings.tsx": {
-      "sha256": "4446446ce32505f11db6e1d4a77e26bf327dc316b35b4703a74b13208c307f1d",
+      "sha256": "8209ebda130cce1f919232aed2b7005113d5ef13283d6dd901a02ab59e45b0b8",
       "executable": false
     },
     "src/broadcast/presence.ts": {
@@ -7677,7 +7677,7 @@
       "executable": false
     },
     "src/team/channel-lifecycle.server.ts": {
-      "sha256": "4ebe18e9e0e2d2e1cb21dd1c9072058c9e394fe18f30b09b12b900be082d4124",
+      "sha256": "c6fa78ba4b284e9cb5e1f6171e521c559911f76dcde800eb482010ea039bc7b9",
       "executable": false
     },
     "src/team/channel-membership.server.ts": {
@@ -7725,7 +7725,7 @@
       "executable": false
     },
     "src/team/default-channels.server.ts": {
-      "sha256": "e2e48d3a189a0c7982d8b8276fae98c9516c7e506005444148b9131ec23c3e99",
+      "sha256": "1374233335d12dc699a1d5cf74e7731e274f17780091dbabe2e2a449c8ed8aec",
       "executable": false
     },
     "src/team/DefaultChannels.tsx": {
@@ -8169,7 +8169,7 @@
       "executable": false
     },
     "tests/channel-lifecycle.mjs": {
-      "sha256": "aef5eaec6783841c2ef0c586aa0ecd0dcbf4815ae1d0044f6126d87b9ee5b916",
+      "sha256": "7ef0d125b779afb8874e63aa1a2bd0b816935abb7965bf029f011167d3c30ba7",
       "executable": false
     },
     "tests/cloudflare-account.mjs": {
@@ -8829,7 +8829,7 @@
       "executable": false
     },
     "tests/team-portability.test.mjs": {
-      "sha256": "0267b73fc3d0dcc7ae5014f3c56e6dc6110ed7ff437358c99d63b816c105d160",
+      "sha256": "9d511ad4544b3193fa64c885d088cd2074a38bd5dc44333ca864e669ff5fe61f",
       "executable": false
     },
     "tests/team-runtime.mjs": {
