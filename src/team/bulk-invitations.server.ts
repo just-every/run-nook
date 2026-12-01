@@ -96,6 +96,8 @@ export async function sendBulk(c:Context,request:Request,input:Record<string,any
 }
 /** Resending re-issues the pending member or guest invitation's single-use link through the same door. */
 export async function resendInvitation(c:Context,request:Request,input:Record<string,any>){
+ const inviter=c.session.operator.role
+ if(inviter!=='owner'&&inviter!=='admin')fail(403,'Resending invitations is restricted to an authorized owner or admin')
  if(Object.keys(input).some(k=>k!=='email'))fail(400,'Choose an invitation to resend')
  const email=normalizeEmail(input.email),plan=await c.one("SELECT p.role,p.issuer,p.issuer_version,p.guest_expires_at,o.display_name AS name FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
  if(!plan)fail(404,'No pending invitation for this address')
