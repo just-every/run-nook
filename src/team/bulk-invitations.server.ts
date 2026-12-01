@@ -2,7 +2,7 @@ import {fail} from '../family/team-chat/domain'
 import type {Context} from '../platform/storage/context'
 // @ts-ignore Base's canonical mailbox normalization, unchanged.
 import {normalizeEmail} from '../base/modules/operator-auth/policy.mjs'
-import {prepareInvitation,cancelPreparation,sendInvitationEmail,sendPreparedInvitation,recordInvitationSent} from './invitations.server'
+import {prepareInvitation,cancelPreparation,sendInvitationEmail} from './invitations.server'
 
 export const BULK_ROWS=1000,BULK_BYTES=262_144,SEND_CHUNK=5
 const address=/^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,255}\.[^\s@<>"',;]{1,63}$/
@@ -74,15 +74,4 @@ export async function sendBulk(c:Context,request:Request,input:Record<string,any
   }catch(error){failed.push({email:row.normalized,reason:error instanceof Error?error.message:'not_sent'})}
  }
  return {sent,failed,remaining:sendable.length-chunk.length}
-}
-/** Resending re-issues the pending member or guest invitation's single-use link through the same door. */
-export async function resendInvitation(c:Context,request:Request,input:Record<string,any>){
- if(Object.keys(input).some(k=>k!=='email'))fail(400,'Choose an invitation to resend')
- const email=normalizeEmail(input.email),plan=await c.one("SELECT p.id,p.issuer,p.issuer_version,p.role,o.display_name AS name FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
- if(!plan)fail(404,'No pending invitation for this address')
- if(plan.issuer!==c.uid||plan.issuer_version!==c.session.operator.version)fail(403,'The original inviter can resend this invitation while their authority is current. Otherwise, cancel the invitation and prepare a new one.')
- const response=await sendPreparedInvitation(c,request,plan.id,email,plan.name,plan.role)
- if(response?.status!==202)fail(response?.status===403?403:409,'The invitation could not be resent')
- await recordInvitationSent(c,plan.id)
- return {resent:true,email}
 }

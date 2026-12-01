@@ -7665,7 +7665,7 @@
       "executable": false
     },
     "src/team/bulk-invitations.server.ts": {
-      "sha256": "bc2b619e6eb4d61cba7a9cdb7f8c415bb542d63b90f54e54120ec00babcf61c6",
+      "sha256": "0f39136be83fbce55622680151638ad38935bf10ef9cc051a0fc970ea8e44397",
       "executable": false
     },
     "src/team/BulkInvitations.tsx": {
@@ -7893,7 +7893,7 @@
       "executable": false
     },
     "src/team/invitations.server.ts": {
-      "sha256": "a3061cc5a19287957b0e28cc777dc5098677522ef4201ca16b7efb8e1a0dbb50",
+      "sha256": "2e68bd4298f70e97adecdf61c96d7dce39a45e9aa8ce9d2c2aacea46810efa31",
       "executable": false
     },
     "src/team/legacy-recovery.mjs": {
@@ -7973,7 +7973,7 @@
       "executable": false
     },
     "src/team/routes.server.ts": {
-      "sha256": "389e47dd4ddf86ba20d9679d0c0d3160f8bf2f26aa02fcd67e58f060ff5e5b8d",
+      "sha256": "069887d93bfe27c00f144a25d84d4b3b08bbb28f8a811cf7d674ff0e3c7c5788",
       "executable": false
     },
     "src/team/saved-archive.mjs": {
@@ -8825,7 +8825,7 @@
       "executable": false
     },
     "tests/team-bulk.mjs": {
-      "sha256": "dcd827d957094b5097d148aa2b5bc87ab5c8fdca6ea28ff236077d98f10f5f7b",
+      "sha256": "7ab27190afee068acad4dc82523ccd32ae38064c1758eddf17d991cbc7ef7280",
       "executable": false
     },
     "tests/team-image.test.mjs": {

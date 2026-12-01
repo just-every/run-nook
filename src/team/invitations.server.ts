@@ -54,7 +54,7 @@ export function sendInvitationEmail(c:Context,request:Request,email:string,name:
 }
 
 // Base runs this assertion in the same transaction as token issuance.
-export function sendPreparedInvitation(c:Context,request:Request,plan:string,email:string,name:string,role='member',requestId?:string){
+function sendPreparedInvitation(c:Context,request:Request,plan:string,email:string,name:string,role:string,requestId?:string){
  return sendInvitationEmail(c,request,email,name,role,event=>[[
   `INSERT INTO nook_guard VALUES(?,EXISTS(
    SELECT 1 FROM nook_invite_plans p
@@ -64,9 +64,21 @@ export function sendPreparedInvitation(c:Context,request:Request,plan:string,ema
  ],['DELETE FROM nook_guard WHERE id=?',[plan]]])
 }
 
-export async function recordInvitationSent(c:Context,plan:string){
+async function recordInvitationSent(c:Context,plan:string){
  // Record this exact delivery even if the caller's session ended while the provider was sending.
  await c.sql("UPDATE nook_invitation_requests SET state='approved' WHERE plan=? AND state='sending'",plan).run()
+}
+
+export async function resendInvitation(c:Context,request:Request,input:Record<string,any>){
+ requireManager(c)
+ if(Object.keys(input).some(k=>k!=='email'))fail(400,'Choose an invitation to resend')
+ const email=normalizeEmail(input.email),plan=await c.one("SELECT p.id,p.issuer,p.issuer_version,p.role,o.display_name AS name FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
+ if(!plan)fail(404,'No pending invitation for this address')
+ if(plan.issuer!==c.uid||plan.issuer_version!==c.session.operator.version)fail(403,'The original inviter can resend this invitation while their authority is current. Otherwise, cancel the invitation and prepare a new one.')
+ const response=await sendPreparedInvitation(c,request,plan.id,email,plan.name,plan.role)
+ if(response?.status!==202)fail(response?.status===403?403:409,'The invitation could not be resent')
+ await recordInvitationSent(c,plan.id)
+ return {resent:true,email}
 }
 
 // Base persists its single-use token before calling the provider. An

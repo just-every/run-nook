@@ -39,7 +39,8 @@ export async function runBulkInvitations({origin,ownerCookie,call,json,launch,re
  const ids=await visible(accepted.cookie);assert.ok(ids.includes(launch.id)&&defaults.every(id=>ids.includes(id)),'named plus default channels');
  const acceptedGuest=await signIn(origin,email(0),{requestLink:false}),guestIds=await visible(acceptedGuest.cookie);assert.ok(guestIds.includes(review.id)&&!guestIds.includes(launch.id)&&!defaults.some(id=>guestIds.includes(id)),'a guest keeps only the named private channel');
  // Resend re-issues the single-use link; revoking stops it. Neither is open to a member.
- await post('/api/team/invitations/resend',{email:email(11)},{cookie:member.cookie,status:403});await post('/api/team/invitations/resend',{email:email(10)},{status:404});
+ for(const cookie of [member.cookie,guest.cookie])for(const address of [email(11),email(99)])await post('/api/team/invitations/resend',{email:address},{cookie,status:403});
+ await post('/api/team/invitations/resend',{email:email(10)},{status:404});
  await post('/api/team/invitations/resend',{email:email(11)});assert.ok(await signIn(origin,email(11),{requestLink:false}),'the resent link signs the person in');
  const revoked=(await people()).find(p=>p.email===email(12));await post('/auth/invite/cancel',{operatorId:revoked.id});assert.notEqual((await people()).find(p=>p.email===email(12)).status,'invited');
  await post('/api/team/invitations/resend',{email:email(12)},{status:404});
