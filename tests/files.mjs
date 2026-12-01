@@ -171,6 +171,7 @@ export async function inertPreviewJourney({owner,registered,post,get,check,origi
 async function documentPreviewJourney({owner,registered,post,get,check,origin,outboundAttempts}){
  await check('NOOK-061 private PDF and Office text previews, bounds and access removal',async()=>{
   const base=typeof origin==='function'?origin():origin
+  const outboundStart=outboundAttempts.length
   const member=await registered('DocumentPreviewColleague'),outside=await registered('DocumentPreviewOutsider')
   const room=(await post('/api/conversations',{name:'Synthetic document previews',kind:'private',participants:[member.user.id]})).data
   const samples=documentPreviewSamples()
@@ -200,8 +201,7 @@ async function documentPreviewJourney({owner,registered,post,get,check,origin,ou
   const bounded=await get(previewPath(long))
   assert.equal(bounded.response.headers.get('x-nook-preview-truncated'),'true')
   assert.equal(bounded.raw,'x'+'€'.repeat(21845))
-  const entity=zipFixture([['word/document.xml',`<!DOCTYPE document [<!ENTITY external SYSTEM "${documentPreviewOrigin}/entity">]>
-   <document xmlns="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><p><r><t>&external;</t></r></p></document>`]])
+  const entity=wordPreviewFixture('A document with a forbidden DTD',{preamble:`<!DOCTYPE w:document [<!ENTITY external SYSTEM "${documentPreviewOrigin}/entity">]>`})
   const refused=[
    {name:'external-entity.docx',bytes:entity},
    {name:'broken.docx',bytes:Buffer.from('Not a ZIP')},
@@ -210,6 +210,6 @@ async function documentPreviewJourney({owner,registered,post,get,check,origin,ou
   for(const sample of refused)await get(previewPath(await upload({...sample,mime:wordMime})),owner.cookie,415)
   await post(`/api/conversations/${room.id}/members`,{user:member.user.id,remove:true})
   for(const file of files)await get(previewPath(file),member.cookie,404)
-  assert.deepEqual(outboundAttempts.filter(url=>url.startsWith(documentPreviewOrigin+'/')),[])
+  assert.deepEqual(outboundAttempts.slice(outboundStart),[])
  })
 }

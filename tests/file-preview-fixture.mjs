@@ -31,10 +31,10 @@ function officePackage(main,contentTypes,entries,deflate=true){
  return zipFixture([['[Content_Types].xml',types],['_rels/.rels',rels(['rId1','officeDocument',main])],...entries],{deflate})
 }
 
-export function wordPreviewFixture(text,{deflate=true,extraEntries=[]}={}){
+export function wordPreviewFixture(text,{deflate=true,extraEntries=[],preamble=''}={}){
  const main='word/document.xml'
  return officePackage(main,{[main]:'wordprocessingml.document.main'},[
-  [main,`<w:document xmlns:w="${word}" xmlns:r="${relationships}"><w:body><w:p><w:hyperlink r:id="external"><w:r><w:t>${escapeXml(text)}</w:t></w:r></w:hyperlink></w:p><w:altChunk r:id="linkedContent"/></w:body></w:document>`],
+  [main,`${preamble}<w:document xmlns:w="${word}" xmlns:r="${relationships}"><w:body><w:p><w:hyperlink r:id="external"><w:r><w:t>${escapeXml(text)}</w:t></w:r></w:hyperlink></w:p><w:altChunk r:id="linkedContent"/></w:body></w:document>`],
   ['word/_rels/document.xml.rels',rels(['external','hyperlink',documentPreviewOrigin+'/word',true],['linkedContent','aFChunk',documentPreviewOrigin+'/document',true])],
   ...extraEntries,
  ],deflate)
@@ -42,15 +42,15 @@ export function wordPreviewFixture(text,{deflate=true,extraEntries=[]}={}){
 
 function officePreviewSamples(){
  const wordText='Word rollout notes & <img src="'+documentPreviewOrigin+'/inline">'
- const sheetMain='xl/workbook.xml',sheetOne='xl/worksheets/sheet1.xml',sheetTwo='xl/worksheets/sheet2.xml'
+ const sheetMain='xl/workbooks/budget.xml',sheetOne='xl/worksheets/follow-up.xml',sheetTwo='data/rollout.xml',strings='xl/text/labels.xml'
  const workbook=officePackage(sheetMain,{
-  [sheetMain]:'spreadsheetml.sheet.main',[sheetOne]:'spreadsheetml.worksheet',[sheetTwo]:'spreadsheetml.worksheet','xl/sharedStrings.xml':'spreadsheetml.sharedStrings',
+  [sheetMain]:'spreadsheetml.sheet.main',[sheetOne]:'spreadsheetml.worksheet',[sheetTwo]:'spreadsheetml.worksheet',[strings]:'spreadsheetml.sharedStrings',
  },[
   [sheetMain,`<workbook xmlns="${spreadsheet}" xmlns:r="${relationships}"><sheets><sheet name="Rollout budget" sheetId="2" r:id="budget"/><sheet name="Later" sheetId="1" r:id="later"/></sheets><externalReferences><externalReference r:id="external"/></externalReferences></workbook>`],
-  ['xl/_rels/workbook.xml.rels',rels(['later','worksheet','worksheets/sheet1.xml'],['budget','worksheet','/xl/worksheets/sheet2.xml'],['strings','sharedStrings','sharedStrings.xml'],['external','externalLink',documentPreviewOrigin+'/workbook',true])],
-  ['xl/sharedStrings.xml',`<sst xmlns="${spreadsheet}"><si><r><t>Seats</t></r><r><t> booked</t></r></si></sst>`],
+  ['xl/workbooks/_rels/budget.xml.rels',rels(['later','worksheet','../worksheets/follow-up.xml'],['budget','worksheet','/data/rollout.xml'],['strings','sharedStrings','../text/labels.xml'],['external','externalLink',documentPreviewOrigin+'/workbook',true])],
+  [strings,`<sst xmlns="${spreadsheet}"><si><r><t>Seats</t></r><r><t> booked</t></r></si></sst>`],
   [sheetOne,`<worksheet xmlns="${spreadsheet}"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Follow-up</t></is></c></row></sheetData></worksheet>`],
-  [sheetTwo,`<worksheet xmlns="${spreadsheet}"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><f>WEBSERVICE("${documentPreviewOrigin}/formula")</f><v>17</v></c></row></sheetData></worksheet>`],
+  [sheetTwo,`<worksheet xmlns="${spreadsheet}"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="D1"><f>WEBSERVICE("${documentPreviewOrigin}/formula")</f><v>17</v></c></row></sheetData></worksheet>`],
  ])
  const deckMain='ppt/presentation.xml',slideOne='ppt/slides/slide1.xml',slideTwo='ppt/slides/slide2.xml'
  const slide=(text,image='')=>`<p:sld xmlns:p="${presentation}" xmlns:a="${drawing}" xmlns:r="${relationships}"><p:cSld><p:spTree><p:sp><p:txBody><a:bodyPr/><a:p><a:r><a:t>${text}</a:t></a:r></a:p></p:txBody></p:sp>${image}</p:spTree></p:cSld></p:sld>`
@@ -65,7 +65,7 @@ function officePreviewSamples(){
  ])
  return [
   {name:'rollout.docx',mime:officeMime+'wordprocessingml.document',bytes:wordPreviewFixture(wordText),text:wordText},
-  {name:'rollout.XLSX',mime:'application/octet-stream',bytes:workbook,text:'Rollout budget\nSeats booked\t17\n\nLater\nFollow-up'},
+  {name:'rollout.XLSX',mime:'application/octet-stream',bytes:workbook,text:'Rollout budget\nSeats booked\t\t\t17\n\nLater\nFollow-up'},
   {name:'rollout.pptx',mime:officeMime+'presentationml.presentation',bytes:deck,text:'Slide 1\nPowerPoint launch briefing\n\nSlide 2\nNext steps'},
  ]
 }

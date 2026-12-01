@@ -733,7 +733,7 @@
       "executable": false
     },
     "docs/file-previews.md": {
-      "sha256": "0b7e36fffb57970ff225d9b28a0805e9776edab1e0cf59ad14e0d0a20b59701c",
+      "sha256": "3a8b90e87754538b7bfc9ad8d6f2f1b2e1b89801bb6ec0560f763b683778c31a",
       "executable": false
     },
     "docs/getting-started.md": {
@@ -7901,7 +7901,7 @@
       "executable": false
     },
     "src/team/office-preview.server.ts": {
-      "sha256": "ce4b1d0b86e3283b9a11aaf8819c30b31047b13800687a88d9f5e71749c8b10f",
+      "sha256": "a21540cc5f8b14d1b7f867a7c5e62e789ee4606e1cd6b57bd89a2bf90c3b6382",
       "executable": false
     },
     "src/team/poll-custody.ts": {
@@ -8233,15 +8233,15 @@
       "executable": false
     },
     "tests/file-preview-fixture.mjs": {
-      "sha256": "cd05671ce8b518533ce99671b56fb97b5ce38218af8c6f4397d78a1ff8022d58",
+      "sha256": "ffde482e4bdb4f51584d7c5b8cefcbb1b715f44dd03adbcecd4188c1050abb92",
       "executable": false
     },
     "tests/files-browser.mjs": {
-      "sha256": "dc224fb996555fb6403ff9c4a2440941f7aaab7e0a9b05bad878dfba58b5a265",
+      "sha256": "11006fe0785a9b73b6f69becd7fe42a23ab96236bb5a78a9f590168dc1000b63",
       "executable": false
     },
     "tests/files.mjs": {
-      "sha256": "b7b6c32b3e960119cb9950a382c82e5c085e76f3c86359c545784704249d8aa6",
+      "sha256": "7be4f5ba3150eaa522e3da16e73ec8fdaf0761515c723226e46083c5c5096b1a",
       "executable": false
     },
     "tests/google-chat-import/browser.mjs": {

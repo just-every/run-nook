@@ -1,5 +1,5 @@
 import {retainedRefresh} from './refresh-browser-support.mjs'
-import {documentPreviewOrigin,documentPreviewSamples,importedPreviewFiles,uploadPreviewDocument} from './file-preview-fixture.mjs'
+import {documentPreviewOrigin,documentPreviewSamples,importedPreviewFiles} from './file-preview-fixture.mjs'
 import {createRequire} from 'node:module'
 import {zipFixture} from './slack-import/fixture.mjs'
 const require=createRequire(import.meta.url)
@@ -125,27 +125,30 @@ export async function filesBrowser({origin,owner,member,destination,sql}){
 
     }
     assert.deepEqual(errors,[])
-    await documentPreviewsInBrowser({context,base,call,owner,member,width})
+    await documentPreviewsInBrowser({context,base,call,member,width})
 
    }finally{await context.close()}
   }
  }finally{await browser.close()}
 }
 
-async function documentPreviewsInBrowser({context,base,call,owner,member,width}){
+async function documentPreviewsInBrowser({context,base,call,member,width}){
  const docs=documentPreviewSamples(),external=[]
  await context.route(documentPreviewOrigin+'/**',route=>{
   external.push(route.request().url())
   return route.abort()
  })
  const room=await call('/api/conversations',{name:'Document preview samples '+width,kind:'private',participants:[member.user.id]})
- const attachments=[]
- for(const doc of docs)attachments.push((await uploadPreviewDocument(base,owner,room.id,doc)).id)
- await call(`/api/conversations/${room.id}/messages`,{body:'Synthetic PDF and Office attachments',attachments,intent:crypto.randomUUID()})
  const page=await context.newPage(),errors=[]
  page.on('pageerror',error=>errors.push(error.message))
  try{
   await page.goto(base+'/app?view=chat&conversation='+room.id)
+  for(const {name,mime,bytes} of docs){
+   await page.getByLabel('Attach file',{exact:true}).setInputFiles({name,mimeType:mime,buffer:bytes})
+   await expect(page.locator('.staged-files').getByRole('group',{name,exact:true})).toBeVisible()
+  }
+  await page.getByRole('textbox',{name:'Message '+room.name,exact:true}).fill('Synthetic PDF and Office attachments')
+  await page.getByRole('button',{name:'Send',exact:true}).click()
   const navigation=page.getByRole('navigation',{name:'Conversation content',exact:true})
   async function checkText(doc,scope,label){
    await scope.getByText('Preview '+doc.name,{exact:true}).click()

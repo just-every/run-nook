@@ -1,6 +1,6 @@
 # Preview shared files
 
-Choose **Preview** beside a PDF, Word (.docx), Excel (.xlsx) or PowerPoint (.pptx) attachment in chat or Files. The preview shows text in document order, including worksheet names and cached cell values or slide numbers. It uses embedded text and leaves links and formulas inert. External resources are never fetched. Scanned PDFs without text and legacy .doc, .xls and .ppt files are available for download.
+Choose **Preview** beside a PDF, Word (.docx), Excel (.xlsx) or PowerPoint (.pptx) attachment in chat or Files. The preview shows embedded text in page, document, worksheet or slide order. Excel previews include sheet names and cached cell values, with empty columns preserved between cells. Links and formulas stay inert. External resources are never fetched. Scanned PDFs without text and legacy .doc, .xls and .ppt files are available for download.
 
 Files also previews text, code, CSV and ZIP attachments. Text and CSV appear as inert text, including any markup or spreadsheet formula. A ZIP lists entry names and sizes. All previews require current access to the conversation.
 

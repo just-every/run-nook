@@ -1,4 +1,5 @@
 import {SaxesParser,type SaxesTagNS} from 'saxes'
+import {posix} from 'node:path'
 import {previewTextBytes,type OfficeFormat} from '../family/team-chat/attachment-preview'
 import {readSlackZip,ZIP_LIMITS} from '../imports/zip.mjs'
 
@@ -84,12 +85,38 @@ function paragraphs(parts:Parts,path:string,format:'docx'|'pptx',out:PreviewText
 }
 
 type PartReference={id:string;name?:string}
-function orderedParts(parts:Parts,format:'xlsx'|'pptx'){
+type Relationship={kind:string;path:string}
+function localRelationships(parts:Parts,source:string,kinds:Set<string>){
+ const targets=new Map<string,Relationship>()
+ const directory=posix.dirname(source)
+ const path=source?posix.join(directory,'_rels',posix.basename(source)+'.rels'):'_rels/.rels'
+ if(source&&!parts.has(path))return targets
+ readXml(parts,path,packageRelationships,'Relationships',{
+  open(tag,parent){
+   if(!is(tag,packageRelationships,'Relationship')||!is(parent,packageRelationships,'Relationships'))return
+   if((attr(tag,'TargetMode')??'Internal')!=='Internal')return
+   const type=attr(tag,'Type')??'',separator=type.lastIndexOf('/'),kind=type.slice(separator+1)
+   if(!kinds.has(kind)||!relationships.has(type.slice(0,separator)))return
+   const target=attr(tag,'Target'),id=attr(tag,'Id')
+   if(!id||!target||target.startsWith('//')||/[\s:#?\\]/.test(target))throw Error('Invalid Office relationship')
+   if(targets.has(id)||targets.size>=officeZipLimits.entries)throw Error('Repeated or excessive Office relationships')
+   targets.set(id,{kind,path:posix.resolve('/',directory,target).slice(1)})
+  },
+ })
+ return targets
+}
+
+function singlePart(targets:Map<string,Relationship>,kind:string){
+ const matches=[...targets.values()].filter(target=>target.kind===kind)
+ if(matches.length>1)throw Error('Repeated Office package part')
+ return matches[0]?.path
+}
+
+function orderedParts(parts:Parts,main:string,format:'xlsx'|'pptx',targets:Map<string,Relationship>){
  const isSheet=format==='xlsx'
- const base=isSheet?'xl':'ppt',part=isSheet?'workbook':'presentation'
  const ns=isSheet?sheet:presentation
  const references:PartReference[]=[]
- readXml(parts,base+'/'+part+'.xml',ns,part,{
+ readXml(parts,main,ns,isSheet?'workbook':'presentation',{
   open(tag,parent){
    if(!is(tag,ns,isSheet?'sheet':'sldId')||!is(parent,ns,isSheet?'sheets':'sldIdLst'))return
    const id=attr(tag,'id',relationships)
@@ -99,31 +126,20 @@ function orderedParts(parts:Parts,format:'xlsx'|'pptx'){
    }
   },
  })
- const targets=new Map<string,string>()
- if(!references.length)return []
- readXml(parts,base+'/_rels/'+part+'.xml.rels',packageRelationships,'Relationships',{
-  open(tag){
-   if(!is(tag,packageRelationships,'Relationship')||attr(tag,'TargetMode')==='External')return
-   const target=attr(tag,'Target')??'',id=attr(tag,'Id')
-   // Only conventional local sheet/slide parts are read from the validated ZIP map.
-   const relative=target.startsWith('/'+base+'/')?target.slice(base.length+2):target
-   const pattern=isSheet?/^worksheets\/[\w.-]+\.xml$/:/^slides\/[\w.-]+\.xml$/
-   if(id&&pattern.test(relative))targets.set(id,base+'/'+relative)
-  },
- })
  const seen=new Set<string>()
  return references.flatMap((ref,index)=>{
-  const path=targets.get(ref.id)
-  if(!path)return []
+  const target=targets.get(ref.id)
+  if(target?.kind!==(isSheet?'worksheet':'slide'))return []
+  const {path}=target
   if(seen.has(path))throw Error('Repeated Office content part')
   seen.add(path)
   return [{path,label:ref.name||(isSheet?'Sheet ':'Slide ')+(index+1)}]
  })
 }
 
-function sharedStrings(parts:Parts){
- const path='xl/sharedStrings.xml',strings:string[]=[]
- if(!parts.has(path))return strings
+function sharedStrings(parts:Parts,path?:string){
+ const strings:string[]=[]
+ if(!path)return strings
  let value:string[]=[]
  readXml(parts,path,sheet,'sst',{
   open(tag){if(is(tag,sheet,'si'))value=[]},
@@ -134,12 +150,24 @@ function sharedStrings(parts:Parts){
 }
 
 function worksheet(parts:Parts,path:string,strings:string[],out:PreviewText){
- let inData=false,inRow=false,first=true,type:string|undefined,value:string[]|null=null
+ let inData=false,inRow=false,column=0,cellColumn=0,type:string|undefined,value:string[]|null=null
  readXml(parts,path,sheet,'worksheet',{
   open(tag,parent){
    if(is(tag,sheet,'sheetData'))inData=true
-   if(inData&&is(tag,sheet,'row')){inRow=true;first=true}
-   if(inRow&&is(tag,sheet,'c')&&is(parent,sheet,'row')){type=attr(tag,'t');value=[]}
+   if(inData&&is(tag,sheet,'row')){inRow=true;column=0}
+   if(inRow&&is(tag,sheet,'c')&&is(parent,sheet,'row')){
+    const reference=attr(tag,'r')
+    if(reference===undefined)cellColumn=column+1
+    else{
+     const letters=/^([A-Z]{1,3})[1-9]\d{0,6}$/.exec(reference)?.[1]
+     if(!letters)throw Error('Invalid worksheet cell reference')
+     cellColumn=0
+     for(const letter of letters)cellColumn=cellColumn*26+letter.charCodeAt(0)-64
+    }
+    if(cellColumn<=column||cellColumn>16384)throw Error('Invalid worksheet column')
+    type=attr(tag,'t')
+    value=[]
+   }
   },
   text(text,tag,parent){
    if(!value)return
@@ -147,13 +175,13 @@ function worksheet(parts:Parts,path:string,strings:string[],out:PreviewText){
   },
   close(tag){
    if(value&&is(tag,sheet,'c')){
-    if(!first)out.add('\t')
+    out.add('\t'.repeat(cellColumn-Math.max(column,1)))
     const cached=value.join('')
     out.add(type==='s'?(/^\d{1,9}$/.test(cached)?strings[Number(cached)]??'':''):cached)
-    first=false
+    column=cellColumn
     value=null
    }
-   if(inRow&&is(tag,sheet,'row')){if(!first)out.add('\n');inRow=false}
+   if(inRow&&is(tag,sheet,'row')){if(column)out.add('\n');inRow=false}
    if(is(tag,sheet,'sheetData'))inData=false
   },
  })
@@ -161,11 +189,14 @@ function worksheet(parts:Parts,path:string,strings:string[],out:PreviewText){
 
 export function officePreview(bytes:Uint8Array,format:OfficeFormat){
  const {files}=readSlackZip(bytes,officeZipLimits)
+ const main=singlePart(localRelationships(files,'',new Set(['officeDocument'])),'officeDocument')
+ if(!main)throw Error('Missing Office document relationship')
  const out=new PreviewText()
- if(format==='docx')paragraphs(files,'word/document.xml',format,out)
+ if(format==='docx')paragraphs(files,main,format,out)
  else{
-  const ordered=orderedParts(files,format)
-  const strings=format==='xlsx'?sharedStrings(files):[]
+  const targets=localRelationships(files,main,new Set(format==='xlsx'?['worksheet','sharedStrings']:['slide']))
+  const ordered=orderedParts(files,main,format,targets)
+  const strings=format==='xlsx'?sharedStrings(files,singlePart(targets,'sharedStrings')):[]
   for(const {path,label} of ordered){
    if(out.truncated)break
    out.add(label+'\n')
