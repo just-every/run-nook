@@ -74,7 +74,7 @@ export async function channelLifecycleJourney(h){
  await privateChannelJourney(h,a,b,x)
  await defaultChannelsJourney(h)
 }
-export async function defaultChannelsJourney({post,patch,get,registered,check,owner,origin}){
+export async function defaultChannelsJourney({post,patch,get,registered,check,owner,origin,validateArchive}){
  await check('NOOK-016/060 new-member defaults, mandatory leave, scoped authority and explicit readmission',async()=>{
   const existing=await registered('DefaultExisting'),policyPath='/api/team/default-channels';
   const one=(await post('/api/conversations',{name:'Announcements default',kind:'channel'})).data;
@@ -126,6 +126,10 @@ export async function defaultChannelsJourney({post,patch,get,registered,check,ow
   await patch(policyPath,{version:policy.version,channels:[]});
   const archivable=(await get(`/api/channels/${one.id}/details`)).data;
   await post(`/api/channels/${one.id}/archive`,{version:archivable.version,archived:true});
+  const formerDefault=`/api/channels/${two.id}`;
+  const preview=(await get(formerDefault+'/private-preview')).data;
+  assert.equal((await post(formerDefault+'/make-private',{confirmed:true,preview:preview.version})).data.kind,'private');
+  await validateArchive();
  });
 }
 

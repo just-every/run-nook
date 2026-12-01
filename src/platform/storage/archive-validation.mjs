@@ -175,8 +175,9 @@ async function validateDefaultChannels(read,manifest,actors,conversations){
  check(policy.length<=1&&policy.every(row=>fields(row,['id','version'])&&row.id===1&&integer(row.version,1)),'invalid_default_policy');
  const version=policy[0]?.version??0,archived=new Set(settings.filter(row=>row.archived).map(row=>row.conversation)),live=new Map(),seen=new Set(),versions=new Set();
  for(const row of [...actions].sort((a,b)=>a.version-b.version)){
-  const key=tuple(row.version,row.conversation);
-  check(fields(row,['id','version','conversation','enabled','mandatory','actor','created'])&&string(row.id)&&!seen.has(row.id)&&!seen.has(key)&&integer(row.version,1)&&row.version<=version&&conversations.get(row.conversation)?.kind==='channel'&&[0,1].includes(row.enabled)&&[0,1].includes(row.mandatory)&&(row.enabled||!row.mandatory)&&time(row.created)&&(row.actor===null||actors.has(row.actor)&&!actors.get(row.actor).erased),'invalid_default_action');
+  // A former default can be private now. The live set still requires public channels.
+  const key=tuple(row.version,row.conversation),channel=conversations.get(row.conversation);
+  check(fields(row,['id','version','conversation','enabled','mandatory','actor','created'])&&string(row.id)&&!seen.has(row.id)&&!seen.has(key)&&integer(row.version,1)&&row.version<=version&&channel&&channel.kind!=='dm'&&[0,1].includes(row.enabled)&&[0,1].includes(row.mandatory)&&(row.enabled||!row.mandatory)&&time(row.created)&&(row.actor===null||actors.has(row.actor)&&!actors.get(row.actor).erased),'invalid_default_action');
   seen.add(row.id);seen.add(key);versions.add(row.version);
   check(row.enabled?live.get(row.conversation)!==row.mandatory:live.has(row.conversation),'redundant_default_action');
   if(row.enabled)live.set(row.conversation,row.mandatory);else live.delete(row.conversation);

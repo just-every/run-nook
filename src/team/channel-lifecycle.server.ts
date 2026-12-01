@@ -77,14 +77,16 @@ const privateAudience=(scope:string)=>`(
   WHERE m.conversation=${scope} AND ${allowedGrant('m.user','m.conversation')} ORDER BY o.id
  )
 )`
+const importedChannel=(scope:string)=>`EXISTS(SELECT 1 FROM nook_import_channels WHERE conversation=${scope})`
 async function privateChannelSnapshot(c:Context,id:string){
  text(id,128)
- const row=await c.one<{kind:string;version:number;manager:string|null;defaultChannel:number;audience:string}>(`
+ const row=await c.one<{kind:string;version:number;manager:string|null;defaultChannel:number;imported:number;audience:string}>(`
   SELECT kind,version,${channelManager('c.id')} AS manager,${designatedDefault('c.id')} AS defaultChannel,
-   ${privateAudience('c.id')} AS audience FROM nook_conversations c WHERE id=?`,[id],id)
+   ${importedChannel('c.id')} AS imported,${privateAudience('c.id')} AS audience FROM nook_conversations c WHERE id=?`,[id],id)
  if(!row||row.kind!=='channel')return fail(403,'Only a public channel can become private here')
  if(row.manager!==c.uid)fail(403,'Only the current channel manager may make this channel private')
  if(row.defaultChannel)fail(409,'Remove this channel from Team → Default channels before making it private')
+ if(row.imported)fail(409,'Imported channels keep their original visibility')
  await c.writable(id)
  const snapshot=JSON.stringify([id,row.version,row.audience])
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(snapshot))
@@ -103,7 +105,8 @@ export async function makeChannelPrivate(c:Context,id:string,input:Record<string
   c.sql("UPDATE nook_conversations SET kind='private',version=version+1 WHERE id=?",id),
   ...action(c,id,'update'),
  ],id,`EXISTS(SELECT 1 FROM nook_conversations c WHERE c.id=? AND c.kind='channel' AND c.version=?
-  AND ${channelManager('c.id')}=? AND NOT (${designatedDefault('c.id')}) AND ${privateAudience('c.id')}=?)`,[id,row.version,c.uid,row.audience])
+  AND ${channelManager('c.id')}=? AND NOT (${designatedDefault('c.id')}) AND NOT (${importedChannel('c.id')})
+  AND ${privateAudience('c.id')}=?)`,[id,row.version,c.uid,row.audience])
  await c.hint();return channelDetails(c,id)
 }
 
