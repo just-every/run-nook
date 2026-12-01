@@ -20,6 +20,7 @@
 .nook-app .urgent-reason { margin: var(--s2) 0 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--brand-rose); color: var(--ink); font-size: var(--fs-ui); }
 
 .nook-app .triage-actions { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.nook-app .decision-review-sources { margin: var(--s2) 0; padding-inline-start: var(--s4); color: var(--ink-soft); font-size: var(--fs-meta); overflow-wrap: anywhere; }
 
 /* On a phone, Accept or Report done leaves no room for the triage actions beside it: they take the next line, flush with the text. */
 @media (max-width: 520px) {

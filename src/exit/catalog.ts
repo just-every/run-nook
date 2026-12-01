@@ -72,6 +72,7 @@ export const datasets:Dataset[]=[
  {name:'reaction_workflow_runs',sql:`SELECT json_array(r.conversation,r.source) AS _key,r.* FROM nook_reaction_workflow_runs r WHERE ${scoped('r')} AND EXISTS(SELECT 1 FROM job WHERE workspace_policy_version IS NOT NULL)`},
  // Keep existing dataset indexes stable for stored cursors.
  pollVoteExportDataset,
+ {name:'decision_evidence',sql:`SELECT json_array(n.conversation,e.outcome) AS _key,n.conversation,e.outcome,e.note FROM nook_decision_evidence e JOIN nook_notes n ON n.id=e.note WHERE ${scoped('n')}`},
 ]
 export function exportRecord(dataset:Dataset,row:Record<string,any>):ExportRecord {
  const {_key,...data}=row

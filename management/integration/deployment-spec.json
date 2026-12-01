@@ -628,6 +628,12 @@
       "name": "0124_message_translation.sql",
       "sha256": "6780861da697d7e15fc26c14397ff9d3d919b20ec6dec9d0c6594cd863281548",
       "sql": "CREATE TABLE nook_translation_policy(\n id INTEGER PRIMARY KEY CHECK(id=1),\n enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),\n version INTEGER NOT NULL CHECK(version>0)\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0125_decision_evidence.sql",
+      "sha256": "4ff84b42cbc5c0dbeb231738a54baa8de9e62952644c4d9b1111bb991f32bc33",
+      "sql": "CREATE TABLE nook_decision_evidence (\n outcome TEXT PRIMARY KEY REFERENCES nook_outcomes(id) ON DELETE CASCADE,\n note TEXT NOT NULL REFERENCES nook_notes(id),\n UNIQUE(outcome,note)\n);\nCREATE INDEX nook_decision_evidence_note ON nook_decision_evidence(note,outcome);\n\nCREATE TABLE nook_decision_reviews (\n id TEXT PRIMARY KEY,\n outcome TEXT NOT NULL,\n note TEXT NOT NULL,\n note_version INTEGER NOT NULL CHECK(note_version>1),\n user TEXT NOT NULL,\n conversation TEXT NOT NULL REFERENCES nook_conversations(id),\n event_seq INTEGER NOT NULL,\n state TEXT NOT NULL CHECK(state IN ('open','snoozed','done')),\n snooze_until INTEGER,\n created TEXT NOT NULL,\n CHECK((state='snoozed')=(snooze_until IS NOT NULL)),\n UNIQUE(outcome,note,note_version),\n FOREIGN KEY(outcome,note) REFERENCES nook_decision_evidence(outcome,note) ON DELETE CASCADE,\n FOREIGN KEY(note,note_version) REFERENCES nook_note_versions(note,version)\n);\nCREATE INDEX nook_decision_reviews_inbox ON nook_decision_reviews(user,conversation,state,id);\nCREATE INDEX nook_decision_reviews_deadline ON nook_decision_reviews(user,conversation,state,snooze_until);\n\n-- Reviews share Attention triage without imposing the legacy one-item-per-\n-- recipient-per-event rule on a note linked from several of their decisions.\nCREATE VIEW nook_attention_items AS\n SELECT id,user,conversation,event_seq,message,outcome,reason,state,snooze_until,created FROM nook_attention\n UNION ALL\n SELECT id,user,conversation,event_seq,NULL,outcome,'decision-review',state,snooze_until,created FROM nook_decision_reviews;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

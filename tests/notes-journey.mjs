@@ -6,12 +6,12 @@ import {recoverNormalizedFixture} from './recovery-support.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {installation,until} from './push/fixture.mjs';
-import {notesBrowser,erasedNotesBrowser,memberErasurePreview} from './notes-browser.mjs';
+import {decisionReviewBrowser,notesBrowser,erasedNotesBrowser,memberErasurePreview} from './notes-browser.mjs';
 import {createPortability,readArchive} from '@runeditrun/rer/modules/portability';
 import {productPolicy} from '../src/platform/portability-policy.mjs';
 import {migrationHistory} from './migration-history.mjs';
 
-test('NOOK-053 a private channel note and checklist keep versions, propose a commitment only its assignee accepts, keep shared work anonymously through member erasure, and export, erase and restore with the channel',{timeout:180000},async()=>{
+test('NOOK-053 and NOOK-056 notes preserve shared work, and evidence edits route version-cited decision reviews',{timeout:270000},async()=>{
  const app=await installation(async()=>new Response(null,{status:201}),{workerOptions:{assets:{directory:process.cwd()+'/dist/client',binding:'ASSETS',run_worker_first:true}}});let restore;const recoveryDirectory=await mkdtemp(join(tmpdir(),'nook-notes-recovery-'));
  try{
   const {call,db,ownerCookie,origin}=app;
@@ -32,6 +32,8 @@ test('NOOK-053 a private channel note and checklist keep versions, propose a com
   await call('/api/outcomes/'+proposed.id,'PATCH',{version:proposed.version,action:'accept'},lee.cookie,409);
   const accepted=await call('/api/outcomes/'+proposed.id,'PATCH',{version:revised.version,action:'accept'},lee.cookie);assert.equal(accepted.status,'accepted');
   const threadNote=await call(base,'POST',{...content,title:'Rollout thread checklist',thread:root.id},lee.cookie);
+  const decision=await call(`/api/conversations/${room.id}/outcomes`,'POST',{kind:'decision',body:'Use the rollout checklist',evidenceNote:threadNote.id},lee.cookie);
+  await call(base+'/'+threadNote.id,'PATCH',{...content,title:threadNote.title,body:'Route escalations to the rollout lead.',version:1},ana.cookie);
   assert.equal((await call(base+'?thread='+root.id,'GET',undefined,ana.cookie)).items[0].id,threadNote.id);assert.equal((await call(base,'GET',undefined,ana.cookie)).items.length,1);
   const dm=await call('/api/conversations','POST',{kind:'dm',name:'Private partner handoff',participants:[lee.user.id]},ana.cookie),dmBase=`/api/conversations/${dm.id}/notes`;
   await call(dmBase,'POST',{...content,title:'Private partner note'},ana.cookie);await call(dmBase,'GET',undefined,ownerCookie,403);
@@ -44,6 +46,7 @@ test('NOOK-053 a private channel note and checklist keep versions, propose a com
   assert.ok(job.complete);const index=await call(`/api/readable-exports/${job.id}/index`,'GET',undefined,ana.cookie),exported=[];
   for(const page of index.items){const value=await call(`/api/readable-exports/${job.id}/pages/${page.ordinal}`,'GET',undefined,ana.cookie);exported.push(...value.records)}
   assert.ok(exported.some(r=>r.type==='notes'&&r.data.id===note.id&&r.data.title===content.title));assert.ok(exported.filter(r=>r.type==='note_versions'&&r.data.note===note.id).length>=5);assert.ok(exported.some(r=>r.type==='note_proposals'&&r.data.outcome===proposed.id));
+  assert.ok(exported.some(r=>r.type==='decision_evidence'&&r.data.outcome===decision.id&&r.data.note===threadNote.id));
   await fetch(origin+'/setup',{method:'POST',redirect:'manual',headers:{cookie:ownerCookie,origin,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'});
   await notesBrowser({origin,ana,room,note:checked,root,threadNote});
   // Full archive service is the operational export/restore public door.
@@ -52,6 +55,7 @@ test('NOOK-053 a private channel note and checklist keep versions, propose a com
   restore=await installation(async()=>{assert.fail('restore must emit no external effects')},{bootstrap:false,workerOptions:{resourcePersistencePath:recoveryDirectory}});
   const importer=await createPortability({db:restore.db,buckets:{FILES:await restore.mf.getR2Bucket('FILES')},policy:await productPolicy(restore.db),migrations:migrationHistory(await productPolicy(restore.db))});const id=await importer.imports.create(records[0]);for(const record of records)if(record.kind==='part')await importer.imports.uploadPart(id,record.index,record);const end=records.at(-1);await importer.imports.finalize(id,{contentHash:end.contentHash,archiveHash:end.archiveHash});
   assert.equal((await restore.db.prepare('SELECT title FROM nook_notes WHERE id=?').bind(note.id).first()).title,content.title);assert.equal((await restore.db.prepare('SELECT count(*) AS n FROM nook_note_versions WHERE note=?').bind(note.id).first()).n,5);assert.equal((await restore.db.prepare('SELECT status FROM nook_outcomes WHERE id=?').bind(proposed.id).first()).status,'accepted');assert.equal((await restore.db.prepare('SELECT count(*) AS n FROM oa_sessions').first()).n,0);
+  assert.equal((await restore.db.prepare('SELECT note_version FROM nook_decision_reviews WHERE outcome=?').bind(decision.id).first()).note_version,2);
   // Recover identities offline through the shipped recovery command, then erase
   // through a fresh signed-in HTTP session on the restored installation.
   await restore.close();restore=undefined;
@@ -70,6 +74,7 @@ test('NOOK-053 a private channel note and checklist keep versions, propose a com
   // Message erasure clears all thread-note snapshots; independent channel notes survive.
   await call('/api/messages/'+root.id,'PATCH',{version:root.version,delete:true},ownerCookie);
   await until(async()=>(await call(base+'/'+threadNote.id,'GET',undefined,ana.cookie)).deleted,'thread note source erased');assert.ok((await call(base+'/'+threadNote.id+'/history','GET',undefined,ana.cookie)).items.every(v=>v.body===''&&v.items.length===0&&v.links.length===0));
+  assert.ok(!(await call('/api/attention','GET',undefined,lee.cookie)).items.some(item=>item.outcome?.id===decision.id));
   // Explicit shared-note deletion redacts historical bodies and linked URLs.
   await call(base+'/'+note.id,'DELETE',{version:checked.version},ana.cookie);const erased=await call(base+'/'+note.id,'GET',undefined,ana.cookie);assert.equal(erased.body,'');assert.equal(erased.title,'');assert.equal(erased.deleted,true);assert.ok((await call(base+'/'+note.id+'/history','GET',undefined,ana.cookie)).items.every(v=>v.deleted&&v.body===''&&v.links.length===0));
   // Member erasure keeps shared work: Ana starts and pins a rota Lee revises; only Ana's attribution goes.
@@ -121,5 +126,77 @@ test('NOOK-053 a private channel note and checklist keep versions, propose a com
   assert.deepEqual((await restore.db.prepare('SELECT version,actor,body FROM nook_note_versions WHERE note=? ORDER BY version').bind(shared.id).all()).results,[{version:1,actor:null,body:rota.body},{version:2,actor:lee.user.id,body:shared.body}]);
   assert.equal((await restore.db.prepare('SELECT deleted FROM nook_notes WHERE id=?').bind(authorNote.id).first()).deleted,1);
   for(const table of ['nook_notes','nook_note_versions','nook_note_proposals'])assert.deepEqual((await restore.db.prepare(`SELECT * FROM ${table} ORDER BY 1,2`).all()).results,(await db.prepare(`SELECT * FROM ${table} ORDER BY 1,2`).all()).results,table+' restores every shared and cleared field exactly');
+  await decisionReviewJourney(app);
  }finally{await restore?.close();await app.close();await rm(recoveryDirectory,{recursive:true,force:true})}
 });
+
+async function decisionReviewJourney(app){
+ const {call,raw,origin,ownerCookie}=app;
+ const room=await call('/api/conversations','POST',{name:'Delivery plan',kind:'private'},ownerCookie);
+ const author=await app.invite('Decision-author',room.id),editor=await app.invite('Evidence-editor',room.id);
+ const path='/api/conversations/'+room.id;
+ const root=await call(path+'/messages','POST',{body:'Decide the delivery date',intent:crypto.randomUUID()},author.cookie);
+ const content={title:'Supplier confirmed Thursday',body:'The supplier has a Thursday slot.',items:[],links:[],pinned:false};
+ const note=await call(path+'/notes','POST',{...content,thread:root.id},editor.cookie);
+ const otherRoom=await call('/api/conversations','POST',{name:'Separate private contract',kind:'private'},editor.cookie);
+ const privateNote=await call('/api/conversations/'+otherRoom.id+'/notes','POST',{...content,title:'Private contract evidence'},editor.cookie);
+ await call(path+'/outcomes','POST',{kind:'decision',body:'Cross-channel link',evidenceNote:privateNote.id},author.cookie,409);
+ await call(path+'/outcomes','POST',{kind:'decision',body:'Cross-channel link by a member of both',evidenceNote:privateNote.id},editor.cookie,409);
+ await call(path+'/outcomes','POST',{kind:'commitment',body:'A request',assignee:editor.user.id,evidenceNote:note.id},author.cookie,400);
+ const second=await call(path+'/outcomes','POST',{kind:'decision',body:'Set the customer notification date'},author.cookie);
+ const linked=await call('/api/outcomes/'+second.id,'PATCH',{version:second.version,body:second.body,evidenceNote:note.id},author.cookie);
+ assert.equal(linked.evidenceNote,note.id,'an author can link evidence to a recorded decision');
+ const reviews=async(cookie=author.cookie)=>(await call('/api/attention','GET',undefined,cookie)).items.filter(i=>i.reason==='decision-review');
+ assert.deepEqual(await reviews(),[],'recording or linking alone does not produce a review');
+ await fetch(origin+'/setup',{method:'POST',redirect:'manual',headers:{cookie:ownerCookie,origin,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'});
+ const newestBody='Move delivery to Friday';
+ const decision=await decisionReviewBrowser({origin,author,room,root,note,body:'Deliver the equipment on Thursday',
+  editEvidence:async decision=>{
+   const edit={...content,version:1,title:'Supplier moved delivery to Friday',body:'Thursday is fully booked.'};
+   const results=await Promise.all([raw(path+'/notes/'+note.id,'PATCH',edit,editor.cookie),raw(path+'/notes/'+note.id,'PATCH',edit,editor.cookie)]);
+   assert.deepEqual(results.map(response=>response.status).sort(),[200,409]);
+   const edited=await results.find(response=>response.ok).json();
+   const items=await reviews();
+   assert.deepEqual(items.map(item=>item.outcome.id).sort(),[decision.id,second.id].sort());
+   const review=items.find(item=>item.outcome.id===decision.id);
+   assert.deepEqual(review.decisionReview,{note:note.id,thread:root.id,oldVersion:1,oldTitle:note.title,oldCreated:note.updated,newVersion:2,newTitle:edited.title,newCreated:edited.updated});
+   assert.deepEqual(await reviews(editor.cookie),[]);
+   await call('/api/attention/'+review.id,'POST',{action:'done'},editor.cookie,404);
+   await call('/api/outcomes/'+decision.id,'PATCH',{version:decision.version,body:'Another author tries to revise'},editor.cookie,403);
+   return {review,edited};
+  },
+  reviseDecision:async decision=>{
+   const current=await call('/api/outcomes/'+decision.id,'PATCH',{version:decision.version,body:newestBody},author.cookie);
+   assert.equal(current.version,decision.version+1);
+  },
+ });
+ const current=(await call(path+'/outcomes','GET',undefined,author.cookie)).find(o=>o.id===decision.id);
+ assert.equal(current.body,newestBody);
+ assert.equal(current.version,decision.version+1);
+ assert.deepEqual((await reviews()).map(item=>item.outcome.id),[second.id],'dismissing one review leaves the other decision’s review');
+
+ const reverted=await call(path+'/notes/'+note.id+'/revert','POST',{version:2,restoreVersion:1},editor.cookie);
+ assert.equal(reverted.version,3);
+ const next=await reviews();
+ assert.equal(next.length,3);
+ assert.deepEqual(next.filter(i=>i.decisionReview.newVersion===3).map(i=>i.outcome.id).sort(),[decision.id,second.id].sort());
+ assert.ok(next.filter(i=>i.decisionReview.newVersion===3).every(i=>i.decisionReview.oldVersion===2));
+ const snoozed=next.find(i=>i.outcome.id===decision.id);
+ await call('/api/attention/'+snoozed.id,'POST',{action:'snooze',until:Date.now()+3600000},author.cookie);
+ assert.ok((await call('/api/attention','GET',undefined,author.cookie)).heldItems.some(item=>item.id===snoozed.id));
+ await call(path+'/members','POST',{user:author.user.id,remove:true},ownerCookie);
+ const hidden=await call('/api/attention','GET',undefined,author.cookie);
+ assert.ok(![...hidden.items,...hidden.heldItems].some(item=>item.conversation===room.id));
+ await call('/api/attention/'+snoozed.id,'POST',{action:'done'},author.cookie,403);
+ await call(path+'/notes/'+note.id+'/history','GET',undefined,author.cookie,403);
+ await call(path+'/notes/'+note.id,'PATCH',{...content,version:3,body:'A revision while the author is away.'},editor.cookie);
+ await call(path+'/members','POST',{user:author.user.id},ownerCookie);
+ assert.ok((await reviews()).every(item=>item.decisionReview.newVersion<4));
+ const unlinked=await call('/api/outcomes/'+linked.id,'PATCH',{version:linked.version,body:linked.body,evidenceNote:null},author.cookie);
+ assert.equal(unlinked.evidenceNote,null);
+ assert.ok(!(await reviews()).some(item=>item.outcome.id===linked.id));
+ await call(path+'/notes/'+note.id,'DELETE',{version:4},editor.cookie);
+ const cleared=await call('/api/attention','GET',undefined,author.cookie);
+ assert.ok(![...cleared.items,...cleared.heldItems].some(item=>item.conversation===room.id));
+ assert.equal((await call(path+'/outcomes','GET',undefined,author.cookie)).find(o=>o.id===decision.id).evidenceNote,null);
+}

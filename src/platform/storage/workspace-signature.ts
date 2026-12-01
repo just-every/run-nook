@@ -15,6 +15,7 @@ export const attentionSignature=`WITH viewer AS (SELECT ? AS user), quiet AS (SE
  (SELECT json_group_array(json_array(id,state,version,updated)) FROM (SELECT id,state,version,updated FROM nook_reminders WHERE user=(SELECT user FROM viewer) OR recipient=(SELECT user FROM viewer) ORDER BY id)),
  (SELECT json_group_array(json_array(id,state,version,updated)) FROM (SELECT id,state,version,updated FROM nook_schedules WHERE user=(SELECT user FROM viewer) ORDER BY id)),
  (SELECT json_group_array(json_array(conversation,seq)) FROM (SELECT * FROM nook_reads WHERE user=(SELECT user FROM viewer) ORDER BY conversation)),
+ (SELECT count(*)||':'||total(COALESCE(snooze_until,0))||':'||total(state='open') FROM nook_decision_reviews WHERE user=(SELECT user FROM viewer)),
  (SELECT count(*)||':'||total(COALESCE(snooze_until,0))||':'||total(state='open') FROM nook_attention WHERE user=(SELECT user FROM viewer)),
  COALESCE((SELECT dnd_until FROM nook_settings WHERE user=(SELECT user FROM quiet)),''),
  (SELECT json_group_array(json_array(conversation,level,threads,mobile_level,mobile_threads)) FROM (SELECT * FROM nook_conversation_notify WHERE user=(SELECT user FROM viewer) ORDER BY conversation)),

@@ -8,6 +8,8 @@ Hover over a message (or tap it on a phone) and choose **Record decision** or **
 
 A decision records what the team chose. Its text and versions stay with the conversation where it was created.
 
+When you record or revise a decision in a channel, you can link an **Evidence note** from that channel. Each saved edit to the note adds an item to your **Attention** with the previous and new note versions. Open the note to check its history, choose **Revise decision** to update your decision, or dismiss the item.
+
 ## Commitments
 
 A commitment has one assignee. Only that assignee can accept the proposal, and **Accept** and **Report done** appear only for them. After accepting it, the assignee can report it complete. Hover over a card for **Discuss** and, for its author, the **More** menu with **Revise** and **Cancel request**. Nook records the completion report; it does not verify that the work was done.

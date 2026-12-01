@@ -75,6 +75,13 @@ export async function write(c:Context,action:string,id:string,input:Record<strin
  if(action==='threadRead')return readThread(c,id,input)
  if(action==='attentionAction'&&id.startsWith('saved:'))return actOnSavedReminder(c,id.slice(6),input)
  if(action==='attentionAction'&&id.startsWith(requestFollowupPrefix))return actOnRequestFollowup(c,id.slice(requestFollowupPrefix.length),input)
- if(action==='attentionAction'){if(!['done','snooze'].includes(input.action))fail(400,'Choose done or snooze');const a=await c.one('SELECT conversation FROM nook_attention WHERE id=? AND user=?',[id,c.uid]);if(!a)fail(404,'Attention item unavailable');await c.batch([c.sql('UPDATE nook_attention SET state=?,snooze_until=? WHERE id=? AND user=?',input.action==='done'?'done':'snoozed',input.action==='snooze'?future(input.until):null,id,c.uid)],a.conversation);await c.hint();return {ok:true}}
+ if(action==='attentionAction'){
+  if(!['done','snooze'].includes(input.action))fail(400,'Choose done or snooze')
+  const a=await c.one('SELECT conversation,reason FROM nook_attention_items WHERE id=? AND user=?',[id,c.uid])
+  if(!a)fail(404,'Attention item unavailable')
+  const table=a.reason==='decision-review'?'nook_decision_reviews':'nook_attention'
+  await c.batch([c.sql(`UPDATE ${table} SET state=?,snooze_until=? WHERE id=? AND user=?`,input.action==='done'?'done':'snoozed',input.action==='snooze'?future(input.until):null,id,c.uid)],a.conversation)
+  await c.hint();return {ok:true}
+ }
  return fail(404,'Not found')
 }

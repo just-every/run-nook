@@ -17,6 +17,7 @@ export async function eraseNoteRows(c:ErasureStorage,f:Awaited<ReturnType<typeof
  return [sql(`INSERT INTO nook_guard VALUES(?,CASE WHEN NOT EXISTS(SELECT 1 FROM json_each(?) picked WHERE NOT EXISTS(SELECT 1 FROM nook_notes n WHERE n.id=json_extract(picked.value,'$.id') AND n.version=json_extract(picked.value,'$.version'))) THEN 1 ELSE 0 END)`,guard,selected),
  ...await f.checkpoint(),...await fencedRows(c,f,'nook_note_proposals',['outcome'],`note ${inSet}`,[ids]),
  sql(`DELETE FROM nook_note_proposals WHERE note ${inSet}`,ids),
+ sql(`DELETE FROM nook_decision_evidence WHERE note ${inSet}`,ids),
  sql(`UPDATE nook_note_versions SET title='',body='',items_json='[]',links_json='[]',pinned=0,pinned_by=NULL,pinned_at=NULL,deleted=1,actor=NULL WHERE note ${inSet}`,ids),
  sql(`UPDATE nook_notes SET title='',body='',items_json='[]',links_json='[]',pinned=0,pinned_by=NULL,pinned_at=NULL,deleted=1,author=NULL WHERE id ${inSet}`,ids),
  ...audit(`SELECT DISTINCT conversation FROM nook_notes WHERE id ${inSet}`,[ids]),sql('DELETE FROM nook_guard WHERE id=?',guard)]

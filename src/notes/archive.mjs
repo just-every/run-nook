@@ -21,7 +21,7 @@ function contents(row){
 /** Call after core actors/conversations/messages/imports/outcomes are indexed.
  * Older manifests may omit all three tables. Current membership is deliberately
  * not required for historical authors; live reads supply current ACL. */
-export async function validateNotesArchive(read,{manifest,actors,conversations,messages,imported,outcomes}){
+export async function validateNotesArchive(read,{manifest,actors,conversations,messages,imported,outcomes,events}){
  const tables=['nook_notes','nook_note_versions','nook_note_proposals'];
  const present=manifest?.tables?new Set(manifest.tables.map(table=>table.name)):null;
  if(present&&!tables.some(table=>present.has(table)))return new Map();
@@ -52,6 +52,27 @@ export async function validateNotesArchive(read,{manifest,actors,conversations,m
   const historical=history.get(link.note)?.find(row=>row.version===link.note_version);
   check(historical&&(historical.deleted||items.get(JSON.stringify([link.note,link.note_version]))?.some(item=>item.id===link.item)),'invalid_note_proposal_item');
   used.add(link.outcome);sources.add(key);
+ }
+ const evidenceTables=['nook_decision_evidence','nook_decision_reviews'];
+ if(!present||evidenceTables.some(table=>present.has(table))){
+  check(!present||evidenceTables.every(table=>present.has(table)),'incomplete_decision_evidence_schema');
+  const [evidence,reviews]=await Promise.all(evidenceTables.map(read));
+  const links=new Map(),reviewIds=new Set();
+  for(const link of evidence){
+   const note=map.get(link.note),outcome=outcomes.get(link.outcome);
+   check(fields(link,['outcome','note'])&&note?.deleted===0&&outcome?.kind==='decision'&&outcome.status==='recorded'&&!outcome.erased&&outcome.conversation===note.conversation&&conversations.get(note.conversation).kind!=='dm'&&!links.has(link.outcome),'invalid_decision_evidence');
+   links.set(link.outcome,link.note);
+  }
+  for(const row of reviews){
+   const event=events.get(JSON.stringify([row.conversation,row.event_seq])),outcome=outcomes.get(row.outcome);
+   const snapshots=history.get(row.note);
+   check(fields(row,['id','outcome','note','note_version','user','conversation','event_seq','state','snooze_until','created'])&&
+    row.id===`decision-review:${row.outcome}:${row.note}:${row.note_version}`&&!reviewIds.has(row.id)&&links.get(row.outcome)===row.note&&
+    row.user===outcome.author&&row.conversation===outcome.conversation&&number(row.note_version)&&row.note_version>1&&
+    snapshots?.[row.note_version-1]?.created===row.created&&event?.kind==='note'&&event.object===row.note&&
+    ['open','done','snoozed'].includes(row.state)&&(row.state==='snoozed'?Number.isSafeInteger(row.snooze_until):row.snooze_until===null),'invalid_decision_review');
+   reviewIds.add(row.id);
+  }
  }
  return map;
 }

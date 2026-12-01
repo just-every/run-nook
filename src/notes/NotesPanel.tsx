@@ -7,15 +7,15 @@ type Note=NoteContent&{id:string;preparedBy?:string|null;pinnedByLabel?:string|n
 type Revision=NoteContent&{version:number;actorName:string|null;created:string;reverted_from:number|null;deleted:boolean}
 type Proposal={outcome:string;item:string;noteVersion:number;created:string}
 type Page<T>={items:T[];cursor:string|number|null}
-type Props={conversation:string;thread?:string|null;request:TeamRequest;people:{id:string;name:string}[];onClose:()=>void}
+type Props={conversation:string;thread?:string|null;focus?:string|null;request:TeamRequest;people:{id:string;name:string}[];onClose:()=>void}
 const when=(value:string)=>new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
 const payload=(note:NoteContent)=>({title:note.title,body:note.body,items:note.items,links:note.links,pinned:note.pinned})
 const empty=():NoteContent=>({title:'',body:'',items:[],links:[],pinned:false})
 const problem=(error:unknown)=>error instanceof Error?error.message:'The note could not be loaded or saved. Please try again.'
 
 // Remounting owns the private scope: no draft or late response crosses it.
-export function NotesPanel(props:Props){return <NotesScope key={JSON.stringify([props.conversation,props.thread??null])} {...props}/>}
-function NotesScope({conversation,thread,request,people,onClose}:Props){
+export function NotesPanel(props:Props){return <NotesScope key={JSON.stringify([props.conversation,props.thread??null,props.focus??null])} {...props}/>}
+function NotesScope({conversation,thread,focus,request,people,onClose}:Props){
  const [page,setPage]=useState<Page<Note>|null>(null),[selected,setSelected]=useState<Note|null>(null),[editing,setEditing]=useState(false),[creating,setCreating]=useState(false)
  const [history,setHistory]=useState<Page<Revision>|null>(null),[proposals,setProposals]=useState<Page<Proposal>|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
  const controller=useRef<AbortController|null>(null),selection=useRef(0)
@@ -29,8 +29,8 @@ function NotesScope({conversation,thread,request,people,onClose}:Props){
   try{const next=await send<Page<Note>>(base+'?'+[query,after?'after='+encodeURIComponent(after):''].filter(Boolean).join('&'));if(active())setPage(old=>after&&old?{...next,items:[...old.items,...next.items]}:next)}
   catch(error){if(active())setError(problem(error))}finally{if(active())setBusy(false)}
  }
- useEffect(()=>{const abort=new AbortController();controller.current=abort;void load();return()=>abort.abort()},[base,query,request])
- async function choose(note:Note){
+ useEffect(()=>{const abort=new AbortController();controller.current=abort;void load().then(()=>{if(focus&&!abort.signal.aborted&&!selection.current)void choose({id:focus})});return()=>abort.abort()},[base,query,focus,request])
+ async function choose(note:Pick<Note,'id'>){
   const lifetime=controller.current,active=()=>!!lifetime&&controller.current===lifetime&&!lifetime.signal.aborted
   const epoch=++selection.current;turn();setSelected(null);setCreating(false);setEditing(false);setHistory(null);setProposals(null);setError('');setNotice('');setBusy(true)
   try{const [fresh,links]=await Promise.all([send<Note>(base+'/'+encodeURIComponent(note.id)),send<Page<Proposal>>(base+'/'+encodeURIComponent(note.id)+'/proposals')]);if(active()&&selection.current===epoch){setSelected(fresh);setProposals(links)}}

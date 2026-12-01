@@ -4,7 +4,7 @@ import '../app-style/attention.css'
 import type {Attention,AttentionItem,Conversation,Outcome,Person} from './types'
 import {OutcomeCard} from './OutcomeCard'
 import {NookMark} from '../brand/NookMark'
-const reasonText=(item:AttentionItem)=>item.reason==='broadcast'?'A channel-wide mention':item.reason==='keyword'?'A message with one of your keywords':item.reason==='urgent-request'?(item.message?.authorName?item.message.authorName+' needs you urgently':'Needs you urgently'):item.reason==='commitment-proposal'?'A request for you':item.reason==='commitment-update'?'An update for you':item.reason==='mention'?'You were mentioned':'A new reply'
+const reasonText=(item:AttentionItem)=>item.reason==='decision-review'?'Evidence note changed':item.reason==='broadcast'?'A channel-wide mention':item.reason==='keyword'?'A message with one of your keywords':item.reason==='urgent-request'?(item.message?.authorName?item.message.authorName+' needs you urgently':'Needs you urgently'):item.reason==='commitment-proposal'?'A request for you':item.reason==='commitment-update'?'An update for you':item.reason==='mention'?'You were mentioned':'A new reply'
 const followupText:Record<string,{label:string;next:string}>={
  'request-awaiting-agreement-overdue':{label:'Past due · Awaiting agreement',next:'Accept if you can take this on, or discuss a new due date with the requester.'},
  'commitment-overdue':{label:'Past due · Accepted commitment',next:'Report done if the work is finished, or discuss a new due date with the requester.'},
@@ -28,10 +28,21 @@ export function AttentionView({attention,user,conversations,onOpen,onAction,onDi
   {attention.items.map(item=>{const followup=followupText[item.reason];return <article key={item.id} id={'attention-'+item.id} className="attention-card reveal-host"><div className="attention-context">{conversations.find(c=>c.id===item.conversation)?.name||'Conversation'} · <span>{followup?.label??reasonText(item)}</span></div>
    {item.explanation&&<p className="muted">{formatTimeText(item.explanation)}</p>}
    {followup&&<p className="attention-context">{followup.next}</p>}
-   {item.outcome?<OutcomeCard outcome={item.outcome} user={user} onAction={onAction} onDiscuss={onDiscuss} onRevise={onRevise}>
+   {item.decisionReview&&item.outcome?<DecisionReviewCard review={item.decisionReview} outcome={item.outcome} onRevise={onRevise}>{triage(item)}</DecisionReviewCard>:item.outcome?<OutcomeCard outcome={item.outcome} user={user} onAction={onAction} onDiscuss={onDiscuss} onRevise={onRevise}>
     {followup&&<a className="soft-button" href={'/app?'+new URLSearchParams({view:'chat',conversation:item.conversation,panel:'outcomes',focus:item.outcome.id})}>Open request</a>}{triage(item)}
    </OutcomeCard>:<><p className="message-body">{item.message?.deleted?'Message deleted':item.message?.body||'This message is no longer available.'}</p>{item.message?.urgentReason&&<p className="urgent-reason">{item.message.urgentReason}</p>}<div className="card-actions"><button className="soft-button" onClick={()=>discuss(item)}>Discuss</button>{triage(item)}</div></>}
   </article>})}
   {!attention.items.length&&!attention.heldItems?.length&&!attention.reminders?.items.length&&!attention.personalReminders?.length&&<div className="empty-state"><NookMark/><h3>You're all caught up</h3><p>New requests and replies will appear here.</p></div>}
  </div></section>
+}
+function DecisionReviewCard({review,outcome,onRevise,children}:{review:NonNullable<AttentionItem['decisionReview']>;outcome:Outcome;onRevise:(o:Outcome)=>void;children:React.ReactNode}){
+ const href='/app?'+new URLSearchParams({view:'chat',conversation:outcome.conversation,panel:'notes',focus:review.note,...(review.thread?{thread:review.thread}:{})})
+ return <>
+  <p className="message-body">{outcome.body}</p>
+  <ul className="decision-review-sources" aria-label="Evidence note versions">
+   <li>{review.oldTitle} · Version {review.oldVersion} · <time dateTime={review.oldCreated}>{formatTime(review.oldCreated)}</time></li>
+   <li>{review.newTitle} · Version {review.newVersion} · <time dateTime={review.newCreated}>{formatTime(review.newCreated)}</time></li>
+  </ul>
+  <div className="card-actions"><button className="soft-button" onClick={()=>onRevise(outcome)}>Revise decision</button><a className="soft-button" href={href}>Open note</a>{children}</div>
+ </>
 }

@@ -23,6 +23,7 @@ export function OutcomeCard({outcome:o,user,onAction,onDiscuss,onRevise,compact=
  return <article aria-label={(o.kind==='decision'?'Decision':'Request')+' by '+o.authorName} id={'outcome-'+o.id} data-outcome={o.id} tabIndex={-1} className={className}>
   <span className={'status status-'+o.status}>{outcomeStatus(o)}</span><h3>{o.body}</h3>
   <p className="outcome-meta">{meta}</p>
+  {o.evidenceTitle&&<p className="outcome-meta">Evidence note · {o.evidenceTitle}</p>}
   {(o.sourceState==='changed'||o.sourceState==='deleted')&&<p className="source-warning">The original message was {o.sourceState}. Review this {o.kind==='decision'?'decision':'request'}.</p>}
   <div className="card-actions">
    {o.assignee===user.id&&o.status==='proposed'&&<button className="send" disabled={busy} onClick={()=>void run('accept')}>{busy?'Saving…':'Accept'}</button>}

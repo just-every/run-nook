@@ -1,6 +1,58 @@
 import {join} from 'node:path';
 const evidence=join(process.env.NOOK_EVIDENCE_DIR??'evidence','notes');
 import {chromium,expect} from '@playwright/test';import {mkdir} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+export async function decisionReviewBrowser({origin,author,room,root,note,body,editEvidence,reviseDecision}){
+ const browser=await chromium.launch({headless:true,args:['--use-mock-keychain','--password-store=basic']});
+ try{
+  const context=await browser.newContext({serviceWorkers:'block'}),[name,...value]=author.cookie.split('=');
+  await context.addCookies([{name,value:value.join('='),url:origin}]);
+  const page=await context.newPage();
+  await page.goto(origin+`/app?conversation=${room.id}&focus=${root.id}`);
+  const row=page.locator(`[data-message="${root.id}"]`);
+  await row.hover();
+  await row.getByRole('button',{name:'Record decision',exact:true}).click();
+  const record=page.getByRole('dialog',{name:'Record a decision'});
+  await record.getByLabel('What was decided?').fill(body);
+  await record.getByLabel('Evidence note (optional)').selectOption({label:note.title});
+  const created=page.waitForResponse(r=>new URL(r.url()).pathname===`/api/conversations/${room.id}/outcomes`&&r.request().method()==='POST');
+  await record.getByRole('button',{name:'Record decision',exact:true}).click();
+  const response=await created;
+  assert.equal(response.status(),200);
+  const decision=await response.json();
+  assert.equal(decision.evidenceNote,note.id);
+  await expect(record).toHaveCount(0);
+
+  await page.goto(origin+'/app?view=attention');
+  await expect(page.getByText('Evidence note changed',{exact:true})).toHaveCount(0);
+  const {review,edited}=await editEvidence(decision);
+  const card=page.locator('.attention-card').filter({hasText:body});
+  await expect(card).toHaveCount(1);
+  await expect(card.getByText(note.title+' · Version 1',{exact:false})).toBeVisible();
+  await expect(card.getByText(edited.title+' · Version 2',{exact:false})).toBeVisible();
+  await card.getByRole('link',{name:'Open note'}).click();
+  const panel=page.getByRole('region',{name:'Thread notes'});
+  await expect(panel.getByRole('heading',{name:edited.title,exact:true})).toBeVisible();
+  await panel.getByRole('button',{name:'Version history',exact:true}).click();
+  await expect(panel.getByRole('region',{name:'Note version history'}).getByText(/^Version 1 ·/)).toBeVisible();
+  await page.goto(origin+'/app?view=attention');
+
+  await card.getByRole('button',{name:'Revise decision',exact:true}).click();
+  const revise=page.getByRole('dialog',{name:'Revise decision'});
+  await expect(revise.getByLabel('Updated decision')).toHaveValue(body);
+  await expect(revise.getByLabel('Evidence note (optional)')).toHaveValue(note.id);
+  await revise.getByLabel('Updated decision').fill('A stale draft cannot replace the current decision');
+  await reviseDecision(decision);
+  const rejected=page.waitForResponse(r=>new URL(r.url()).pathname===`/api/outcomes/${decision.id}`&&r.request().method()==='PATCH');
+  await revise.getByRole('button',{name:'Save changes'}).click();
+  assert.equal((await rejected).status(),409);
+  await expect(revise).toHaveCount(0);
+  const currentCard=page.locator(`.attention-card[id="attention-${review.id}"]`);
+  await currentCard.getByRole('button',{name:'Dismiss',exact:true}).click();
+  await expect(currentCard).toHaveCount(0);
+  return decision;
+ }finally{await browser.close()}
+}
 export async function notesBrowser({origin,ana,room,note,root,threadNote}){
  const browser=await chromium.launch({headless:true,args:['--use-mock-keychain','--password-store=basic']});
  try{await mkdir(evidence,{recursive:true});for(const width of [1440,390]){

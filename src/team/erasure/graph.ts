@@ -30,6 +30,8 @@ export const retained = [
  {table:'nook_notes',reason:'Note deletion, thread-source erasure and erasure of a note’s sole author retain only blank structural scope/version rows. Member erasure keeps a shared note’s content with its authorship and pin attribution erased (notes/erasure.ts).'},
  {table:'nook_note_versions',reason:'A cleared note keeps version numbers and times with all content, links, checklist items and attribution redacted. A shared note keeps every snapshot with the erased member’s revision and pin attribution removed. A portability checkpoint refuses older copies.'},
  {table:'nook_note_proposals',reason:'Exact note/item/version bindings travel with live commitments. Note erasure or commitment erasure removes the binding before its source is erased.'},
+ {table:'nook_decision_evidence',reason:'Erasing a linked note or decision removes its evidence link.'},
+ {table:'nook_decision_reviews',reason:'Erasing a linked note or decision cascades to its private review items.'},
  {table:'nook_profile_fields',reason:'Workspace field definitions contain no member values.'},
  {table:'nook_profile_field_actions',reason:'Body-free field-definition history survives with actor attribution erased.'},
  {table:'nook_broadcast_policy',reason:'Body-free channel/workspace policy remains after people are erased.'},
