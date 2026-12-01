@@ -765,9 +765,10 @@ Core · target · **partial** · Cites BASE-SECRET-001, BASE-DATA-004, BASE-AGEN
 **Acceptance.**
 1. Label a private channel, attempt a restricted external share, connector post, export and AI retrieval, and observe the configured block/warning.
 2. Exercise an approved override and revoke it; inspect policy history and deletion of derived content after source erasure.
+3. As a channel member with the owner or admin role, label a channel Confidential. A member sees the reason when a Show message forward would add readers. A same-audience forward delivers the message and its files. Adding the label after preview blocks an immediate forward and a queued forward to new readers without creating message or file copies. A Link only forward keeps source access required.
 
-**Evidence.** `src/platform/storage/context.ts`; `src/platform/storage/files.ts`; `src/push/crypto.ts`; `tests/team-security.test.mjs`
-**Gap.** Current-membership private-message/file access and encrypted push exist; labels, DLP, organization AI policy and cross-tool enforcement are missing.
+**Evidence.** `src/platform/storage/context.ts`; `src/platform/storage/files.ts`; `src/push/crypto.ts`; `tests/team-security.test.mjs`; `src/team/ChannelSettings.tsx`; `src/forwards/plan.ts`; `src/forwards/server.ts`; `tests/confidential-forwards.mjs`; `tests/team-portability.test.mjs`
+**Gap.** Current-membership private-message/file access and encrypted push exist. The audited Confidential channel label blocks Show message forwards to new readers at preview and delivery, applies to forwarded copies, and survives workspace export and restore. Independent file labels, configured DLP outcomes and overrides, organization AI policy, and enforcement across connectors, exports, and AI remain open.
 
 #### NOOK-041 — Slack export import and guarded undo
 

@@ -6,6 +6,8 @@ import {channelDeparture} from './channel-departure'
 import {channelColumns,channelManagement,channelManager} from './channel-policy'
 import {designatedDefault,mandatoryDefault} from './default-channels.server'
 
+const confidentialityAdmin=`EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=? AND o.role IN ('owner','admin') AND o.status='active' AND ${fullMember('o.id')})`
+
 // Keep this predicate flat: D1 limits expression depth to 100, including
 // Context's current-session and membership fences around it.
 const privateManagerDeparture=`EXISTS(SELECT 1 FROM nook_conversations leaving
@@ -21,7 +23,10 @@ const privateManagerDeparture=`EXISTS(SELECT 1 FROM nook_conversations leaving
 
 export async function channelDetails(c:Context,id:string){
  text(id,128)
- const channel=await c.one(`SELECT c.id,c.name,c.kind,c.owner,${channelColumns()},${channelManagement('?','c.id')} AS manage FROM nook_conversations c WHERE c.id=?`,[c.uid,id],id)
+ const channel=await c.one(`SELECT c.id,c.name,c.kind,c.owner,${channelColumns()},${channelManagement('?','c.id')} AS manage,
+  EXISTS(SELECT 1 FROM nook_confidential_channels WHERE conversation=c.id) AS confidential,
+  (c.kind<>'dm' AND ${confidentialityAdmin}) AS canLabel
+  FROM nook_conversations c WHERE c.id=?`,[c.uid,c.uid,id],id)
  if(!channel)fail(404,'Channel unavailable')
  const policy=await c.one(`SELECT ${designatedDefault('?')} AS defaultChannel,${mandatoryDefault('?')} AS mandatory`,[id,id],id)
  const transferRequired=channel.kind==='private'&&await c.one(`SELECT 1 WHERE ${privateManagerDeparture}`,[id,c.uid],id)
@@ -30,7 +35,7 @@ export async function channelDetails(c:Context,id:string){
  const transferCandidates=canManage?await c.rows(`SELECT o.id,o.display_name AS name FROM nook_members m JOIN oa_operators o ON o.id=m.user WHERE m.conversation=? AND o.status='active' AND ${fullMember('o.id')} AND o.id IS NOT ? ORDER BY o.id LIMIT 50`,[id,channel.manager],id):[]
  const canArchive=channel.kind!=='dm'&&!!await c.one(`SELECT 1 WHERE ${archiveAllowed('?','?')}`,[c.uid,c.uid,id],id)
  const {manage,...data}=channel
- return {...data,defaultChannel:!!policy.defaultChannel,mandatory:!!policy.mandatory,archiveReason:policy.defaultChannel?'Remove this channel from Team → Default channels before archiving it.':null,archived:!!channel.archived,canManage,canArchive,canLeave:leaveReason===null,leaveReason,transferCandidates,actions:{update:canManage,transfer:canManage,archive:canArchive&&!channel.archived&&!policy.defaultChannel,restore:canManage&&!!channel.archived,leave:leaveReason===null}}
+ return {...data,confidential:!!channel.confidential,canLabel:!!channel.canLabel,defaultChannel:!!policy.defaultChannel,mandatory:!!policy.mandatory,archiveReason:policy.defaultChannel?'Remove this channel from Team → Default channels before archiving it.':null,archived:!!channel.archived,canManage,canArchive,canLeave:leaveReason===null,leaveReason,transferCandidates,actions:{update:canManage,transfer:canManage,archive:canArchive&&!channel.archived&&!policy.defaultChannel,restore:canManage&&!!channel.archived,leave:leaveReason===null}}
 }
 function version(input:Record<string,any>,keys:string[]){
  if(Object.keys(input).some(key=>!['version',...keys].includes(key)))fail(400,'Unsupported channel setting')
@@ -48,6 +53,22 @@ async function current(c:Context,id:string,input:Record<string,any>,manage=true)
  return channel
 }
 const revision=`EXISTS(SELECT 1 FROM nook_conversations WHERE id=? AND kind<>'dm' AND version=?)`
+export async function setChannelConfidentiality(c:Context,id:string,input:Record<string,any>){
+ version(input,['confidential'])
+ if(typeof input.confidential!=='boolean')fail(400,'Choose whether the channel is confidential')
+ const channel=await current(c,id,input,false)
+ if(!channel.canLabel)fail(403,'Only a current channel member who is an owner or admin may change its confidentiality label')
+ if(channel.confidential===input.confidential)return channel
+ const label=input.confidential
+  ?c.sql('INSERT INTO nook_confidential_channels(conversation) VALUES(?)',id)
+  :c.sql('DELETE FROM nook_confidential_channels WHERE conversation=?',id)
+ await c.batch([
+  label,c.sql('UPDATE nook_conversations SET version=version+1 WHERE id=?',id),...action(c,id,'update'),
+  c.sql('INSERT INTO nook_audit VALUES(?,?,?,?,?,?,?,?,?,?)',crypto.randomUUID(),c.uid,'channels',Date.now(),'policy.confidentiality',id,channel.version+1,input.confidential?'Confidential label added':'Confidential label removed','confirmed',1)
+ ],id,`${revision} AND ${confidentialityAdmin}`,[id,input.version,c.uid])
+ await c.hint()
+ return channelDetails(c,id)
+}
 export async function updateChannel(c:Context,id:string,input:Record<string,any>){
  version(input,['name','topic','description']);if(input.name===undefined&&input.topic===undefined&&input.description===undefined)fail(400,'Choose a channel setting')
  const name=input.name===undefined?null:text(input.name,80)

@@ -26,6 +26,8 @@ Search matches case-insensitive text in conversations the person can read. Terms
 
 Open **Details** to change a channel’s name or topic, transfer management to a current full member, or archive and restore it. The manager and current channel members who are workspace owners or admins can manage the channel. Workspace roles never open a private channel by themselves.
 
+Workspace owners and admins who belong to a channel can mark it **Confidential** in **Details**. **Show message** copies messages and files only when every current destination reader already has source access. Nook checks again when you send and when a scheduled forward comes due. **Link only** shares a link that still requires source access.
+
 Archiving keeps history available and stops new posts, replies, edits, reactions, uploads. Public archived channels remain available in Browse public channels with **Join history**; joining never restores posting. Existing requests can still be resolved, and messages can still be erased. Restore from Details to resume posting.
 
 **Leave channel** removes the channel from your navigation and stops pending notifications. Your messages and personal follow/read choices stay. Public channels can be rejoined from Browse public channels; private channels require a manager to add you again. A private manager transfers management before leaving. You may leave an archived public channel even when nobody else remains. An owner or admin can join its history and restore it from Details. Owners can make an organization-wide default channel mandatory under Team → Default channels; remove that requirement before leaving.

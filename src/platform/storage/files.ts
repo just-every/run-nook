@@ -35,17 +35,17 @@ export async function recoverDeletes(env:{DB:D1Database;FILES:R2Bucket}){
  }catch{await env.DB.prepare('UPDATE nook_object_deletes SET attempts=attempts+1 WHERE object_key=?').bind(row.object_key).run()}}
 }
 
-export async function putReserved(c:Context,row:any,bytes:Uint8Array,finalState:'staged'|'attached'){
+export async function putReserved(c:Context,row:any,bytes:Uint8Array,finalState:'staged'|'attached',guard={condition:'1',values:[] as string[]}){
  const policy=await readFilePolicy(c.db);enforceFilePolicy(policy,row.name,row.size)
  const attempt=crypto.randomUUID(),admission=finalState==='attached'?` AND ${fullMember('?')}`:'',admissionValues=finalState==='attached'?[c.uid]:[];
- await c.writeBatch([c.sql('INSERT INTO nook_upload_attempts VALUES(?,?,?)',attempt,row.object_key,Date.now())],row.conversation,`EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND object_key=? AND state IN ('reserved','staged','attached') AND (state='attached' OR expires>CAST(unixepoch('subsec')*1000 AS INTEGER)))${admission} AND ${filePolicyVersion}=?`,[row.id,row.object_key,...admissionValues,policy.version]);
+ await c.writeBatch([c.sql('INSERT INTO nook_upload_attempts VALUES(?,?,?)',attempt,row.object_key,Date.now())],row.conversation,`EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND object_key=? AND state IN ('reserved','staged','attached') AND (state='attached' OR expires>CAST(unixepoch('subsec')*1000 AS INTEGER)))${admission} AND ${filePolicyVersion}=? AND (${guard.condition})`,[row.id,row.object_key,...admissionValues,policy.version,...guard.values]);
  let durable=false;
  try{
   const object=await c.env.FILES.head(row.object_key);
   if(object&&(object.size!==row.size||object.customMetadata?.sha256!==row.sha256))fail(409,'Reserved object mismatch');
   if(!object)await c.env.FILES.put(row.object_key,bytes,{httpMetadata:{contentType:row.mime},customMetadata:{sha256:row.sha256}});
   durable=true;
-  await c.writeBatch([c.sql("UPDATE nook_attachments SET state=? WHERE id=? AND state='reserved'",finalState,row.id),c.sql('DELETE FROM nook_upload_attempts WHERE id=?',attempt)],row.conversation,`EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND object_key=? AND state IN ('reserved','staged','attached') AND (state='attached' OR expires>CAST(unixepoch('subsec')*1000 AS INTEGER)))${admission}`,[row.id,row.object_key,...admissionValues]);
+  await c.writeBatch([c.sql("UPDATE nook_attachments SET state=? WHERE id=? AND state='reserved'",finalState,row.id),c.sql('DELETE FROM nook_upload_attempts WHERE id=?',attempt)],row.conversation,`EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND object_key=? AND state IN ('reserved','staged','attached') AND (state='attached' OR expires>CAST(unixepoch('subsec')*1000 AS INTEGER)))${admission} AND (${guard.condition})`,[row.id,row.object_key,...admissionValues,...guard.values]);
  }catch(error){
   // A successfully completed put no longer has a late writer. An uncertain put
   // keeps its durable attempt until paused reconciliation can retire it safely.

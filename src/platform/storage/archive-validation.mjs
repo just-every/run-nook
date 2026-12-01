@@ -46,7 +46,7 @@ export async function validateNormalizedArchive({read,manifest,db,tables:stagedT
  const tables={};
  const readTable=async name=>{
   if(tables[name])return tables[name];
-  if((name.startsWith('ik_door_')||name==='nook_door_imports')&&manifest?.tables&&!manifest.tables.some(table=>table.name===name))return tables[name]=[];
+  if((name.startsWith('ik_door_')||name==='nook_door_imports'||name==='nook_confidential_channels')&&manifest?.tables&&!manifest.tables.some(table=>table.name===name))return tables[name]=[];
   return tables[name]=await read(name);
 
  };

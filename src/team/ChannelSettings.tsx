@@ -7,7 +7,7 @@ import {api} from '../chat/api'
 import type {Conversation,Person} from '../chat/types'
 import './channel-settings.css'
 
-type Details={id:string;name:string;kind:string;version:number;manager:string|null;topic:string;description:string;archived:boolean;canManage:boolean;canArchive:boolean;canLeave:boolean;leaveReason:string|null;archiveReason?:string|null;transferCandidates?:Person[]}
+type Details={id:string;name:string;kind:string;version:number;manager:string|null;topic:string;description:string;archived:boolean;confidential:boolean;canLabel:boolean;canManage:boolean;canArchive:boolean;canLeave:boolean;leaveReason:string|null;archiveReason?:string|null;transferCandidates?:Person[]}
 type Props={conversation:Conversation;members:Person[];user:Person;refresh:()=>Promise<void>;onLeft:()=>void}
 
 export function ChannelSettings({conversation,members,user,refresh,onLeft}:Props){
@@ -22,6 +22,8 @@ export function ChannelSettings({conversation,members,user,refresh,onLeft}:Props
   {error&&<p className="warning" role="alert">{error}</p>}
   {!details?<p className="muted">Loading channel settings…</p>:<>
    <p className="dialog-note">{details.archived?'Archived · History stays available. Restore this channel to post again.':details.kind==='private'?'Private channel · Only members can read it. People you add receive its full history.':'Public channel · Teammates may join and read the full history.'}</p>
+   {(details.confidential||details.canLabel)&&<p className="dialog-note">{details.confidential&&<strong>Confidential. </strong>}Forwarding from a confidential channel can copy messages and files only when every destination reader already has source access.</p>}
+   {details.canLabel&&<button className="soft-button" disabled={busy} onClick={()=>void change('/confidentiality',{version:details.version,confidential:!details.confidential},'PATCH')}>{details.confidential?'Remove Confidential label':'Mark as Confidential'}</button>}
    {members.length>=900&&<p className="warning" role="status">Channel membership: {members.length} of 1,000 members. This channel is approaching its membership limit.</p>}
    <p className="dialog-note">Managed by {members.find(p=>p.id===details.manager)?.name??(details.manager?'a former member':'no one')}{details.manager===user.id?' (you)':''}.</p>
    {details.canManage?<>

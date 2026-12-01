@@ -24,7 +24,7 @@ import {erase,advance,preview as erasurePreview,receipt,pending} from './erasure
 import {Context} from '../platform/storage/context'
 import {defaultChannels,updateDefaultChannels} from './default-channels.server'
 import {browseChannels,joinChannel} from './channels.server'
-import {channelDetails,updateChannel,transferChannel,archiveChannel,leaveChannel} from './channel-lifecycle.server'
+import {channelDetails,updateChannel,transferChannel,archiveChannel,leaveChannel,setChannelConfidentiality} from './channel-lifecycle.server'
 import {reactions,react,reactionActors} from './reactions.server'
 import {prepareInvitation,teamDirectory,regrant,removeAccess,cancelPreparation} from './invitations.server'
 import {previewBulk,sendBulk,resendInvitation} from './bulk-invitations.server'
@@ -116,6 +116,7 @@ export async function teamRoute(c:Context,request:Request,input:Record<string,an
   if(parts[3]==='public-preview'&&method==='GET')return Response.json(await publicChannelPreview(c,parts[2]))
   if(parts[3]==='make-public'&&method==='POST')return Response.json(await makeChannelPublic(c,parts[2],input))
   if(parts[3]==='details'&&method==='GET')return Response.json(await channelDetails(c,parts[2]))
+  if(parts[3]==='confidentiality'&&method==='PATCH')return Response.json(await setChannelConfidentiality(c,parts[2],input))
   if(parts[3]==='transfer'&&method==='POST')return Response.json(await transferChannel(c,parts[2],input))
   if(parts[3]==='archive'&&method==='POST')return Response.json(await archiveChannel(c,parts[2],input))
   if(parts[3]==='leave'&&method==='POST')return Response.json(await leaveChannel(c,parts[2],input))

@@ -1,10 +1,32 @@
 import type {Context} from '../platform/storage/context'
 import {message} from '../platform/storage/read'
 import {canPost} from '../team/posting-policy'
-import {fullMember,allowedGrant} from '../team/access'
+import {allowedGrant} from '../team/access'
 import {fail,text} from '../family/team-chat/domain'
-import {forwardProjection,effectiveBody} from './projection'
+import {forwardProjection} from './projection'
 type Destination={conversation:string;thread:string|null}
+
+// A shown forward can include the bodies and files of earlier shown forwards.
+// Check each confidential source, stopping at a link-only boundary.
+const showAudienceAllowed=`NOT EXISTS(
+ WITH RECURSIVE sources(message,conversation) AS (
+  VALUES(?,?)
+  UNION
+  SELECT f.source,f.source_conversation FROM sources s JOIN nook_forwards f ON f.message=s.message WHERE f.mode='show'
+ )
+ SELECT 1 FROM sources s JOIN nook_confidential_channels label ON label.conversation=s.conversation
+ CROSS JOIN json_each(?) dest JOIN nook_members reader ON reader.conversation=dest.value
+ WHERE ${allowedGrant('reader.user','reader.conversation')}
+ AND NOT EXISTS(SELECT 1 FROM nook_members original WHERE original.user=reader.user AND original.conversation=s.conversation
+  AND ${allowedGrant('original.user','original.conversation')})
+)`
+
+type ForwardGuard={condition:string;values:string[]}
+export async function checkForwardAudience(c:Context,conversation:string,guard:ForwardGuard){
+ if(!await c.one('SELECT 1 WHERE '+guard.condition,guard.values,conversation))
+  fail(403,'Confidential channel messages and files can only be copied to conversations where every reader already has source access. Choose Link only to share a source link.')
+}
+
 export const policy=async(c:Context)=>await c.one<{mode:string;version:number}>('SELECT mode,version FROM nook_forward_policy WHERE id=1')??{mode:'allow',version:0}
 export const digest=async(value:unknown)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)))),b=>b.toString(16).padStart(2,'0')).join('')
 async function confirmation(c:Context,value:unknown){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(c.env.SESSION_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(JSON.stringify(value)))),b=>b.toString(16).padStart(2,'0')).join('')}
@@ -21,7 +43,9 @@ export async function previewForward(c:Context,input:Record<string,unknown>){
   const members=await c.rows<{user:string;name:string}>(`SELECT m.user,a.name FROM nook_members m JOIN nook_actors a ON a.id=m.user WHERE m.conversation=? AND ${allowedGrant('m.user','m.conversation')} ORDER BY m.user`,[d.conversation],d.conversation),room=await c.one('SELECT name,kind FROM nook_conversations WHERE id=?',[d.conversation],d.conversation)
   audiences.push({...d,name:room.name,kind:room.kind,members:members.map(m=>m.user),newReaders:members.filter(m=>!sourceAudience.has(m.user)).map(m=>({id:m.user,name:m.name}))})
  }
+ const showGuard=mode==='show'?{condition:showAudienceAllowed,values:[id,original.conversation,JSON.stringify(destinations.map(d=>d.conversation))]}:undefined
+ if(showGuard)await checkForwardAudience(c,original.conversation,showGuard)
  const shown=(await forwardProjection(c,[{...original}],original.conversation))[0],files=original.attachments.filter((f:any)=>f.state==='attached').map((f:any)=>({id:f.id,sha256:f.sha256,name:f.name,size:f.size})),binding={user:c.uid,source:id,sourceVersion:original.version,sourceAudience:sourceMembers.map(m=>m.user),sourceBody:await digest({body:original.body,forward:shown.forward??null}),mode,note,policy:rules.version,audiences,files}
  await c.check(original.conversation)
- return {original,rules,destinations,audiences,files,binding,confirmation:await confirmation(c,binding),mode:mode as 'link'|'show',note}
+ return {original,rules,destinations,audiences,files,binding,confirmation:await confirmation(c,binding),mode:mode as 'link'|'show',note,showGuard}
 }
