@@ -678,7 +678,7 @@
       "executable": false
     },
     "docs/attention.md": {
-      "sha256": "d87817bdbad3d6d3be61e1cb1c98625a4195d0922af4ec4bac42a6308b473c9f",
+      "sha256": "4ebf2f00777e96fe6d7088f5b8273bf8942102ad41417cf972b5899ab837013e",
       "executable": false
     },
     "docs/backups.md": {
@@ -8882,7 +8882,7 @@
       "executable": false
     },
     "tests/push-service-worker.test.mjs": {
-      "sha256": "db23e9c2424baadce4d9bdd560e548269ccabd76229dbd7a3a571050f0f28fa8",
+      "sha256": "3e6dc6788f56a1ed7d02c9c6baa8c1863e6d612c5e14e56fec0b6f87b2fa6d4d",
       "executable": false
     },
     "tests/push/archive.mjs": {
