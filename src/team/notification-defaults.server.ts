@@ -1,15 +1,16 @@
 import type {Context} from '../platform/storage/context';
 import {fail} from '../family/team-chat/domain';
-const fields=['mentions','urgent','urgentQuiet','direct','threads','keywords','broadcasts'];
+import {defaultPushChoices} from '../push/preferences';
+const fields=Object.keys(defaultPushChoices).sort().join();
 const owner=(user:string)=>`EXISTS(SELECT 1 FROM oa_operators o JOIN nook_access a ON a.user=o.id WHERE o.id=${user} AND o.role='owner' AND o.status='active' AND a.active=1 AND a.mode='member')`;
 export async function notificationDefaults(c:Context){
  if(!await c.one(`SELECT 1 WHERE ${owner('?')}`,[c.uid]))fail(403,'Only owners manage new-member notification defaults');
  const row=await c.one('SELECT * FROM nook_notification_defaults WHERE id=1');
- return {version:row?.version??0,push:row?JSON.parse(row.push_json):Object.fromEntries(fields.map(f=>[f,false])),channels:row?JSON.parse(row.channels_json):[],awayEmail:!!row?.away_email,defaultChannels:await c.rows('SELECT c.id,c.name FROM nook_default_channels d JOIN nook_conversations c ON c.id=d.conversation ORDER BY c.name')};
+ return {version:row?.version??0,push:row?JSON.parse(row.push_json):defaultPushChoices,channels:row?JSON.parse(row.channels_json):[],awayEmail:!!row?.away_email,defaultChannels:await c.rows('SELECT c.id,c.name FROM nook_default_channels d JOIN nook_conversations c ON c.id=d.conversation ORDER BY c.name')};
 }
 export async function updateNotificationDefaults(c:Context,input:any){
  const current=await notificationDefaults(c);
- if(!input||Object.keys(input).sort().join()!=='awayEmail,channels,push,version'||input.version!==current.version||typeof input.awayEmail!=='boolean'||!input.push||Object.keys(input.push).sort().join()!==[...fields].sort().join()||Object.values(input.push).some(v=>typeof v!=='boolean')||!Array.isArray(input.channels)||input.channels.length>50||input.channels.some((r:any)=>!r||Object.keys(r).sort().join()!=='id,level'||!current.defaultChannels.some(d=>d.id===r.id)||!['all','mentions','nothing'].includes(r.level))||new Set(input.channels.map((r:any)=>r.id)).size!==input.channels.length)fail(400,'Choose current default channels, push events and email policy');
+ if(!input||Object.keys(input).sort().join()!=='awayEmail,channels,push,version'||input.version!==current.version||typeof input.awayEmail!=='boolean'||!input.push||Object.keys(input.push).sort().join()!==fields||Object.values(input.push).some(v=>typeof v!=='boolean')||!Array.isArray(input.channels)||input.channels.length>50||input.channels.some((r:any)=>!r||Object.keys(r).sort().join()!=='id,level'||!current.defaultChannels.some(d=>d.id===r.id)||!['all','mentions','nothing'].includes(r.level))||new Set(input.channels.map((r:any)=>r.id)).size!==input.channels.length)fail(400,'Choose current default channels, push events and email policy');
  await c.batch([c.sql('INSERT INTO nook_notification_defaults VALUES(1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version,push_json=excluded.push_json,channels_json=excluded.channels_json,away_email=excluded.away_email',current.version+1,JSON.stringify(input.push),JSON.stringify(input.channels),+input.awayEmail),c.sql("INSERT INTO nook_audit VALUES(?,?,'notification-defaults',?,'policy.notifications','workspace',?,?,'confirmed',?)",crypto.randomUUID(),c.uid,Date.now(),current.version+1,'New-member notification defaults',input.channels.length)],undefined,`${owner('?')} AND COALESCE((SELECT version FROM nook_notification_defaults WHERE id=1),0)=? AND NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM nook_default_channels d WHERE d.conversation=json_extract(j.value,'$.id')))`,[c.uid,current.version,JSON.stringify(input.channels)]);
  return notificationDefaults(c);
 }

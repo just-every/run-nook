@@ -19,7 +19,7 @@ export async function firstSignIn(){
   assert.equal(setup.status,303);
   const room=await call('/api/conversations','POST',{name:'Launch alerts',kind:'channel'},ownerCookie);
   const defaults=await call('/api/team/notification-defaults','GET',undefined,ownerCookie);
-  const push={...defaults.push,direct:true,mentions:true,keywords:true,threads:false};
+  const push={...defaults.push,threads:false};
   await call('/api/team/notification-defaults','PATCH',{version:defaults.version,push,channels:[],awayEmail:false},ownerCookie);
   const member=await invite('new-push-member',room.id);
   // Seed only the personal keyword; every push preference comes from admission.
@@ -109,6 +109,9 @@ export async function firstSignIn(){
    const registration=await navigator.serviceWorker.ready;
    return (await registration.getNotifications()).map(notice=>notice.data.url).sort();
   })).toEqual(received.map(payload=>payload.url).sort());
+  await page.reload();
+  await expect(offer).toHaveCount(0);
+  assert.equal(permissionRequests,1);
 
   const updated=await call('/api/team/notification-defaults','GET',undefined,ownerCookie);
   await call('/api/team/notification-defaults','PATCH',{version:updated.version,push,channels:[],awayEmail:true},ownerCookie);

@@ -2,6 +2,11 @@ import {pushBroadcastChoice} from '../broadcast/policy'
 import type {Context} from '../platform/storage/context'
 import {fail} from '../family/team-chat/domain'
 const fields={mentions:'push_mentions',urgent:'push_urgent',urgentQuiet:'push_urgent_quiet',direct:'push_direct',threads:'push_threads',keywords:'push_keywords'} as const
+export const defaultPushChoices={mentions:true,urgent:false,urgentQuiet:false,direct:true,threads:true,keywords:true,broadcasts:true} as const
+export function initializePushChoices(c:Context,now:number){
+ const defaults=Object.entries(fields).filter(([key])=>defaultPushChoices[key as keyof typeof fields])
+ return c.sql(`UPDATE nook_notify_preferences SET ${defaults.map(([,column])=>column+'=1').join(',')},push_initialized=1,updated=? WHERE user=? AND push_initialized=0`,now,c.uid)
+}
 export async function pushSettings(c:Context){
  const since=Date.now()-7*86400_000
  const [p,problems,caused,workspace]=await Promise.all([c.one('SELECT thread_badge,push_mentions,push_urgent,push_urgent_quiet,push_direct,push_threads,push_keywords FROM nook_notify_preferences WHERE user=?',[c.uid]),

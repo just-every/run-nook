@@ -275,4 +275,4 @@ search, history, replay, edits, deletions and fanout. If seeding pauses (exit 2)
 run the same command again to resume. The report is a measurement, not a
 capacity promise.
 
-Web Push and installation controls are in **You**. Push starts off, uses a separate channel from email, and sends visible encrypted alerts through the browser vendor. See [Attention](docs/attention.md), [Privacy](docs/privacy.md), and the operator guide below. Real-device receipt and sleeping-device background clearing remain separate evidence limits.
+New members can enable Web Push when they first enter the workspace. Web Push and installation controls are also in **You**. Push starts off, uses a separate channel from email, and sends visible encrypted alerts through the browser vendor. See [Attention](docs/attention.md), [Privacy](docs/privacy.md), and the operator guide below. Real-device receipt and sleeping-device background clearing remain separate evidence limits.

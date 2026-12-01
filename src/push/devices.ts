@@ -6,6 +6,7 @@ import {subscription,endpointHash} from './subscription'
 import {vapid} from './crypto'
 import {PUSH_GATHER_MS} from './queue'
 import {activeDesktopUntil} from './activity'
+import {initializePushChoices} from './preferences'
 export const PRESENCE_MS=45_000
 const id=(v:unknown)=>typeof v==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(v)?v:fail(400,'Invalid device or page')
 export async function devices(c:Context){
@@ -37,7 +38,13 @@ export async function register(c:Context,input:Record<string,any>){
  if(old&&old.user!==c.uid)fail(409,'Subscription unavailable; unsubscribe in this browser and enable again')
  const count=await c.one('SELECT count(*) AS n FROM nook_push_devices WHERE user=?',[c.uid]);if(!old&&count.n>=10)fail(409,'Remove an old device first')
  const reuse=old?.session===c.session.id&&old?.version===c.session.operator.version,device=reuse?old.id:crypto.randomUUID(),now=Date.now()
- await c.batch([...(old&&!reuse?[c.sql('DELETE FROM nook_push_devices WHERE id=? AND user=?',old.id,c.uid)]:[]),c.sql(`INSERT INTO nook_push_devices(id,user,session,version,transport,endpoint_hash,subscription,created,updated,device_class,name) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET session=excluded.session,version=excluded.version,subscription=excluded.subscription,updated=excluded.updated,device_class=excluded.device_class,name=excluded.name`,device,c.uid,c.session.id,c.session.operator.version,'webpush',hash,JSON.stringify(sub),now,now,deviceClass,name.trim()),c.sql('INSERT OR IGNORE INTO nook_notify_preferences(user,updated,push_initialized) VALUES(?,?,0)',c.uid,now),c.sql('UPDATE nook_notify_preferences SET push_mentions=1,push_direct=1,push_threads=1,push_keywords=1,push_initialized=1,updated=? WHERE user=? AND push_initialized=0',now,c.uid),c.sql('UPDATE nook_notify_preferences SET push_offer_seen=1 WHERE user=? AND push_offer_seen=0',c.uid)],undefined,'NOT EXISTS(SELECT 1 FROM nook_push_devices WHERE endpoint_hash=? AND user<>?) AND (? OR (SELECT count(*) FROM nook_push_devices WHERE user=?)<10)',[hash,c.uid,old?1:0,c.uid])
+ await c.batch([
+  ...(old&&!reuse?[c.sql('DELETE FROM nook_push_devices WHERE id=? AND user=?',old.id,c.uid)]:[]),
+  c.sql(`INSERT INTO nook_push_devices(id,user,session,version,transport,endpoint_hash,subscription,created,updated,device_class,name) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET session=excluded.session,version=excluded.version,subscription=excluded.subscription,updated=excluded.updated,device_class=excluded.device_class,name=excluded.name`,device,c.uid,c.session.id,c.session.operator.version,'webpush',hash,JSON.stringify(sub),now,now,deviceClass,name.trim()),
+  c.sql('INSERT OR IGNORE INTO nook_notify_preferences(user,updated,push_initialized) VALUES(?,?,0)',c.uid,now),
+  initializePushChoices(c,now),
+  c.sql('UPDATE nook_notify_preferences SET push_offer_seen=1 WHERE user=? AND push_offer_seen=0',c.uid),
+ ],undefined,'NOT EXISTS(SELECT 1 FROM nook_push_devices WHERE endpoint_hash=? AND user<>?) AND (? OR (SELECT count(*) FROM nook_push_devices WHERE user=?)<10)',[hash,c.uid,old?1:0,c.uid])
  await c.hint();return {id:device,transport:'webpush'}
 }
 export async function remove(c:Context,input:Record<string,any>){

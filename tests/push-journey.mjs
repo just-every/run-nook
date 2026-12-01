@@ -12,8 +12,12 @@ test('push core flow: normal auth, owned subscription, alarm sends encrypted ale
  try{
   const {call,ownerCookie,invite,db}=app,room=await call('/api/conversations','POST',{name:'Launch',kind:'channel'},ownerCookie),member=await invite('rowan',room.id);
   const before=await call('/api/notify','GET',undefined,member.cookie);assert.equal(before.mentions,false);assert.equal(before.push.mentions,false);
+  const defaults=await call('/api/team/notification-defaults','GET',undefined,ownerCookie);
+  assert.deepEqual(defaults.push,{mentions:true,urgent:false,urgentQuiet:false,direct:true,threads:true,keywords:true,broadcasts:true});
   const info=await call('/api/devices','GET',undefined,member.cookie);publicKey=info.publicKey;
   const device=await call('/api/devices','POST',{transport:'webpush',subscription:recipient.subscription},member.cookie);assert.ok(device.id);
+  const enabled=await call('/api/notify','GET',undefined,member.cookie);
+  for(const [key,value] of Object.entries(defaults.push))assert.equal(enabled.push[key],value,key+' matches the unsaved workspace defaults');
   await call('/api/notify','PATCH',{push:{mentions:true}},member.cookie);
   const payload={body:'BODY-MUST-NOT-LEAVE-NOOK',mentions:[member.user.id],intent:crypto.randomUUID()};
   const first=await call(`/api/conversations/${room.id}/messages`,'POST',payload,ownerCookie);assert.equal((await call(`/api/conversations/${room.id}/messages`,'POST',payload,ownerCookie)).id,first.id);

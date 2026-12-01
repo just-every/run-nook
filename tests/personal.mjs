@@ -34,7 +34,7 @@ export async function personalJourney({owner,registered,post,get,request,check,r
   const keywordPerson=await registered('synthetic-nook-keyword-custody');
   const keywordRoom=(await post('/api/conversations',{name:'synthetic-nook keyword custody',kind:'private',participants:[keywordPerson.user.id]})).data;
   const memberRequest=(path,method,body)=>request(path,{method,cookie:keywordPerson.cookie,body});
-  await memberRequest('/api/notify','PATCH',{keywords:['Invoice'],awayEmail:false,awayInterval:60,dismissEmailOffer:true,vacation:{starts:Date.now()+86400000,ends:Date.now()+172800000}});
+  await memberRequest('/api/notify','PATCH',{keywords:['Invoice'],awayEmail:false,awayInterval:60,dismissEmailOffer:true,dismissPushOffer:true,vacation:{starts:Date.now()+86400000,ends:Date.now()+172800000}});
   await memberRequest('/api/conversations/'+keywordRoom.id+'/notify','PATCH',{level:'nothing'});
   const silent=(await post('/api/conversations/'+keywordRoom.id+'/messages',{body:'synthetic-nook invoice is silent',intent:crypto.randomUUID()})).data;
   assert.ok(!(await get('/api/attention',keywordPerson.cookie)).data.items.some(i=>i.message?.id===silent.id),'nothing suppresses keyword Attention');
@@ -57,9 +57,21 @@ export async function personalJourney({owner,registered,post,get,request,check,r
   const savedDefaults=(await get('/api/team/notification-defaults')).data;
   await request('/api/team/notification-defaults',{method:'PATCH',cookie:owner.cookie,body:{version:savedDefaults.version,push:{...savedDefaults.push,direct:false},channels:[{id:publicRoom.id,level:'all'}],awayEmail:true}});
   const archiveDefaults=(await get('/api/team/notification-defaults')).data,archivePreferences=(await get('/api/notify',keywordPerson.cookie)).data;
+  assert.equal(archivePreferences.pushOffer,false);
+  assert.equal((await get('/api/notify',member.cookie)).data.pushOffer,true,'dismissing the offer affects only the signed-in member');
   await withRestoredArchive({request,owner},async restored=>{
    const person=await restored.actor(keywordPerson.user.id),preferences=await restored.call('/api/notify','GET',undefined,person.cookie);
    assert.deepEqual(preferences.vacation,archivePreferences.vacation);assert.equal(preferences.emailOffer,false);assert.equal(preferences.awayEmail,false);assert.equal(preferences.awayInterval,60);assert.deepEqual(preferences.keywords,['Invoice']);
+   assert.equal(preferences.pushOffer,false,'a dismissed offer stays dismissed after restore');
+   const waiting=await restored.actor(member.user.id);
+   assert.equal((await restored.call('/api/notify','GET',undefined,waiting.cookie)).pushOffer,true,'a pending offer survives restore');
+   const archivedPreferences=restored.records.flatMap(record=>record.items??[]).filter(item=>item.table==='nook_notify_preferences');
+   for(const user of [keywordPerson.user.id,member.user.id]){
+    const archived=archivedPreferences.find(item=>item.row.user===user)?.row;
+    assert.ok(archived,'the archive contains the member’s notification preferences');
+    const row=await restored.db.prepare('SELECT * FROM nook_notify_preferences WHERE user=?').bind(user).first();
+    assert.deepEqual(row,archived,'restore keeps every exported notification preference');
+   }
    const defaults=await restored.call('/api/team/notification-defaults','GET',undefined,restored.owner.cookie);
    for(const key of ['push','channels','awayEmail'])assert.deepEqual(defaults[key],archiveDefaults[key],key+' owner defaults survive restore');
    assert.equal((await restored.db.prepare('SELECT count(*) AS n FROM nook_notify_queue').first()).n,0,'a restored vacation and offer choice send no old email');

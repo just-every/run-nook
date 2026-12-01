@@ -861,19 +861,19 @@
       "executable": false
     },
     "evidence/device-routing/alerts-1440.png": {
-      "sha256": "e541c19920f47061f9859e5f60c2e0fbe8b254a9366e30196cbfa409a1e9dc52",
+      "sha256": "d4ae6d865d7b1ea03702471119300851e46a707c5fdeb26f9281a896e3c69238",
       "executable": false
     },
     "evidence/device-routing/alerts-390.png": {
-      "sha256": "0f73b90cdc424e7c39a2f3a5333af2069970b99db9fd3fb531ff81282c9a4640",
+      "sha256": "592c7d3c69f9d3b22d99772fa50138c5766845a188fa3c114d2045397921e635",
       "executable": false
     },
     "evidence/device-routing/delivery-1440.png": {
-      "sha256": "0f3a7e629bce9fec8597614b2e8428d6c56b2e36f1aa8a809d1d2e9bb8d57571",
+      "sha256": "15119db4de827a220ed7b4cfd5997572f03bed9b26f21c05203215bcda4b5b71",
       "executable": false
     },
     "evidence/device-routing/delivery-390.png": {
-      "sha256": "784efeace211aa34449723fca318678e828929e65d70067c172b26eb1611a20e",
+      "sha256": "db2409a1d026c236030b214d41817218fd1adaf3eb96800c79f02aa9638a2c92",
       "executable": false
     },
     "evidence/forwards/blocked-policy-1440.png": {
@@ -1633,7 +1633,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "db83c69a13214392a09f608f92b8dd39820801254ec284c9ce545a300da0d394",
+      "sha256": "80b310ee3b76885ff0a82e38480b2eb767b228d089a9fe0313a0839b5447094a",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1705,7 +1705,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "d19b3e9b59857779b889f81f8bd516fe0b4373cf9480a56f5b96ddaf858854b8",
+      "sha256": "468d09ca66716203478aa7c0ca519327b49b8b8eea521016c50c7276bcdcbdf4",
       "executable": false
     },
     "release-history/0.4.0.json": {
@@ -7077,7 +7077,7 @@
       "executable": false
     },
     "src/notify/quiet-archive.mjs": {
-      "sha256": "ee320679c6d4bd6f19dc2dde0390be8aea0e101e8471afa0c500a1eedbaf5f8d",
+      "sha256": "016ff46356baeffd3924c556e7021e3d6b48397eb16a4c34b2aa8e25eda6d78e",
       "executable": false
     },
     "src/notify/quiet-time.ts": {
@@ -7373,7 +7373,7 @@
       "executable": false
     },
     "src/push/devices.ts": {
-      "sha256": "de053f669bc45afe1495edfca469fd47f9623b44b0fa54123d352fca2df63dc4",
+      "sha256": "9f5ecd7edd64cb5a4fdd41525c795d90c40536c4e02c0b080733b0ce2557bae1",
       "executable": false
     },
     "src/push/mobile-preferences.ts": {
@@ -7389,7 +7389,7 @@
       "executable": false
     },
     "src/push/preferences.ts": {
-      "sha256": "fb325268ff41d057940999792a4fda50fc87c4f3816533932cc6b40bbe1d3006",
+      "sha256": "fc482807a422368d139ae91ffb144b6a5a50b9f63c8f027fd0af5dfa98a19959",
       "executable": false
     },
     "src/push/queue.ts": {
@@ -7897,7 +7897,7 @@
       "executable": false
     },
     "src/team/notification-defaults.server.ts": {
-      "sha256": "b00c6ba1fb8f5ff81b9a2c1d85c192a82e432470ec174efecb135e4fc6450b02",
+      "sha256": "45bbb9daccc008ae6cecf38e0bd5fbf2858ed2e731bea6d348be220b84cec17e",
       "executable": false
     },
     "src/team/NotificationDefaults.tsx": {
@@ -8497,7 +8497,7 @@
       "executable": false
     },
     "tests/personal.mjs": {
-      "sha256": "5b25fb1bc42a4ed1d21c906b1cbe2aa04f3074ddafee5b4842daed2aa3c79e46",
+      "sha256": "bc4a5014a46bc1f7fc8c46d6879e9ba9c0b9077bc9267648269221649dec07b8",
       "executable": false
     },
     "tests/pilot-journey.mjs": {
@@ -8561,7 +8561,7 @@
       "executable": false
     },
     "tests/push-journey.mjs": {
-      "sha256": "6108e15e0b85ec4d8faf92f15d360e1f31161975d06eafeb9621ca0974b94d33",
+      "sha256": "29f101807548462241792995a6b39e080772c193f8b455d79c1b264ea509ccd7",
       "executable": false
     },
     "tests/push-service-worker.test.mjs": {
@@ -8589,7 +8589,7 @@
       "executable": false
     },
     "tests/push/first-sign-in.mjs": {
-      "sha256": "8aed5423b3087669f6d187792f4a5afcb94c20e27708fe52125200a77436f411",
+      "sha256": "81f313f0ce195ea8ab84f984f2d516577548ad5d9de99bc400e57670ad9a6bcd",
       "executable": false
     },
     "tests/push/fixture.mjs": {
