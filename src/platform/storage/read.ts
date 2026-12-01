@@ -42,7 +42,10 @@ async function messageMetadata(c:Context,conversation:string,items:any[]){
  return forwardProjection(c,items.map(m=>({...m,...metadata.get(m.id),reactions:reactions[m.id]??[]})),conversation)
 }
 export async function message(c:Context,id:string){const m=await c.one(`SELECT m.*,EXISTS(SELECT 1 FROM nook_notification_apps app WHERE app.id=m.author) AS app,CASE WHEN m.retained_body=1 THEN 'Former member' ELSE a.name END AS authorName FROM nook_message_history m JOIN nook_actor_history a ON a.id=m.author WHERE m.id=? AND (EXISTS(SELECT 1 FROM nook_members WHERE conversation=m.conversation AND user=?) OR EXISTS(SELECT 1 FROM nook_notification_apps app WHERE app.id=? AND app.conversation=m.conversation))`,[id,c.uid,c.uid]);if(!m){const source=await c.one(`${importedSelect} WHERE r.id=? AND EXISTS(SELECT 1 FROM nook_members WHERE conversation=r.conversation AND user=?)`,[id,c.uid]);if(!source)fail(404,'Message unavailable');await c.check(source.conversation);return historicalMessage(c,source)}await c.check(m.conversation);const {payload,body_lower,ordinal,author_ordinal,...publicMessage}=m;return (await forwardProjection(c,[{...publicMessage,...(m.retained_body?{immutable:true,retainedSource:'native'}:{}),attachments:await c.rows(`SELECT ${attachmentColumns} FROM nook_attachment_history WHERE message=? ORDER BY position LIMIT 5`,[id],m.conversation)}],m.conversation))[0]}
-export const outcomeSelect=`SELECT o.*,COALESCE((SELECT agent_name||' for '||sponsor_name FROM nook_agent_activity e WHERE e.resource=o.id AND e.version=o.version ORDER BY at DESC LIMIT 1),a.name) AS authorName,CASE WHEN EXISTS(SELECT 1 FROM nook_erased_assignees e WHERE e.outcome=o.id) THEN 'Erased member' ELSE b.name END AS assigneeName,CASE WHEN o.source IS NULL THEN CASE WHEN o.source_version IS NULL THEN 'none' ELSE 'deleted' END WHEN m.version=o.source_version THEN 'current' ELSE 'changed' END AS sourceState FROM nook_outcome_history o LEFT JOIN nook_actor_history a ON a.id=o.author LEFT JOIN nook_actor_history b ON b.id=o.assignee LEFT JOIN nook_messages m ON m.id=o.source`
+export const outcomeSelect=`SELECT o.*,COALESCE((SELECT agent_name||' for '||sponsor_name FROM nook_agent_activity e WHERE e.resource=o.id AND e.version=o.version ORDER BY at DESC LIMIT 1),a.name) AS authorName,CASE WHEN EXISTS(SELECT 1 FROM nook_erased_assignees e WHERE e.outcome=o.id) THEN 'Erased member' ELSE b.name END AS assigneeName,CASE WHEN o.source IS NULL THEN CASE WHEN o.source_version IS NULL THEN 'none' ELSE 'deleted' END WHEN m.version=o.source_version THEN 'current' ELSE 'changed' END AS sourceState,
+ n.id AS evidenceNote,n.title AS evidenceTitle
+ FROM nook_outcome_history o LEFT JOIN nook_actor_history a ON a.id=o.author LEFT JOIN nook_actor_history b ON b.id=o.assignee LEFT JOIN nook_messages m ON m.id=o.source
+ LEFT JOIN nook_decision_evidence e ON e.outcome=o.id LEFT JOIN nook_notes n ON n.id=e.note AND n.conversation=o.conversation AND n.deleted=0`
 export async function outcome(c:Context,id:string){const o=await c.one(`${outcomeSelect} WHERE o.id=? AND EXISTS(SELECT 1 FROM nook_members WHERE conversation=o.conversation AND user=?)`,[id,c.uid]);if(!o)fail(404,'Outcome unavailable');await c.check(o.conversation);return o}
 export async function read(c:Context,action:string,id='',input:Record<string,any>={}){
  if(action==='latestEditable')return latestEditable(c,id,input.thread,async mid=>{const m=await message(c,mid);return (await messageMetadata(c,m.conversation,[m]))[0]})
@@ -76,28 +79,41 @@ async function attention(c:Context,input:Record<string,any>){
  // Each authorized conversation contributes at most 100 candidates per state.
  // Old/done/private history cannot make a page scan an unbounded inbox.
  c.rows(`WITH candidates AS (
- SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='open' AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
+ SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention_items a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='open' AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
  UNION ALL
- SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='snoozed' AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
- ) SELECT a.*,${attentionLevel('a.user','a.conversation')} AS notificationLevel FROM candidates p JOIN nook_attention a ON a.id=p.id ORDER BY a.id LIMIT 100`,[input.after??'',c.uid,input.after??'',c.uid]),
- c.one(`SELECT MIN(deadline) AS deadline FROM (SELECT (SELECT a.snooze_until FROM nook_attention a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='snoozed' AND a.snooze_until>? ORDER BY a.snooze_until LIMIT 1) AS deadline FROM nook_members m WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')})`,[now,c.uid]),
+ SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention_items a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='snoozed' AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
+ ) SELECT a.*,${attentionLevel('a.user','a.conversation')} AS notificationLevel FROM candidates p JOIN nook_attention_items a ON a.id=p.id ORDER BY a.id LIMIT 100`,[input.after??'',c.uid,input.after??'',c.uid]),
+ c.one(`SELECT MIN(deadline) AS deadline FROM (SELECT (SELECT a.snooze_until FROM nook_attention_items a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='snoozed' AND a.snooze_until>? ORDER BY a.snooze_until LIMIT 1) AS deadline FROM nook_members m WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')})`,[now,c.uid]),
  input.after?Promise.resolve({items:[],hasMore:false,deferredCount:0,nextWakeAt:null}):reminderAttention(c),
  input.after?Promise.resolve([]):personalReminderAttention(c),
  ])
  const vacationUntil=settings?.vacation_until??0,scheduleUntil=settings?.schedule_until??0,manualUntil=settings?.dnd_until??0,dndUntil=Math.max(scheduleUntil,manualUntil)||null;let deferredCount=0;const items=[];
  const visible=rows.filter(a=>!(a.state==='snoozed'&&a.snooze_until>now||(dndUntil??0)>now&&a.reason!=='urgent-request'))
  deferredCount=rows.length-visible.length
- const messages=new Map<string,any>(),outcomes=new Map<string,any>()
+ const messages=new Map<string,any>(),outcomes=new Map<string,any>(),reviews=new Map<string,any>()
  await Promise.all([...new Set<string>(visible.map(a=>a.conversation))].map(async conversation=>{
   const scoped=visible.filter(a=>a.conversation===conversation)
-  const [messageRows,outcomeRows]=await Promise.all([
+  const reviewIds=scoped.filter(a=>a.reason==='decision-review').map(a=>a.id)
+  const [messageRows,outcomeRows,reviewRows]=await Promise.all([
    c.rows(`SELECT m.id,m.body,m.deleted,m.parent,m.author,CASE WHEN m.retained_body=1 THEN 'Former member' ELSE o.name END AS authorName,m.payload FROM nook_message_history m JOIN nook_actor_history o ON o.id=m.author WHERE m.id IN (SELECT value FROM json_each(?))`,[JSON.stringify(scoped.flatMap(a=>a.message?[a.message]:[]))],conversation),
    c.rows(`${outcomeSelect} WHERE o.id IN (SELECT value FROM json_each(?))`,[JSON.stringify(scoped.flatMap(a=>a.outcome?[a.outcome]:[]))],conversation),
+   reviewIds.length?c.rows(`SELECT r.id,n.id AS note,n.thread,prev.version AS oldVersion,prev.title AS oldTitle,prev.created AS oldCreated,
+    next.version AS newVersion,next.title AS newTitle,next.created AS newCreated
+    FROM nook_decision_reviews r JOIN nook_notes n ON n.id=r.note AND n.conversation=r.conversation AND n.deleted=0
+    JOIN nook_note_versions prev ON prev.note=n.id AND prev.version=r.note_version-1 AND prev.deleted=0
+    JOIN nook_note_versions next ON next.note=n.id AND next.version=r.note_version AND next.deleted=0
+    WHERE r.id IN (SELECT value FROM json_each(?)) AND r.conversation=? AND r.user=? AND r.state<>'done'`,[JSON.stringify(reviewIds),conversation,c.uid],conversation):[],
   ])
   for(const {payload,...m} of messageRows)messages.set(m.id,{...m,urgentReason:m.deleted?null:JSON.parse(payload).urgentReason??null})
   for(const o of outcomeRows)outcomes.set(o.id,o)
+  for(const {id,...review} of reviewRows)reviews.set(id,review)
  }))
- for(const a of visible){if(a.outcome&&!outcomes.has(a.outcome))fail(404,'Outcome unavailable');items.push({...a,explanation:a.notificationLevel==='nothing'?'Device and email alerts suppressed by your level':'',message:messages.get(a.message)??null,outcome:outcomes.get(a.outcome)??null})}
+ for(const a of visible){
+  const review=reviews.get(a.id),outcome=outcomes.get(a.outcome)??null
+  if(a.reason==='decision-review'&&(!review||outcome?.evidenceNote!==review.note||outcome.status!=='recorded'))continue
+  if(a.outcome&&!outcome)fail(404,'Outcome unavailable')
+  items.push({...a,...(review?{decisionReview:review}:{}),explanation:a.reason!=='decision-review'&&a.notificationLevel==='nothing'?'Device and email alerts suppressed by your level':'',message:messages.get(a.message)??null,outcome})
+ }
 
  const heldItems=rows.filter(a=>!visible.includes(a)).map(a=>({id:a.id,conversation:a.conversation,explanation:vacationUntil>now&&a.reason!=='urgent-request'?'Held until '+new Date(vacationUntil).toISOString()+' by your vacation':scheduleUntil>now&&a.reason!=='urgent-request'?'Held until '+new Date(scheduleUntil).toISOString()+' by your quiet schedule':a.state==='snoozed'&&a.snooze_until>now?'Held until '+new Date(a.snooze_until).toISOString()+' by your item snooze':'Held until '+new Date(manualUntil).toISOString()+' by your quiet snooze'}))
  const deadlines=[settings?.next_change,wake?.deadline,dndUntil,reminders.nextWakeAt].filter((value):value is number=>typeof value==='number'&&value>now);

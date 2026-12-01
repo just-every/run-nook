@@ -1910,8 +1910,8 @@ Core · push-further · **partial** · Cites BASE-AGENT-007, BASE-AGENT-008 · R
 1. Record a decision, change its linked authorized project/document to contradict it and produce a source-cited proposal for the original author.
 2. Make one source private and one stale, dismiss a false positive and revise the decision as its author; under the held company policy deny an unapproved commitment revision or another author's revision and any wider audience leak.
 
-**Evidence.** `src/platform/storage/outcomes.ts`; `src/platform/storage/outcome-history.ts`; `tests/storage-flows.mjs`
-**Gap.** Human versioned decisions and source links ship; contradiction monitoring and proposed agent resolution are missing.
+**Evidence.** `src/platform/storage/outcomes.ts`; `src/notes/decision-review.ts`; `src/chat/AttentionView.tsx`; `tests/notes-journey.mjs`
+**Gap.** Decision authors can link same-channel notes and receive one dismissible, version-cited review per edit while authorized. The existing revision form rejects stale decision versions. Agent contradiction detection, external evidence, proposed resolutions and affected-participant routing remain missing.
 
 #### NOOK-057 — Calm follow-through across linked systems
 

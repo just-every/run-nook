@@ -27,6 +27,12 @@ export async function listNotes(c:Context,conversation:string,input:unknown={}){
  const rows=await c.rows(`SELECT ${noteColumns} FROM nook_notes WHERE conversation=? AND thread IS ? AND id>? AND deleted=0 ORDER BY id LIMIT 51`,[conversation,thread,after],conversation)
  return {items:rows.slice(0,50).map(projectNote),cursor:rows.length>50?rows[49].id:null}
 }
+export async function decisionEvidenceNotes(c:Context,conversation:string,after:string|null){
+ noteId(conversation)
+ const rows=await c.rows<{id:string;title:string}>(`SELECT n.id,n.title FROM nook_notes n JOIN nook_conversations cv ON cv.id=n.conversation
+ WHERE n.conversation=? AND cv.kind<>'dm' AND n.deleted=0 AND n.id>? ORDER BY n.id LIMIT 51`,[conversation,after===null?'':noteId(after)],conversation)
+ return {items:rows.slice(0,50),cursor:rows.length>50?rows[49].id:null}
+}
 export async function noteHistory(c:Context,conversation:string,id:string,input:unknown={}){
  const query=exact(input,[],['before']),before=query.before===undefined?Number.MAX_SAFE_INTEGER:version(query.before)
  await getNote(c,conversation,id)

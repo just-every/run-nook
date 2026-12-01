@@ -129,7 +129,7 @@ export function ConversationView({users,conversations,filesRevision,recapOpened,
   </div>
  </>
  const followed=data.preferences.threads.includes(root?.id||'')
- const showLatest=Boolean(data.rootWindow.hasNewer||route.before||route.focus&&route.focus!==route.thread&&!data.outcomes.some(o=>o.id===route.focus)||route.landing&&data.rootWindow.target)
+ const showLatest=Boolean(data.rootWindow.hasNewer||route.before||!showNotes&&route.focus&&route.focus!==route.thread&&!data.outcomes.some(o=>o.id===route.focus)||route.landing&&data.rootWindow.target)
  const showLatestReplies=Boolean(data.threadWindow?.hasNewer||route.threadBefore||route.landing&&data.rootWindow.target?.parent)
  const recap=recapOpened&&<RecapPanel onClose={closeRecap} conversation={c.id} thread={route.thread} revision={c.seq} privateSignal={privateSignal} onOpen={(focus,thread)=>navigate({view:'chat',conversation:c.id,focus,thread:thread??focus,panel:null,before:null,threadBefore:null})}/>
  return <div className={'body-grid'+(route.thread?' has-thread':'')+(showOutcomes||showNotes||showFiles?' showing-outcomes':'')}>
@@ -148,7 +148,7 @@ export function ConversationView({users,conversations,filesRevision,recapOpened,
   </section>
   <aside className="decisions" id="decisions-panel" aria-label={route.thread?'Thread':'Decisions and requests'}>
    {route.thread&&recap}
-   {showFiles?<section className="conversation-files-panel" aria-label="Conversation files"><div className="panel-bar"><h2>Files</h2><button className="text-button" onClick={()=>navigate({panel:null})}>Close files</button></div><FilesView conversations={conversations} users={users} user={user} conversation={c.id} revision={filesRevision} privateSignal={privateSignal} onError={onError} onOpen={(conversation,focus,thread)=>navigate({view:'chat',conversation,focus:focus||null,thread:thread||focus||null,panel:null,before:null,threadBefore:null})}/></section>:showNotes?<NotesPanel conversation={c.id} thread={route.thread} request={request} people={data.members} onClose={()=>navigate({panel:null})}/>:route.thread&&root&&!showOutcomes?<>
+   {showFiles?<section className="conversation-files-panel" aria-label="Conversation files"><div className="panel-bar"><h2>Files</h2><button className="text-button" onClick={()=>navigate({panel:null})}>Close files</button></div><FilesView conversations={conversations} users={users} user={user} conversation={c.id} revision={filesRevision} privateSignal={privateSignal} onError={onError} onOpen={(conversation,focus,thread)=>navigate({view:'chat',conversation,focus:focus||null,thread:thread||focus||null,panel:null,before:null,threadBefore:null})}/></section>:showNotes?<NotesPanel conversation={c.id} thread={route.thread} focus={route.focus} request={request} people={data.members} onClose={()=>navigate({panel:null,focus:null})}/>:route.thread&&root&&!showOutcomes?<>
     <div className="panel-bar thread-bar"><button className="icon-button" data-tooltip="Back to conversation" aria-label="Back to conversation" onClick={back}><IconBack/><span className="sr-only">Back</span></button><h2>Thread</h2>{(!root.immutable||Boolean(root.provenance))&&<button className="soft-button" onClick={()=>void mutate(`messages/${root.id}/follow`,{follow:!followed}).catch(()=>{})}><IconBell/>{followed?'Unfollow thread':'Follow thread'}</button>}</div>
     <div className="log-frame">
      <div className="message-log thread-log" ref={threadLog} role="region" aria-label="Thread messages" tabIndex={0}>

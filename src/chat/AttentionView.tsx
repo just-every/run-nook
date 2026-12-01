@@ -4,7 +4,7 @@ import '../app-style/attention.css'
 import type {Attention,AttentionItem,Conversation,Outcome,Person} from './types'
 import {OutcomeCard} from './OutcomeCard'
 import {NookMark} from '../brand/NookMark'
-const reasonText=(item:AttentionItem)=>item.reason==='broadcast'?'A channel-wide mention':item.reason==='keyword'?'A message with one of your keywords':item.reason==='urgent-request'?(item.message?.authorName?item.message.authorName+' needs you urgently':'Needs you urgently'):item.reason==='commitment-proposal'?'A request for you':item.reason==='commitment-update'?'An update for you':item.reason==='mention'?'You were mentioned':'A new reply'
+const reasonText=(item:AttentionItem)=>item.reason==='decision-review'?'Evidence note changed':item.reason==='broadcast'?'A channel-wide mention':item.reason==='keyword'?'A message with one of your keywords':item.reason==='urgent-request'?(item.message?.authorName?item.message.authorName+' needs you urgently':'Needs you urgently'):item.reason==='commitment-proposal'?'A request for you':item.reason==='commitment-update'?'An update for you':item.reason==='mention'?'You were mentioned':'A new reply'
 export function AttentionView({attention,user,conversations,onOpen,onAction,onDiscuss,onRevise,mutate}:{attention:Attention;user:Person;conversations:Conversation[];onOpen:(conversation:string,message?:string|null,thread?:string|null)=>void;onAction:(o:Outcome,action:string)=>Promise<unknown>;onDiscuss:(o:Outcome)=>void;onRevise:(o:Outcome)=>void;mutate:(path:string,data:unknown,method?:string)=>Promise<unknown>}) {
  const act=(path:string,input:unknown,method?:string)=>void mutate(path,input,method).catch(()=>{})
  const discuss=(item:AttentionItem)=>onOpen(item.conversation,item.message?.id||item.outcome?.source||item.outcome?.id,item.message?.parent)
@@ -23,8 +23,19 @@ export function AttentionView({attention,user,conversations,onOpen,onAction,onDi
   {attention.personalReminders?.map(r=><article className="attention-card" key={r.id} aria-label="Personal reminder"><div className="attention-context">Reminder · {formatTime(r.next_due,{timeZone:r.zone})} · {r.zone}</div><p className="message-body">{r.text}</p><div className="card-actions"><button className="soft-button" onClick={()=>act('reminders/'+r.id,{version:r.version,action:'complete'},'PATCH')}>Complete reminder</button><button className="soft-button" onClick={()=>act('reminders/'+r.id,{version:r.version,action:'snooze',until:Date.now()+20*60000},'PATCH')}>Snooze 20 minutes</button>{r.conversation&&r.source&&r.source_kind==='message'&&<button className="soft-button" onClick={()=>onOpen(r.conversation!,r.source)}>Open source</button>}</div></article>)}
   {attention.items.map(item=><article key={item.id} id={'attention-'+item.id} className="attention-card reveal-host"><div className="attention-context">{conversations.find(c=>c.id===item.conversation)?.name||'Conversation'} · <span>{reasonText(item)}</span></div>
    {item.explanation&&<p className="muted">{formatTimeText(item.explanation)}</p>}
-   {item.outcome?<OutcomeCard outcome={item.outcome} user={user} onAction={onAction} onDiscuss={onDiscuss} onRevise={onRevise}>{triage(item)}</OutcomeCard>:<><p className="message-body">{item.message?.deleted?'Message deleted':item.message?.body||'This message is no longer available.'}</p>{item.message?.urgentReason&&<p className="urgent-reason">{item.message.urgentReason}</p>}<div className="card-actions"><button className="soft-button" onClick={()=>discuss(item)}>Discuss</button>{triage(item)}</div></>}
+   {item.decisionReview&&item.outcome?<DecisionReviewCard review={item.decisionReview} outcome={item.outcome} onRevise={onRevise}>{triage(item)}</DecisionReviewCard>:item.outcome?<OutcomeCard outcome={item.outcome} user={user} onAction={onAction} onDiscuss={onDiscuss} onRevise={onRevise}>{triage(item)}</OutcomeCard>:<><p className="message-body">{item.message?.deleted?'Message deleted':item.message?.body||'This message is no longer available.'}</p>{item.message?.urgentReason&&<p className="urgent-reason">{item.message.urgentReason}</p>}<div className="card-actions"><button className="soft-button" onClick={()=>discuss(item)}>Discuss</button>{triage(item)}</div></>}
   </article>)}
   {!attention.items.length&&!attention.heldItems?.length&&!attention.reminders?.items.length&&!attention.personalReminders?.length&&<div className="empty-state"><NookMark/><h3>You're all caught up</h3><p>New requests and replies will appear here.</p></div>}
  </div></section>
+}
+function DecisionReviewCard({review,outcome,onRevise,children}:{review:NonNullable<AttentionItem['decisionReview']>;outcome:Outcome;onRevise:(o:Outcome)=>void;children:React.ReactNode}){
+ const href='/app?'+new URLSearchParams({view:'chat',conversation:outcome.conversation,panel:'notes',focus:review.note,...(review.thread?{thread:review.thread}:{})})
+ return <>
+  <p className="message-body">{outcome.body}</p>
+  <ul className="decision-review-sources" aria-label="Evidence note versions">
+   <li>{review.oldTitle} · Version {review.oldVersion} · <time dateTime={review.oldCreated}>{formatTime(review.oldCreated)}</time></li>
+   <li>{review.newTitle} · Version {review.newVersion} · <time dateTime={review.newCreated}>{formatTime(review.newCreated)}</time></li>
+  </ul>
+  <div className="card-actions"><button className="soft-button" onClick={()=>onRevise(outcome)}>Revise decision</button><a className="soft-button" href={href}>Open note</a>{children}</div>
+ </>
 }
