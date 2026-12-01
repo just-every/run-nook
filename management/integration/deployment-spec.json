@@ -532,6 +532,12 @@
       "name": "0108_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0109_request_followups.sql",
+      "sha256": "95453f2fbca2b9567be0a7f38b74ee96e73f5ca53e4c396b6a4b79dca6de4160",
+      "sql": "CREATE INDEX nook_outcome_due ON nook_outcomes(assignee,deadline)\n WHERE kind='commitment' AND status IN ('proposed','accepted') AND deadline IS NOT NULL;\n\n-- An absent row is open. A row with no snooze date is dismissed for this version.\nCREATE TABLE nook_request_followups (\n outcome TEXT PRIMARY KEY REFERENCES nook_outcomes(id) ON DELETE CASCADE,\n version INTEGER NOT NULL CHECK(version > 0),\n snooze_until INTEGER CHECK(snooze_until > 0)\n);\n\nCREATE TRIGGER nook_request_followup_superseded AFTER UPDATE OF version,assignee ON nook_outcomes\n WHEN OLD.version<>NEW.version OR OLD.assignee IS NOT NEW.assignee\n BEGIN\n  DELETE FROM nook_request_followups WHERE outcome=OLD.id;\n END;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

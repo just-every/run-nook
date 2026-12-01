@@ -14,7 +14,8 @@ import {readConversationNotify,conversationNotifyExceptions} from '../../team/co
 import {channelColumns} from '../../team/channel-policy'
 import {allowedGrant,productAccess,visibleIdentity} from '../../team/access'
 import {fail,text} from '../../family/team-chat/domain'
-import {Context} from './context'
+import {Context,conversationAccess} from './context'
+import {datedRequest,requestDay,requestFollowupChoices,requestFollowupPrefix,requestFollowupWake} from './request-followups'
 import {messageReactions} from '../../team/reactions.server'
 import {historyPage} from './history'
 import {mixedWindow} from '../../imports/window'
@@ -70,19 +71,31 @@ export async function read(c:Context,action:string,id='',input:Record<string,any
 }
 export async function search(c:Context,input:Record<string,any>,source:'native'|'imported'='native'){return mixedSearch(c,input,source)}
 async function attention(c:Context,input:Record<string,any>){
- const now=Date.now();await syncQuiet(c.db,now,c.uid)
- const [settings,rows,wake,reminders,personal]=await Promise.all([
+ const now=Date.now(),after=input.after??''
+ const [{today,zone}]=await Promise.all([requestDay(c,now),syncQuiet(c.db,now,c.uid)])
+ // While the follow-up represents this request, keep the original proposal
+ // notice from duplicating it or resurfacing after follow-up triage.
+ const ordinary=`(a.reason<>'commitment-proposal' OR a.outcome NOT IN (SELECT outcome FROM due_requests))`
+ const [settings,rows,wake,reminders,personal,requestWakes]=await Promise.all([
  c.one('SELECT (SELECT dnd_until FROM nook_settings WHERE user=?) AS dnd_until,(SELECT quiet_until FROM nook_quiet_schedules WHERE user=?) AS schedule_until,(SELECT next_change FROM nook_quiet_schedules WHERE user=?) AS next_change,(SELECT ends FROM nook_vacations WHERE user=? AND starts<=? AND ends>?) AS vacation_until',[c.uid,c.uid,c.uid,c.uid,now,now]),
  // Each authorized conversation contributes at most 100 candidates per state.
  // Old/done/private history cannot make a page scan an unbounded inbox.
- c.rows(`WITH candidates AS (
- SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='open' AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
+ c.rows(`WITH due_requests AS (
+ SELECT '${requestFollowupPrefix}'||o.id||':'||o.version AS id,o.assignee AS user,o.conversation,NULL AS event_seq,NULL AS message,o.id AS outcome,
+ CASE o.status WHEN 'proposed' THEN 'request-awaiting-agreement-overdue' ELSE 'commitment-overdue' END AS reason,
+ CASE WHEN f.outcome IS NULL THEN 'open' WHEN f.snooze_until IS NULL THEN 'done' ELSE 'snoozed' END AS state,
+ f.snooze_until,NULL AS created,o.version AS followupVersion
+ FROM nook_outcomes o ${requestFollowupChoices} WHERE o.assignee=? AND ${datedRequest} AND o.deadline<? AND ${conversationAccess('o.conversation','o.assignee')}
+ ), candidates AS (
+ SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='open' AND ${ordinary} AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
  UNION ALL
- SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='snoozed' AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
- ) SELECT a.*,${attentionLevel('a.user','a.conversation')} AS notificationLevel FROM candidates p JOIN nook_attention a ON a.id=p.id ORDER BY a.id LIMIT 100`,[input.after??'',c.uid,input.after??'',c.uid]),
+ SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='snoozed' AND ${ordinary} AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}
+ ) SELECT a.*,NULL AS followupVersion,${attentionLevel('a.user','a.conversation')} AS notificationLevel FROM candidates p JOIN nook_attention a ON a.id=p.id
+ UNION ALL SELECT r.*,NULL AS notificationLevel FROM due_requests r WHERE r.state<>'done' AND r.id>? ORDER BY id LIMIT 100`,[c.uid,today,after,c.uid,after,c.uid,after]),
  c.one(`SELECT MIN(deadline) AS deadline FROM (SELECT (SELECT a.snooze_until FROM nook_attention a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='snoozed' AND a.snooze_until>? ORDER BY a.snooze_until LIMIT 1) AS deadline FROM nook_members m WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')})`,[now,c.uid]),
  input.after?Promise.resolve({items:[],hasMore:false,deferredCount:0,nextWakeAt:null}):reminderAttention(c),
  input.after?Promise.resolve([]):personalReminderAttention(c),
+ requestFollowupWake(c,now,today,zone),
  ])
  const vacationUntil=settings?.vacation_until??0,scheduleUntil=settings?.schedule_until??0,manualUntil=settings?.dnd_until??0,dndUntil=Math.max(scheduleUntil,manualUntil)||null;let deferredCount=0;const items=[];
  const visible=rows.filter(a=>!(a.state==='snoozed'&&a.snooze_until>now||(dndUntil??0)>now&&a.reason!=='urgent-request'))
@@ -97,9 +110,14 @@ async function attention(c:Context,input:Record<string,any>){
   for(const {payload,...m} of messageRows)messages.set(m.id,{...m,urgentReason:m.deleted?null:JSON.parse(payload).urgentReason??null})
   for(const o of outcomeRows)outcomes.set(o.id,o)
  }))
- for(const a of visible){if(a.outcome&&!outcomes.has(a.outcome))fail(404,'Outcome unavailable');items.push({...a,explanation:a.notificationLevel==='nothing'?'Device and email alerts suppressed by your level':'',message:messages.get(a.message)??null,outcome:outcomes.get(a.outcome)??null})}
+ for(const {followupVersion,...a} of visible){
+  const current=outcomes.get(a.outcome)??null
+  if(followupVersion!==null&&(current?.version!==followupVersion||current.assignee!==c.uid))continue
+  if(a.outcome&&!current)fail(404,'Outcome unavailable')
+  items.push({...a,explanation:a.notificationLevel==='nothing'?'Device and email alerts suppressed by your level':'',message:messages.get(a.message)??null,outcome:current})
+ }
 
  const heldItems=rows.filter(a=>!visible.includes(a)).map(a=>({id:a.id,conversation:a.conversation,explanation:vacationUntil>now&&a.reason!=='urgent-request'?'Held until '+new Date(vacationUntil).toISOString()+' by your vacation':scheduleUntil>now&&a.reason!=='urgent-request'?'Held until '+new Date(scheduleUntil).toISOString()+' by your quiet schedule':a.state==='snoozed'&&a.snooze_until>now?'Held until '+new Date(a.snooze_until).toISOString()+' by your item snooze':'Held until '+new Date(manualUntil).toISOString()+' by your quiet snooze'}))
- const deadlines=[settings?.next_change,wake?.deadline,dndUntil,reminders.nextWakeAt].filter((value):value is number=>typeof value==='number'&&value>now);
+ const deadlines=[settings?.next_change,wake?.deadline,dndUntil,reminders.nextWakeAt,...requestWakes].filter((value):value is number=>typeof value==='number'&&value>now);
  return {items,heldItems,vacationUntil,scheduleUntil,manualUntil,personalReminders:(dndUntil??0)>now?[]:personal,reminders:{items:reminders.items,hasMore:reminders.hasMore},deferredCount:deferredCount+reminders.deferredCount+((dndUntil??0)>now?personal.length:0),dndUntil,observedAt:now,nextWakeAt:deadlines.length?Math.min(...deadlines):null,cursor:rows.at(-1)?.id??input.after??'',hasMore:rows.length===100,deferredCountScope:'this page'}
 }
