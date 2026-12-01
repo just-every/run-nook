@@ -7,7 +7,35 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {sourceDoor} from './import-fixture.mjs'
 import {eicar} from './scanner-edge.mjs'
 
-export async function filesJourney({owner,registered,post,patch,get,request,check,restart,origin,sql,validateArchive,setScannerAvailable}){
+export async function filesJourney({owner,registered,post,patch,get,request,check,restart,origin,sql,validateArchive,setScannerAvailable,setScannerResponse}){
+ await check('NOOK-111 a slow scanner and a generic HTTP success cannot release a file',async()=>{
+  const room=(await post('/api/conversations',{name:'Synthetic scanner response checks',kind:'private',participants:[]})).data;
+  const upload=name=>post('/api/conversations/'+room.id+'/attachments',{name,mime:'text/plain',data:'Y2xlYW4K',intent:crypto.randomUUID()});
+  const files=[];
+  let release;
+  const slowResponse=new Promise(resolve=>{release=resolve});
+  try{
+   setScannerResponse(()=>new Response(null,{status:204}));
+   const {data:unrecognized}=await upload('unrecognized.txt');
+   files.push(unrecognized);
+   assert.equal(unrecognized.scan_status,'scanning');
+   await get('/api/attachments/'+unrecognized.id+'/download',owner.cookie,423);
+
+   setScannerResponse(()=>slowResponse);
+   const timeout=AbortSignal.timeout(10_000);
+   const {data:slow}=await Promise.race([
+    upload('slow.txt'),
+    new Promise((_,reject)=>timeout.addEventListener('abort',()=>reject(Error('Upload waited for the scanner to respond')),{once:true})),
+   ]);
+   files.push(slow);
+   assert.equal(slow.scan_status,'scanning');
+   await get('/api/attachments/'+slow.id+'/preview',owner.cookie,423);
+  }finally{
+   release(new Response(null,{status:503}));
+   setScannerResponse(undefined);
+   for(const file of files)await patch('/api/attachments/'+file.id,{delete:true});
+  }
+ });
  await check('NOOK-111 native and resumable attachments open only after a clean scan',async()=>{
   const base=typeof origin==='function'?origin():origin;
   const recipient=await registered('ScanRecipient'),outsider=await registered('ScanOutsider');
@@ -64,10 +92,7 @@ export async function filesJourney({owner,registered,post,patch,get,request,chec
       // Advance only the retry clock. Both the alarm and the upload retry must
       // obtain a fresh verdict for the same stored object.
       await sql(`UPDATE nook_attachments SET scan_after=0 WHERE id='${file.id}'`);
-      if(path==='binary'){
-       const {data:reservation}=await post(conversation+'/uploads',{name:'wake-scanner.txt',mime:'text/plain',size:clean.length,sha256:createHash('sha256').update(clean).digest('hex'),intent:crypto.randomUUID()});
-       await patch('/api/attachments/'+reservation.id,{delete:true});
-      }else{
+      if(path==='resumable'){
        const retried=await uploaded.retry();
        assert.equal(retried.id,file.id);
        assert.equal(retried.scan_status,'clean');

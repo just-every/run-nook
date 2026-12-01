@@ -109,8 +109,10 @@ the settings to the checkout's private `.dev.vars` after setup and restart
 `rer dev`. Local development also accepts an HTTP loopback URL.
 
 During an outage the workspace automatically retries pending files while
-the scanner is configured. The uploader can also retry the same upload
-intent after service returns. A quarantined attachment can be removed
+the scanner is configured and resumes pending work after configuration
+is added. Longer scans continue in the background after upload.
+The uploader can also retry the same upload intent after service returns.
+A quarantined attachment can be removed
 through the ordinary file removal control. A clean result means ClamAV
 detected no known signature in that scan.
 

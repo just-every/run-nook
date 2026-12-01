@@ -93,7 +93,11 @@ export function attachmentScanner({socketPath,token}) {
    catch { status = 503 }
    finally { active-- }
   }
-  response.writeHead(status,{'Cache-Control':'no-store'})
+  const headers = {'Cache-Control':'no-store'}
+  if (status === 204) headers['X-Nook-Scan-Result'] = 'clean'
+  if (status === 422) headers['X-Nook-Scan-Result'] = 'quarantined'
+  if (status === 413 || status === 415) headers['X-Nook-Scan-Result'] = 'failed'
+  response.writeHead(status,headers)
   response.end()
  })
  return server

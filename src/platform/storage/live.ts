@@ -51,10 +51,23 @@ export class ChatHub extends DurableObject<StorageBindings>{
  // Bring the one alarm forward, never later: steady hints must not keep postponing
  // a due notification send or retry.
  async soon(delay:number){const at=Date.now()+delay,current=await this.ctx.storage.getAlarm();if(current===null||current>at)await this.ctx.storage.setAlarm(at)}
+ private scanning=false
+ private async scanAttachments(){
+  if(this.scanning)return this.soon(1000)
+  this.scanning=true
+  try{
+   if(await drainAttachmentScans(this.env,delay=>this.soon(delay)))await this.broadcast()
+  }catch{
+   console.error('Attachment scan pass failed')
+   await this.soon(60_000)
+  }finally{
+   this.scanning=false
+  }
+ }
  async alarm(){
   // Durable periodic frontier comparison repairs a lost final hint while clients
   // remain connected. D1 replay, never the hint, decides which events are missing.
-  const scans=drainAttachmentScans(this.env).catch(()=>{console.error('Attachment scan pass failed');return Date.now()+60_000});
+  this.ctx.waitUntil(this.scanAttachments());
   let personalNext:number|null=null;try{personalNext=await drainReminders(this.env)}catch{console.error('Reminder scheduling failed');personalNext=Date.now()+60_000}
   let scheduleNext:number|null=null;try{scheduleNext=await drainSchedules(this.env)}catch{console.error('Scheduled message pass failed');scheduleNext=Date.now()+60_000}
   let reminderNext:number|null=null;try{reminderNext=await drainSavedReminders(this.env)}catch{console.error('Saved reminder scheduling failed');reminderNext=Date.now()+60_000}
@@ -68,8 +81,7 @@ export class ChatHub extends DurableObject<StorageBindings>{
   const live=this.ctx.getWebSockets().length||(await this.env.DB.prepare('SELECT object_key FROM nook_object_deletes UNION ALL SELECT operation FROM nook_erasure_work LIMIT 1').first())?Date.now()+1000:null
   const multipart=await this.env.DB.prepare('SELECT MIN(expires) AS expires FROM nook_multipart_uploads').first<{expires:number|null}>();
   const multipartNext=multipart?.expires==null?null:Math.max(multipart.expires,Date.now()+60000);
-  const scanNext=await scans;
-  const at=[multipartNext,scanNext,live,next,pushNext,reminderNext,scheduleNext,personalNext,digestNext].filter((value):value is number=>value!==null);if(at.length)await this.soon(Math.max(Math.min(...at)-Date.now(),1000))
+  const at=[multipartNext,live,next,pushNext,reminderNext,scheduleNext,personalNext,digestNext].filter((value):value is number=>value!==null);if(at.length)await this.soon(Math.max(Math.min(...at)-Date.now(),1000))
  }
  async webSocketMessage(socket:WebSocket){await this.deliver(socket,true)}
  // The configured compatibility date lets the runtime complete the close handshake.

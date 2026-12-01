@@ -50,10 +50,22 @@ export async function filesBrowser({origin,owner,member,destination,sql,setScann
     }
     const uploadPage=await context.newPage();
     try{
+     await uploadPage.goto(base+'/app?conversation='+room.id);
+     if(width===1440){
+      setScannerAvailable(false);
+      try{
+       const staged=uploadPage.getByRole('group',{name:'scanner-recovery.txt',exact:true});
+       await uploadPage.getByLabel('Attach file',{exact:true}).setInputFiles({name:'scanner-recovery.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic draft scan')});
+       await expect(staged.getByRole('status')).toContainText('Scanning');
+       setScannerAvailable(true);
+       await expect(staged.getByRole('status')).toContainText('Clean',{timeout:15_000});
+       await staged.getByRole('button',{name:'Discard file',exact:true}).click();
+       await expect(staged).toHaveCount(0);
+      }finally{setScannerAvailable(true)}
+     }
      const content=Buffer.alloc(8*1024*1024+17,65),filename='synthetic-nook-resume-'+width+'.zip';let dropped=false,firstParts=0;
      uploadPage.on('request',request=>{if(/\/api\/uploads\/[^/]+\/parts\/1$/.test(new URL(request.url()).pathname))firstParts++});
      await uploadPage.route('**/api/uploads/*/parts/2',async route=>{if(!dropped){dropped=true;await route.abort()}else await route.continue()});
-     await uploadPage.goto(base+'/app?conversation='+room.id);
      const interrupted=uploadPage.waitForEvent('requestfailed',{predicate:request=>/\/api\/uploads\/[^/]+\/parts\/2$/.test(new URL(request.url()).pathname)});
      await uploadPage.getByLabel('Attach file',{exact:true}).setInputFiles({name:filename,mimeType:'application/zip',buffer:content});
      await interrupted;await expect(uploadPage.getByRole('button',{name:'Retry upload',exact:true})).toBeEnabled();assert.equal(dropped,true);

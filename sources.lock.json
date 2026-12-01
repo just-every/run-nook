@@ -1633,7 +1633,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "5686400786da8c5b4abdc3379b09929267e56b0ee2792349d1b78e0db31d058e",
+      "sha256": "33ac73de3aa3e3bd3323d62ac2218679b6891e339f4b14b5b746728b4a2f2c0e",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1749,7 +1749,7 @@
       "executable": false
     },
     "scripts/attachment-scanner.mjs": {
-      "sha256": "45213ab85f65d15e1a8fe398707139aa6382d82a8f56cb5f505c0c60f511e771",
+      "sha256": "59c6e0b07e678c7b4402df5b7231f9a72131507e9ba999092eda0687ffecc298",
       "executable": false
     },
     "scripts/BASE-LICENSE": {
@@ -5609,7 +5609,7 @@
       "executable": false
     },
     "src/chat/Composer.tsx": {
-      "sha256": "68d32f62006bafe87e15abe8e306c56280f8b11cfd16ae206528dffe69020b4f",
+      "sha256": "021f4f0651c8884a1f4e677c5920fcfd8724b84cce1848f4b0d3c979c5592e28",
       "executable": false
     },
     "src/chat/composition/composition.css": {
@@ -6245,7 +6245,7 @@
       "executable": false
     },
     "src/files/scanner.server.ts": {
-      "sha256": "211fe02c558f67a8f8a20aa1ff37441a2522894eec93c9a8ffb8d9b02acc950e",
+      "sha256": "d0f49a686d5c5b8cd8e5437bc3b48fe528dd008caa0d76ec105c930c538cc8e1",
       "executable": false
     },
     "src/files/server.ts": {
@@ -7237,7 +7237,7 @@
       "executable": false
     },
     "src/platform/storage/live.ts": {
-      "sha256": "36de315a9f358aa2deb14e98831409f143d6704b78f8367bcc02419a793e3a67",
+      "sha256": "a4a2f2eedea6a6726c76c039f05981a8842c59e6b289c1448254f33f809c98f8",
       "executable": false
     },
     "src/platform/storage/message-statements.ts": {
@@ -8245,11 +8245,11 @@
       "executable": false
     },
     "tests/files-browser.mjs": {
-      "sha256": "4d24b1a0bafc21987e0153066e14c3c599f7b0d5487696fc26d0d64cf2645e6f",
+      "sha256": "bb10a6c65bd66ec824330e0e127ab5f300f5a122dd79eb9dc9b7b57bd58348d0",
       "executable": false
     },
     "tests/files.mjs": {
-      "sha256": "41a2c70ad312b8f0df54aee5efeebab54cbd238880e199b22d354ead0bf43606",
+      "sha256": "8a6b49cbda86c29889ea8f7d11d0828557acc042a45b8c22825d1e5e8490f432",
       "executable": false
     },
     "tests/google-chat-import/browser.mjs": {
@@ -8697,7 +8697,7 @@
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "49c2da309e2dfb8ecfeee415c5faee360be4029f4cadead58f26fdb2636c7eb3",
+      "sha256": "b8b9f3140e2df5461fa6b64d28763a96a17359389eff9151db172f9e703af8a3",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {
@@ -8713,7 +8713,7 @@
       "executable": false
     },
     "tests/scanner-edge.mjs": {
-      "sha256": "b7ddd5f5beb7aaf86fdeff67d71ff89c0161e1536720fc3c26b9009b0f1343d6",
+      "sha256": "0d9aa8ef56b94aa84588d13e3af45a6cd51596e8c5530b028824927ca2c7d7fd",
       "executable": false
     },
     "tests/scheduled-browser.mjs": {

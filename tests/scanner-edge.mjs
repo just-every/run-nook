@@ -21,7 +21,7 @@ export function cleanScanner(mock) {
   if (String(url)!==endpoint) return networkFetch(url,options)
   assert.ok(options.headers.Authorization==='Bearer '+bindings.NOOK_SCANNER_TOKEN)
   await options.body.cancel()
-  return new Response(null,{status:204})
+  return new Response(null,{status:204,headers:{'X-Nook-Scan-Result':'clean'}})
  })
  return {bindings,close:()=>scannerFetch.mock.restore()}
 }
@@ -77,12 +77,17 @@ export async function scannerEdge() {
  const server = attachmentScanner({socketPath,token}).listen(0,'127.0.0.1')
  await once(server,'listening')
  const local = 'http://127.0.0.1:'+server.address().port+'/scan'
- let available = true
+ let available = true, override
  return {
   endpoint,
   bindings:{NOOK_SCANNER_URL:endpoint,NOOK_SCANNER_TOKEN:token},
   setAvailable(value){available=value},
+  setResponse(value){override=value},
   async fetch(request) {
+   if (override) {
+    await request.body?.cancel()
+    return override()
+   }
    if (!available) {
     await request.body?.cancel()
     return new Response(null,{status:503})
