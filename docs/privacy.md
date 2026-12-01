@@ -2,6 +2,8 @@
 
 Nook checks the current sign-in session and current conversation membership for private reads and writes.
 
+In **You → Active sessions**, you can see your browser sessions and sign out any other browser, or all of them at once. Signing out a browser ends its access and removes its Web Push registration. The session list shows browser and OS labels, region and country when available, and the last time the browser loaded workspace data.
+
 ## Who can see a conversation
 
 People can read a channel only while they are members. Direct conversations have fixed participants, and owner or admin status does not let someone read another person's direct messages. The Team screen shows workspace identities and channel access to authorized owners and admins.

@@ -14,15 +14,31 @@ export function operatorAuth(bindings:Bindings){return createConfiguredAuth(bind
 
 export type BrowserSession={id:string;current:boolean;browser:string|null;os:string|null;location:string|null;method:string;lastSeen:number|null;createdAt:number}
 
+const browsers=[
+ [/Edg(?:A|iOS)?\//,'Edge'],
+ [/OPR\/|Opera\//,'Opera'],
+ [/Firefox\/|FxiOS\//,'Firefox'],
+ [/Chrome\/|CriOS\//,'Chrome'],
+ [/Safari\//,'Safari'],
+] as const
+const systems=[
+ [/iPhone|iPad|iPod/,'iOS'],
+ [/Android/,'Android'],
+ [/Windows/,'Windows'],
+ [/CrOS/,'ChromeOS'],
+ [/Macintosh|Mac OS X/,'macOS'],
+ [/Linux/,'Linux'],
+] as const
+
 export async function observeBrowserSession(c:Context,request:Request){
  const ua=request.headers.get('user-agent')??''
  if(!ua)return
- const browser=/Edg(?:A|iOS)?\//.test(ua)?'Edge':/OPR\/|Opera\//.test(ua)?'Opera':/Firefox\/|FxiOS\//.test(ua)?'Firefox':/Chrome\/|CriOS\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Browser'
- const os=/iPhone|iPad|iPod/.test(ua)?'iOS':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/CrOS/.test(ua)?'ChromeOS':/Macintosh|Mac OS X/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'Unknown OS'
- const cf=request.cf
+ const browser=browsers.find(([pattern])=>pattern.test(ua))?.[1]??'Browser'
+ const os=systems.find(([pattern])=>pattern.test(ua))?.[1]??'Unknown OS'
+ const cf=c.env.AUTH_LOCAL==='true'?undefined:request.cf
  const location=[cf?.region,cf?.country].filter((value):value is string=>typeof value==='string'&&value.length>0&&value.length<=80).join(', ')||null
  const now=Date.now()
- // Store neither the raw user agent nor the IP address. Throttle repeat reads.
+ // Keep coarse labels and throttle updates during repeated workspace reads.
  await c.sql(`INSERT INTO nook_browser_sessions(session,browser,os,location,last_seen)
   SELECT ?,?,?,?,? WHERE ${c.fence}
   ON CONFLICT(session) DO UPDATE SET browser=excluded.browser,os=excluded.os,location=excluded.location,last_seen=excluded.last_seen

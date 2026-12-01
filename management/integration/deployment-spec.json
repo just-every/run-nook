@@ -536,8 +536,8 @@
     {
       "binding": "DB",
       "name": "0109_browser_sessions.sql",
-      "sha256": "9a7bf5e43a2252255c4e06f6032f413fdb68fe6e8c07e2cbe251673fc8793b09",
-      "sql": "-- Record coarse browser details separately from the Base credential schema.\nCREATE TABLE nook_browser_sessions (\n session TEXT PRIMARY KEY REFERENCES oa_sessions(id) ON DELETE CASCADE,\n browser TEXT NOT NULL,\n os TEXT NOT NULL,\n location TEXT,\n last_seen INTEGER NOT NULL\n);\n"
+      "sha256": "8923b9296430492749ec63226995574e4b2b6dfaab939d3fbdf051e41ba36195",
+      "sql": "-- Record coarse browser details separately from the Base credential schema.\nCREATE TABLE nook_browser_sessions (\n session TEXT PRIMARY KEY REFERENCES oa_sessions(id) ON DELETE CASCADE,\n browser TEXT NOT NULL,\n os TEXT NOT NULL,\n location TEXT,\n last_seen INTEGER NOT NULL\n);\n\nCREATE TRIGGER nook_browser_session_revoke AFTER UPDATE OF revoked_at ON oa_sessions\nWHEN NEW.revoked_at IS NOT NULL AND OLD.revoked_at IS NULL BEGIN\n DELETE FROM nook_browser_sessions WHERE session=NEW.id;\nEND;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

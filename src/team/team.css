@@ -73,6 +73,10 @@
 .nook-app .email-notifications .email-problem { color: #8a2c0d; }
 .nook-app .email-notifications .email-setup a { color: var(--ink); }
 .nook-app .email-notifications .email-notice:empty { display: none; }
+.nook-app .active-sessions ul { padding: 0; list-style: none; }
+.nook-app .active-sessions .profile-row { padding: var(--s2) 0; }
+.nook-app .active-sessions .profile-row > div { min-width: 0; overflow-wrap: anywhere; }
+.nook-app .active-sessions .profile-row .soft-button { flex: none; margin-left: 0; }
 .nook-app .email-notifications label:not(.field):has(> select) { flex-direction: column; align-items: stretch; gap: 6px; font-weight: 500; }
 .nook-app .email-notifications select { min-height: 40px; padding: 0 12px; border: 1px solid var(--line-field); border-radius: var(--r-control); background-color: var(--surface-raised); color: var(--ink); font-size: var(--fs-ui); font-weight: 400; }
 .nook-app .email-notifications select:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }

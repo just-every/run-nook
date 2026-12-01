@@ -765,7 +765,7 @@
       "executable": false
     },
     "docs/privacy.md": {
-      "sha256": "b01ca9a074b36db2f53f9f21efda10590bd957f7f667d312c0bf2cc4b47e4647",
+      "sha256": "b953e3827934a4934bf020b5a0326773b1e8252895ddd61820ef58802553666e",
       "executable": false
     },
     "docs/readable-export.md": {
@@ -1273,7 +1273,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "1cdf25251b99df6014751087364e3c858555ef904c3b04648eb31b7864ae2c99",
+      "sha256": "3822bc382c6de4a0865a3932a7e6a1cea586408731113e96c236aac667c06de2",
       "executable": false
     },
     "migrations/0001_workspace.sql": {
@@ -1625,7 +1625,7 @@
       "executable": false
     },
     "migrations/0109_browser_sessions.sql": {
-      "sha256": "9a7bf5e43a2252255c4e06f6032f413fdb68fe6e8c07e2cbe251673fc8793b09",
+      "sha256": "8923b9296430492749ec63226995574e4b2b6dfaab939d3fbdf051e41ba36195",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -5833,7 +5833,7 @@
       "executable": false
     },
     "src/ChatScreen.tsx": {
-      "sha256": "642a02a3a5b1b6aa752e37c40a01ef03890e756febed450ea9410faf505a86ef",
+      "sha256": "895cfff4f7582c2f47c4a3ffc5d3c21a99046b59c0276fb0405cacc3b1856031",
       "executable": false
     },
     "src/client.tsx": {
@@ -7161,7 +7161,7 @@
       "executable": false
     },
     "src/platform/operator-auth.server.ts": {
-      "sha256": "3804a78e7c7866857ac6cdef1d3f846381b5039954e1eb50a26d5edf7c03f7fe",
+      "sha256": "49ffdbadeb42207c1d5322ac9e8f66530de426932e011c3aea1917ffd8ea3cbf",
       "executable": false
     },
     "src/platform/owner-claim.server.ts": {
@@ -7245,7 +7245,7 @@
       "executable": false
     },
     "src/platform/storage/portability.mjs": {
-      "sha256": "aa976fd66e1e5d1dffe5a157382348e3d580b7917ef6edcb2b3783344a936d4d",
+      "sha256": "0ab842ad629aaecf9758bcc542a523a5dd947cfba525fcca12fa0eb65ddb3a22",
       "executable": false
     },
     "src/platform/storage/read.ts": {
@@ -7637,7 +7637,7 @@
       "executable": false
     },
     "src/team/ActiveSessions.tsx": {
-      "sha256": "a156abd285a067349a265e58f5cc7ab7bd1e6f220319122e01af0f74b7076b38",
+      "sha256": "97a593229c14af318d6ffc92be34fc18780a4ead9943e906326fad9c01a95747",
       "executable": false
     },
     "src/team/bookmarks-export.ts": {
@@ -7989,7 +7989,7 @@
       "executable": false
     },
     "src/team/team.css": {
-      "sha256": "270f2a7ddcbcdaa070a4b5cbf9a7e0f7b2a242f291eda82beb0e596ff94c17a5",
+      "sha256": "3027276a4a06fbe97b33e2a04c27147678a05841e9447c58cde569d122e68d8c",
       "executable": false
     },
     "src/team/TeamBindings.tsx": {
@@ -8725,7 +8725,7 @@
       "executable": false
     },
     "tests/sessions-journey.mjs": {
-      "sha256": "abd2cdb4e0e27afc10e9a6c1609c0301e7a14ceda8db46eda1cba8515f10b223",
+      "sha256": "ad85bd9dca20619adf3aade5614fe3a75420bf51bbc8becf3c65383c32439b22",
       "executable": false
     },
     "tests/slack-delta-browser.mjs": {

@@ -1,4 +1,5 @@
 import {useEffect,useId,useState} from 'react'
+import {formatTime} from '../chat/format-time'
 import type {BrowserSession} from '../platform/operator-auth.server'
 import type {TeamRequest} from './types'
 
@@ -13,7 +14,7 @@ export function ActiveSessions({request,signal}:{request:TeamRequest;signal:Abor
  const [busy,setBusy]=useState(false),[confirmAll,setConfirmAll]=useState(false),[status,setStatus]=useState('')
  useEffect(()=>{
   const controller=new AbortController()
-  void request<{sessions:BrowserSession[]}>('/api/sessions',{signal:controller.signal}).then(result=>{
+  void request<{sessions:BrowserSession[]}>('/api/sessions',{signal:AbortSignal.any([signal,controller.signal])}).then(result=>{
    if(!signal.aborted&&!controller.signal.aborted)setSessions(result.sessions)
   }).catch(()=>{if(!signal.aborted&&!controller.signal.aborted)setLoadFailed(true)})
   return ()=>controller.abort()
@@ -30,14 +31,14 @@ export function ActiveSessions({request,signal}:{request:TeamRequest;signal:Abor
   finally{if(!signal.aborted)setBusy(false)}
  }
 
- return <section className="team-notifications email-notifications" aria-labelledby={title}>
+ return <section className="team-notifications email-notifications active-sessions" aria-labelledby={title}>
   <h2 id={title}>Active sessions</h2>
   {sessions?<>
    <ul>{sessions.map(session=><li key={session.id}>
     <div className="profile-row">
-     <div><strong>{browserName(session)}</strong>{session.current&&' · This browser'}
+     <div><strong>{browserName(session)}{session.current&&' · This browser'}</strong>
       <p>{session.method} · {session.location??'Location unavailable'}</p>
-      <p>{session.lastSeen?'Last active':'Signed in'} <time dateTime={new Date(session.lastSeen??session.createdAt).toISOString()}>{new Date(session.lastSeen??session.createdAt).toLocaleString()}</time></p>
+      <p>{session.lastSeen?'Last active':'Signed in'} <time dateTime={new Date(session.lastSeen??session.createdAt).toISOString()}>{formatTime(session.lastSeen??session.createdAt)}</time></p>
      </div>
      {!session.current&&<button className="soft-button" aria-label={`Sign out ${browserName(session)}`} disabled={busy||confirmAll} onClick={()=>void signOut(session)}>Sign out</button>}
     </div>
@@ -45,7 +46,7 @@ export function ActiveSessions({request,signal}:{request:TeamRequest;signal:Abor
    {sessions.some(session=>!session.current)&&(confirmAll?<div>
     <p>All other browsers will need to sign in again.</p>
     <button className="soft-button" disabled={busy} onClick={()=>void signOut()}>Confirm sign out</button>{' '}
-    <button className="soft-button" disabled={busy} onClick={()=>setConfirmAll(false)}>Cancel</button>
+    <button className="soft-button" autoFocus disabled={busy} onClick={()=>setConfirmAll(false)}>Cancel</button>
    </div>:<div><button className="soft-button" disabled={busy} onClick={()=>setConfirmAll(true)}>Sign out all other browsers</button></div>)}
   </>:loadFailed?<div><p>Sessions could not be loaded.</p><button className="soft-button" onClick={()=>{setLoadFailed(false);setRetry(previous=>previous+1)}}>Try again</button></div>:<p>Loading sessions…</p>}
   <p className="email-notice" role="status">{status}</p>
