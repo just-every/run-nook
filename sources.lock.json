@@ -8849,7 +8849,7 @@
       "executable": false
     },
     "tests/unreads-browser.mjs": {
-      "sha256": "be5fdb29b94bee61b0ab128b38f224c07215c07cb7786a286fa2e3804bb93f2a",
+      "sha256": "709eb01218b6f378329543e222b129fb1dfa2ce1d3e00c56776590d7a11abcf9",
       "executable": false
     },
     "tests/unreads.mjs": {
