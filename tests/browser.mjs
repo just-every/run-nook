@@ -64,7 +64,10 @@ export async function runBrowser(origin,destination){
     await clickMessageAction(alice.locator('[data-message="'+messages[5].id+'"]').getByRole('button',{name:'Ask someone',exact:true}))
     await alice.getByLabel('What needs to happen?',{exact:true}).fill('Send the launch notes to the team')
     await alice.getByLabel('Ask a person',{exact:true}).selectOption(bobUser.id)
-    await alice.getByLabel('Do by',{exact:true}).fill('2026-10-30')
+    // This journey covers ordinary proposal notices. The fixed-clock follow-up
+    // journey covers past-due requests clearing from the assignee's Attention.
+    const nextWeek=new Date(Date.now()+7*86400000).toISOString().slice(0,10)
+    await alice.getByLabel('Do by',{exact:true}).fill(nextWeek)
     await alice.getByRole('button',{name:'Ask person',exact:true}).click()
     // The dialog closes once the request is saved; until then the page behind it is inert.
     await alice.getByRole('dialog').waitFor({state:'hidden'})
@@ -120,7 +123,7 @@ export async function runBrowser(origin,destination){
     // A material revision requests new agreement. Stale compare-and-swap cannot accept.
     const unfinished=await json(alice,origin,`conversations/${channel.id}/outcomes`,{kind:'commitment',body:'Review next week’s handover',assignee:bobUser.id,source:messages[0].id})
     await json(bob,origin,`outcomes/${unfinished.id}`,{version:unfinished.version,action:'accept'},'PATCH')
-    await json(alice,origin,`outcomes/${unfinished.id}`,{version:2,body:'Review the revised handover',deadline:'2026-11-02'},'PATCH')
+    await json(alice,origin,`outcomes/${unfinished.id}`,{version:2,body:'Review the revised handover',deadline:nextWeek},'PATCH')
     const stale=await bob.request.patch(origin+`/api/outcomes/${unfinished.id}`,{data:{version:2,action:'accept'}});assert.equal(stale.status(),409)
     await nav(bob,'Attention').click();await bob.getByText('Review the revised handover',{exact:true}).first().waitFor()
     await expect(bob.locator('.attention-card').filter({hasText:'Review the revised handover'}).first().getByRole('button',{name:'Accept',exact:true})).toBeVisible()

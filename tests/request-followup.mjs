@@ -70,6 +70,8 @@ export async function requestFollowupJourney({browser=false}={}){
   await triage(proposal,cookie,'done',undefined,404)
   if(!browser)await patch(accepted,cookie,'complete')
   assert.equal((await attention(cookie)).items.some(item=>item.outcome?.id===accepted.id),false,'completion clears the original notice as well')
+  const completion=(await attention(ownerCookie)).items.find(item=>item.outcome?.id===accepted.id)
+  assert.deepEqual([completion.reason,completion.outcome.status],['commitment-update','reported-complete'],'the requester still receives the completion update')
   await triage(commitment,cookie,'done',undefined,404)
 
   const waitingAtRevocation=await request('Send the meeting agenda')
