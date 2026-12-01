@@ -1624,6 +1624,10 @@
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "executable": false
     },
+    "migrations/0109_invitation_requests.sql": {
+      "sha256": "478b5da24344fad5d8036f5a139fe32838e26e91887f36cd2d2ab5ec98a1ca3b",
+      "executable": false
+    },
     "OPERATIONS.json": {
       "sha256": "6faa9c4609e691f56f26e2c4c72f95eb49810d4227bb48cc3795c796ac57829f",
       "executable": false
@@ -5829,7 +5833,7 @@
       "executable": false
     },
     "src/ChatScreen.tsx": {
-      "sha256": "bfde45cf64771ad7c12d09b024e178fef017ede29e6fa19b229a00ef714e0b5c",
+      "sha256": "91d176d7e5b2c68cfc31b4ba8a79491201b190f2e0b7b13d1341b29c22a2437e",
       "executable": false
     },
     "src/client.tsx": {
@@ -7153,11 +7157,11 @@
       "executable": false
     },
     "src/platform/operator-auth-runtime.mjs": {
-      "sha256": "92d2437563cb093a6c18dff337fea5b14a1332dfb6791e07d46c29ec00fdc926",
+      "sha256": "f5af14a63f58ac14f25128e9371779c968ec36e2c6c09f1e1681b4ca4838ed2b",
       "executable": false
     },
     "src/platform/operator-auth.server.ts": {
-      "sha256": "f9f17d475a2cabde388fa6726ad808be33a1d541b4fbf3d86c52e17ea640e40e",
+      "sha256": "2441e0021934595808d80b56ddbe49276fa5742d97f8864ff91f572ae579070e",
       "executable": false
     },
     "src/platform/owner-claim.server.ts": {
@@ -7297,7 +7301,7 @@
       "executable": false
     },
     "src/profiles/PeopleDirectory.tsx": {
-      "sha256": "e2d4a1e27b5220bde74e8d76c10afdcbe94dbb9d4ca8d854ccd1f203e5cad75c",
+      "sha256": "dd0af363207ca1b281cd0d3d556c7a1b031188110ebabcaa00915e1f168def8c",
       "executable": false
     },
     "src/profiles/policy.ts": {
@@ -7880,8 +7884,12 @@
       "sha256": "24b7fc43f2f8b987018791e626ff0b0c6ffcc9fe05f63632cc3b7e21a6df1673",
       "executable": false
     },
+    "src/team/InvitationRequests.tsx": {
+      "sha256": "803e7162dcb2fffcda020b3dd9dae6a511f48ba6a22ceab04c87272579137a96",
+      "executable": false
+    },
     "src/team/invitations.server.ts": {
-      "sha256": "91f58fff0fb0253929438d64bf984155d1de9e89baeac9275484058d4fa6e4e5",
+      "sha256": "183e5b8addfaf38ed8ffd9ef72bae3103583ae4e94dc10d820000a7ce8b944e8",
       "executable": false
     },
     "src/team/legacy-recovery.mjs": {
@@ -7981,7 +7989,7 @@
       "executable": false
     },
     "src/team/team.css": {
-      "sha256": "ae6a4cd82ea01bf34aca8841acf42572bb04f55d364e0089f7b7f48632b6314a",
+      "sha256": "534a8a5ce9d685b5711a9482c48bba2a40cf93a3861ee8533664a7d6ebe8007d",
       "executable": false
     },
     "src/team/TeamBindings.tsx": {
@@ -8818,6 +8826,10 @@
     },
     "tests/team-image.test.mjs": {
       "sha256": "d705c5406b3999a83180e7395713c68bbf0ae3636f6a12e99dab0e19faafddfd",
+      "executable": false
+    },
+    "tests/team-invitation-requests.mjs": {
+      "sha256": "d15503ca2cb4408ee05a9077db485309b7a6d54112955cee84c0d49efcfd3446",
       "executable": false
     },
     "tests/team-notifications.mjs": {

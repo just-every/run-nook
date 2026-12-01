@@ -44,10 +44,10 @@ export async function runInvitationRequests({origin,ownerCookie,call,json,review
  assert.equal((await list()).find(item=>item.id===requested.id).status,'pending')
  assert.equal(deliveries(email),0)
 
- const concurrent=await Promise.all([decision(requested.id,approve),decision(requested.id,approve,{cookie:ownerCookie})])
+ const concurrent=await Promise.all([decision(requested.id,approve),decision(requested.id,approve)])
  assert.ok(concurrent.some(result=>result.status==='approved'))
  assert.ok(concurrent.every(result=>['sending','approved'].includes(result.status)))
- assert.equal((await decision(requested.id,{action:'approve',scopes:[publicOther.id]})).status,'approved')
+ assert.equal((await decision(requested.id,{action:'approve',scopes:[publicOther.id]},{cookie:ownerCookie})).status,'approved')
  assert.equal(deliveries(email),1,'concurrent and repeated approvals send exactly one invitation')
  assert.equal((await list()).find(item=>item.id===requested.id).status,'approved')
  assert.ok(!(await json(queue,adminOptions)).items.some(item=>item.id===requested.id))

@@ -7,6 +7,7 @@ const labels={
  sending:'Sending invitation',
  approved:'Approved',
  declined:'Declined',
+ cancelled:'Invitation cancelled',
  'delivery-unconfirmed':'Delivery unconfirmed',
 }
 type Status=keyof typeof labels
@@ -21,11 +22,15 @@ export function InvitationRequests({request,review}:{request:TeamRequest;review?
  const [selected,setSelected]=useState<Row|null>(null),[scopes,setScopes]=useState<string[]>([])
  const [showForm,setShowForm]=useState(false)
  const reviewForm=useRef<HTMLFormElement>(null)
+ const initialRead=useRef<AbortController|null>(null)
  const channels=review?.channels.filter(channel=>channel.kind!=='dm'&&!channel.archived)??[]
 
  useEffect(()=>{
   const controller=new AbortController()
-  request<Page>(path,{signal:controller.signal}).then(setPage).catch(cause=>{
+  initialRead.current=controller
+  request<Page>(path,{signal:controller.signal}).then(result=>{
+   if(!controller.signal.aborted)setPage(result)
+  }).catch(cause=>{
    if(!controller.signal.aborted)setError(cause.message)
   })
   return ()=>controller.abort()
@@ -33,6 +38,7 @@ export function InvitationRequests({request,review}:{request:TeamRequest;review?
  useEffect(()=>{if(selected)reviewForm.current?.focus()},[selected])
 
  async function load(before?:string){
+  initialRead.current?.abort()
   const result=await request<Page>(before?path+'?before='+encodeURIComponent(before):path)
   setPage(prior=>before&&prior?{...result,items:[...prior.items,...result.items]}:result)
  }
