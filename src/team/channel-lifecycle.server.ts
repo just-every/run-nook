@@ -1,7 +1,7 @@
 import {archiveAllowed} from './workspace-policy.server'
 import {fail,text} from '../family/team-chat/domain'
 import {Context} from '../platform/storage/context'
-import {fullMember} from './access'
+import {allowedGrant,fullMember} from './access'
 import {channelDeparture} from './channel-departure'
 import {channelColumns,channelManagement,channelManager} from './channel-policy'
 import {designatedDefault,mandatoryDefault} from './default-channels.server'
@@ -68,6 +68,50 @@ export async function transferChannel(c:Context,id:string,input:Record<string,an
  await c.batch([c.sql('INSERT INTO nook_channel_settings(conversation,manager) VALUES(?,?) ON CONFLICT(conversation) DO UPDATE SET manager=excluded.manager',id,user),c.sql('UPDATE nook_conversations SET version=version+1 WHERE id=?',id),...action(c,id,'transfer',user)],id,`${revision} AND ${channelManagement('?','?')} AND ${eligible}`,[id,input.version,c.uid,id,id,user])
  await c.hint();return channelDetails(c,id)
 }
+
+// Use the current read grants, including scoped guests, for both the preview
+// and the write fence. Ordinary new messages do not change the audience.
+const privateAudience=(scope:string)=>`(
+ SELECT json_group_array(json_object('id',id,'name',name)) FROM (
+  SELECT o.id,o.display_name AS name FROM nook_members m JOIN oa_operators o ON o.id=m.user
+  WHERE m.conversation=${scope} AND ${allowedGrant('m.user','m.conversation')} ORDER BY o.id
+ )
+)`
+const everyoneChannel=(scope:string)=>`EXISTS(SELECT 1 FROM nook_broadcast_policy WHERE scope='' AND everyone_channel=${scope})`
+const importedChannel=(scope:string)=>`EXISTS(SELECT 1 FROM nook_import_channels WHERE conversation=${scope})`
+async function privateChannelSnapshot(c:Context,id:string){
+ text(id,128)
+ const row=await c.one<{kind:string;version:number;manager:string|null;defaultChannel:number;everyoneChannel:number;imported:number;audience:string}>(`
+  SELECT kind,version,${channelManager('c.id')} AS manager,${designatedDefault('c.id')} AS defaultChannel,
+   ${everyoneChannel('c.id')} AS everyoneChannel,${importedChannel('c.id')} AS imported,${privateAudience('c.id')} AS audience FROM nook_conversations c WHERE id=?`,[id],id)
+ if(!row||row.kind!=='channel')return fail(403,'Only a public channel can become private here')
+ if(row.manager!==c.uid)fail(403,'Only the current channel manager may make this channel private')
+ if(row.defaultChannel)fail(409,'Remove this channel from Team → Default channels before making it private')
+ if(row.everyoneChannel)fail(409,'Ask a workspace owner to clear this channel in Workspace broadcasts before making it private')
+ if(row.imported)fail(409,'Imported channels keep their original visibility')
+ await c.writable(id)
+ const snapshot=JSON.stringify([id,row.version,row.audience])
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(snapshot))
+ const preview=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('')
+ return {row,preview}
+}
+export async function privateChannelPreview(c:Context,id:string){
+ const {row,preview}=await privateChannelSnapshot(c,id)
+ return {version:preview,members:JSON.parse(row.audience) as {id:string;name:string}[]}
+}
+export async function makeChannelPrivate(c:Context,id:string,input:Record<string,any>){
+ if(Object.keys(input).sort().join()!=='confirmed,preview'||input.confirmed!==true||typeof input.preview!=='string')fail(400,'Explicit confirmation of the current member preview is required')
+ const {row,preview}=await privateChannelSnapshot(c,id)
+ if(input.preview!==preview)fail(409,'Channel settings or membership changed; preview the current members again')
+ await c.writeBatch([
+  c.sql("UPDATE nook_conversations SET kind='private',version=version+1 WHERE id=?",id),
+  ...action(c,id,'update'),
+ ],id,`EXISTS(SELECT 1 FROM nook_conversations c WHERE c.id=? AND c.kind='channel' AND c.version=?
+  AND ${channelManager('c.id')}=? AND NOT (${designatedDefault('c.id')}) AND NOT (${importedChannel('c.id')})
+  AND NOT (${everyoneChannel('c.id')}) AND ${privateAudience('c.id')}=?)`,[id,row.version,c.uid,row.audience])
+ await c.hint();return channelDetails(c,id)
+}
+
 export async function archiveChannel(c:Context,id:string,input:Record<string,any>){
  version(input,['archived']);if(typeof input.archived!=='boolean')fail(400,'archived must be boolean')
  const channel=await current(c,id,input,!input.archived)

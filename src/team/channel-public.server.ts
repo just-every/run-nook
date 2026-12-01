@@ -7,7 +7,7 @@ import {channelManager} from './channel-policy'
 import {canPost} from './posting-policy'
 import {channelDetails} from './channel-lifecycle.server'
 
-export const publicHistoryDisclosure='All history becomes visible workspace-wide and cannot be re-hidden.'
+export const publicHistoryDisclosure='All history becomes visible workspace-wide. People can keep copies of what they read.'
 const scopeRevision="COALESCE((SELECT revision FROM nook_exit_changes WHERE conversation=?),0)"
 const identityRevision='(SELECT revision FROM nook_exit_clock WHERE id=1)'
 // Imported custody and converted direct audiences retain their original scope.

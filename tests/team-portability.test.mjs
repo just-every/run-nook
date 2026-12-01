@@ -62,9 +62,11 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_channel_pins(id,conversation,message,actor,created) VALUES('pin-live','review','m',?,?)").run(f.owner.operatorId,now);
   f.db.prepare("INSERT INTO nook_channel_descriptions VALUES('review','Synthetic archived channel description')").run();
   f.db.prepare("INSERT INTO nook_workspace_channel_policy VALUES(1,1,'owners','admins','owners')").run();
-  f.db.prepare('INSERT INTO nook_default_policy VALUES(1,1)').run();
+  f.db.prepare('INSERT INTO nook_default_policy VALUES(1,3)').run();
   f.db.prepare("INSERT INTO nook_default_channels VALUES('launch',1)").run();
-  f.db.prepare("INSERT INTO nook_default_actions VALUES('default-audit',1,'launch',1,1,?,?)").run(f.owner.operatorId,now);
+  f.db.prepare("INSERT INTO nook_default_actions VALUES('default-audit',1,'launch',1,1,?,?),('review-default',2,'review',1,1,?,?),('review-no-default',3,'review',0,0,?,?)").run(f.owner.operatorId,now,f.owner.operatorId,now,f.owner.operatorId,now);
+  f.db.prepare("INSERT INTO nook_broadcast_policy VALUES('',2,'everyone',NULL)").run();
+  f.db.prepare("INSERT INTO nook_broadcast_actions VALUES('review-everyone','',1,?,'everyone',0,'review',?),('review-no-everyone','',2,?,'everyone',0,NULL,?)").run(f.owner.operatorId,now,f.owner.operatorId,now);
   f.db.prepare("INSERT INTO nook_posting_policy VALUES('review','selected','same')").run();
   f.db.prepare("INSERT INTO nook_posting_people VALUES('review',?)").run(f.owner.operatorId);
   f.db.prepare("INSERT INTO nook_saved_reminders VALUES('save-live',?,?,'America/New_York','pending',NULL,?)").run(f.owner.operatorId,Date.now()+86400000,Date.now());
@@ -131,6 +133,14 @@ test('recovery validates current guest scope and fixed DM attribution while pres
    assert.equal(target.db.prepare("SELECT actor FROM nook_channel_pins WHERE id='pin-live'").get().actor,f.owner.operatorId);
    assert.equal(target.db.prepare("SELECT mandatory FROM nook_default_channels WHERE conversation='launch'").get().mandatory,1);
    assert.equal(target.db.prepare("SELECT actor FROM nook_default_actions WHERE id='default-audit'").get().actor,f.owner.operatorId);
+   assert.equal(target.db.prepare("SELECT kind FROM nook_conversations WHERE id='review'").get().kind,'private');
+   for(const [table,where,order] of [['nook_default_actions',"conversation='review'",'version'],['nook_broadcast_actions',"scope=''",'version'],['nook_broadcast_policy',"scope=''",'version']]){
+    const query=`SELECT * FROM ${table} WHERE ${where} ORDER BY ${order}`;
+    assert.deepEqual(target.db.prepare(query).all(),f.db.prepare(query).all());
+   }
+   assert.equal(target.db.prepare("SELECT count(*) AS total FROM nook_default_channels WHERE conversation='review'").get().total,0);
+   const members="SELECT user FROM nook_members WHERE conversation='review' ORDER BY user";
+   assert.deepEqual(target.db.prepare(members).all(),f.db.prepare(members).all());
    assert.equal(target.db.prepare('SELECT active FROM nook_actors WHERE id=?').get(creator).active,0);
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_members WHERE user=?').get(creator).n,0);
    assert.equal(target.db.prepare('SELECT author FROM nook_messages WHERE id=?').get('dm-message').author,creator);

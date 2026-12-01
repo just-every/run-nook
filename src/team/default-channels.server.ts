@@ -1,7 +1,7 @@
 import {initialNotificationStatements} from './notification-defaults.server';
 import {fail} from '../family/team-chat/domain'
 import type {Context} from '../platform/storage/context'
-import {fullMember} from './access'
+import {allowedGrant,fullMember} from './access'
 
 const management=(user:string)=>`EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=${user} AND o.status='active' AND o.role IN ('owner','admin') AND ${fullMember('o.id')})`
 const policyVersion=`COALESCE((SELECT version FROM nook_default_policy WHERE id=1),0)`
@@ -15,7 +15,9 @@ export async function defaultChannels(c:Context){
  if(!settings)fail(403,'Default-channel management authority changed')
  const [channels,history]=await Promise.all([
   c.rows(`SELECT c.id,c.name,COALESCE(d.mandatory,0) AS mandatory,CASE WHEN d.conversation IS NULL THEN 0 ELSE 1 END AS enabled FROM nook_conversations c LEFT JOIN nook_default_channels d ON d.conversation=c.id WHERE c.kind='channel' AND NOT EXISTS(SELECT 1 FROM nook_channel_settings s WHERE s.conversation=c.id AND s.archived=1) AND ${management('?')} ORDER BY c.name,c.id`,[c.uid]),
-  c.rows(`SELECT a.id,a.version,a.conversation,c.name,a.enabled,a.mandatory,a.actor,o.display_name AS actorName,a.created FROM nook_default_actions a JOIN nook_conversations c ON c.id=a.conversation LEFT JOIN oa_operators o ON o.id=a.actor WHERE ${management('?')} ORDER BY a.version DESC,a.conversation LIMIT 50`,[c.uid]),
+  c.rows(`SELECT a.id,a.version,a.conversation,c.name,a.enabled,a.mandatory,a.actor,o.display_name AS actorName,a.created FROM nook_default_actions a JOIN nook_conversations c ON c.id=a.conversation LEFT JOIN oa_operators o ON o.id=a.actor WHERE ${management('?')} AND (c.kind='channel' OR EXISTS(
+   SELECT 1 FROM nook_members m WHERE m.conversation=c.id AND m.user=? AND ${allowedGrant('m.user','m.conversation')}
+  )) ORDER BY a.version DESC,a.conversation LIMIT 50`,[c.uid,c.uid]),
  ])
  if((await c.one(`SELECT ${policyVersion} AS version`)).version!==settings.version)fail(409,'Default-channel policy changed; reload before saving')
  return {version:settings.version,canChangeMandatory:c.session.operator.role==='owner',channels,history}
