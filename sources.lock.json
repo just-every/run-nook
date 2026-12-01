@@ -8181,7 +8181,7 @@
       "executable": false
     },
     "tests/composition-browser.mjs": {
-      "sha256": "16b6eb3e5cf6962ec89f0ae525caeccbc9ce1a0aac9860f9eb31bc5fbcc697f2",
+      "sha256": "884c130de53580978c7e932ed3ce818b8933c3232e7027aa1add5456cdd15ea7",
       "executable": false
     },
     "tests/conversation-details.mjs": {
@@ -8425,7 +8425,7 @@
       "executable": false
     },
     "tests/offline-outbox-browser.mjs": {
-      "sha256": "fb2da9a0a2ae6ea7310b2c45bcfcf413f9e39c35bca2d6d9e12fd4161239e9dd",
+      "sha256": "ffa3db4d38841b39b61ebbbbb2c443604dc9069c720846af6e7bd0c7c31f7f29",
       "executable": false
     },
     "tests/operator-auth.test.mjs": {

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import {expect} from '@playwright/test'
-import {signIn} from './auth-support.mjs'
+import {invite} from './auth-support.mjs'
 
-export async function offlineOutboxBrowser({browser,origin,owner,member}){
- const senderSession=await signIn(origin,member.user.email)
- const [ownerContext,memberContext]=await Promise.all([owner,senderSession].map(async actor=>{
+export async function offlineOutboxBrowser({browser,origin,owner}){
+ const member=await invite(origin,owner.cookie,'OfflineOutboxMember')
+ const [ownerContext,memberContext]=await Promise.all([owner,member].map(async actor=>{
   const context=await browser.newContext({serviceWorkers:'block',viewport:{width:1440,height:1000}})
   const [name,...value]=actor.cookie.split('=')
   await context.addCookies([{name,value:value.join('='),url:origin}])

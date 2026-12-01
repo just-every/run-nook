@@ -13,7 +13,7 @@ export async function compositionBrowser({origin,owner,member,outsider,destinati
  await call('/api/profile',{name:'Priya Chen'})
  const browser=await chromium.launch({headless:true,args:['--use-mock-keychain','--password-store=basic']})
  try{
-  await offlineOutboxBrowser({browser,origin:base,owner,member})
+  await offlineOutboxBrowser({browser,origin:base,owner})
   if(destination)await mkdir(destination,{recursive:true})
   for(const width of [1440,390]){
    const context=await browser.newContext({serviceWorkers:'block',viewport:{width,height:width===390?844:1000},timezoneId:'America/Los_Angeles'})
