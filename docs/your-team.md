@@ -17,6 +17,14 @@ On a hosted workspace, owners and admins open **You** (the profile button on des
 
 To invite many people at once, owners and admins use **Invite many people** on the same page: paste one person per line as `email, name, role, channels` (role is `member` or `guest`; separate channels with a semicolon) or upload a CSV, up to 1,000 rows. **Preview invitations** flags invalid addresses, repeated addresses, people who already have an account, invitations already pending, and rows Nook cannot send (an admin or owner role, an unknown channel, a guest with no channel, a missing name) and sends nothing. **Send** then issues one single-use invitation per remaining address, through the same mail and confirmation as a single invitation; it works through them five at a time and can be repeated safely. Invitations still expire after seven days. Each person who accepts joins the channels you named plus your default channels, and a guest only the channels you named. Pending invitations show **Resend invitation** and **Cancel invitation** in the people list. Admin and owner invitations stay one at a time. Invitation links, approved domains and invitation requests are not available yet.
 
+## Authenticator codes for member sign-in
+
+Owners can open **You → Member sign-in**, select **Require authenticator codes for members** and choose **Save sign-in settings**. The next workspace request asks already signed-in members to verify. On a new sign-in, the prompt opens after email confirmation.
+
+The first time, add a time-based account using Nook’s setup key in your authenticator app, then enter the six-digit code it generates. On later sign-ins, enter the current code for the same account. Wait for the next code if you already used the current one. Too many attempts pause verification for 15 minutes. Ask your workspace owner for help if you lose access to the app.
+
+The setting applies to full members. Owners, admins and guests keep their usual sign-in, and organization SSO uses the identity provider’s settings. A portable restore starts with this requirement off and members enroll again when the owner turns it on.
+
 ## Try a teammate locally
 
 Open the `RER_OPEN` link as the owner, finish `/setup` and create a channel.

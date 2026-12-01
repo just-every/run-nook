@@ -39,6 +39,9 @@ import {hasIntegrationToken,integrationPost,integrationRequest} from './integrat
 import {outcomeVersions} from './platform/storage/outcome-history'
 import {readUpload} from './platform/storage/files'
 export {ChatHub} from './platform/storage/live'
+import {memberFactorPolicy,updateMemberFactorPolicy} from './platform/member-factor-policy.server'
+import {factorRequired} from './platform/member-factor.server.mjs'
+import {factorLocation} from './platform/member-factor-page.server'
 import {authRoute,operatorAuth,acceptsRequest,authBindings} from './platform/operator-auth.server'
 import {firstRunResponse} from './base/setup'
 import {lobbyResponse} from './base/lobby'
@@ -75,6 +78,13 @@ api.all('/api/*', async c => {
  if(hasIntegrationToken(req))return (await integrationRequest(c.env,req,input as Record<string,unknown>))!
  // Authentication precedes route matching, including unknown protected paths.
  const session=await repository.authenticated(req.headers),exit=await readableExportRoute(session,req,input);if(exit)return exit
+ if(action==='team'&&id==='member-authenticator'&&p.length===3){
+  if(req.method==='GET')return c.json(await memberFactorPolicy(session))
+  if(req.method==='PATCH'){
+   if(req.headers.get('origin')!==url.origin||req.headers.get('sec-fetch-site')==='cross-site')fail(403,'Origin denied')
+   return c.json(await updateMemberFactorPolicy(session,input as Record<string,unknown>))
+  }
+ }
  const team=await teamRoute(session,req,input);if(team)return team
  if(['ai-search','recaps'].includes(action)&&req.headers.has('signature-agent'))fail(403,'AI search is not available to agents')
  const transcript=await transcriptRoute(session,req.method,p,input as Record<string,unknown>,req.headers.has('signature-agent'));if(transcript)return c.json(transcript)
@@ -184,7 +194,7 @@ export default withDemo({
   }
   if(application) {
    const error=await authentication
-   if(error){if(error instanceof Fault&&error.status===401)return new Response(null,{status:307,headers:{Location:'/signin','Cache-Control':'no-store'}});throw error}
+   if(error){if(error instanceof Fault&&error.status===401)return new Response(null,{status:307,headers:{Location:error.message===factorRequired?factorLocation(url.pathname+url.search):'/signin','Cache-Control':'no-store'}});throw error}
   }
   const response = await dispatch(request,() => api.fetch(request,env,execution),() => withRepository(repository,()=>start.fetch(request)))
   const isDocument = response.headers.get('content-type')?.includes('text/html')

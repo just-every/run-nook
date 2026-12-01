@@ -9,6 +9,7 @@ export const loadWorkspace=createServerFn({method:'GET'}).handler(async()=>{
   import('./chat/location'),import('./platform/storage/workspace'),import('./chat/api'),
  ])
  const {developmentMail}=await import('./platform/operator-auth.server')
+ const {factorPath,factorRequired}=await import('./platform/member-factor.server.mjs')
  try{
   const query=new URL(getRequestUrl()).searchParams,route=readLocation(query.toString())
   query.set('view',route.view)
@@ -16,5 +17,5 @@ export const loadWorkspace=createServerFn({method:'GET'}).handler(async()=>{
   const value=await workspaceSnapshot(await requestRepository().authenticated(getRequestHeaders()),query)
   const snapshot={...value,data:value.data?{...value.data,key:windowKey(route)}:null}
   return {user:snapshot.user,conversations:snapshot.conversations,route,snapshot,localDevelopment:developmentMail(env)}
- }catch(error){if(error instanceof Fault&&error.status===401)throw redirect({href:'/signin'});throw error}
+ }catch(error){if(error instanceof Fault&&error.status===401)throw redirect({href:error.message===factorRequired?factorPath:'/signin'});throw error}
 })

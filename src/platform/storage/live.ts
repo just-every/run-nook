@@ -32,12 +32,20 @@ export class ChatHub extends DurableObject<StorageBindings>{
  async active(info:Subscriber){return !!await this.env.DB.prepare(`SELECT 1 WHERE ${authority} AND ${authFence}`).bind(info.id,info.uid,info.version).first()}
  async deliver(socket:WebSocket,initial=false){
   const info=socket.deserializeAttachment() as Subscriber;
-  try{if(!await this.active(info)){revokeSocket(socket,4001,'Access changed');return}const result=await this.env.DB.prepare(`SELECT c.id,c.seq FROM nook_members m JOIN nook_conversations c ON c.id=m.conversation WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')} AND ${authFence} ORDER BY c.id`).bind(info.uid,info.id,info.uid,info.version).all<{id:string;seq:number}>();const current:Record<string,number|string>=Object.fromEntries(result.results.map(c=>[c.id,c.seq])),previous=await this.ctx.storage.get<Record<string,number|string>>(info.key)??{};
-   // Triage (snooze, done, quiet time) moves no conversation frontier; a changed
-   // signature tells this person's open tabs to refresh their own Attention.
-   const triage=await this.env.DB.prepare(attentionSignature).bind(info.uid,info.uid).first<{v:string}>();current[ATTENTION]=triage?.v??'';
+  try{
+   const credentials=[info.id,info.uid,info.version]
+   const [guard,result,triage]=await this.env.DB.batch([
+    this.env.DB.prepare(`SELECT 1 WHERE ${authority} AND ${authFence}`).bind(...credentials),
+    this.env.DB.prepare(`SELECT c.id,c.seq FROM nook_members m JOIN nook_conversations c ON c.id=m.conversation WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')} ORDER BY c.id`).bind(info.uid),
+    this.env.DB.prepare(attentionSignature).bind(info.uid,info.uid),
+   ])
+   if(!guard.results.length){revokeSocket(socket,4001,'Access changed');return}
+   const conversations=result.results as {id:string;seq:number}[]
+   const current:Record<string,number|string>=Object.fromEntries(conversations.map(c=>[c.id,c.seq]))
+   const previous=await this.ctx.storage.get<Record<string,number|string>>(info.key)??{}
+   current[ATTENTION]=(triage.results[0] as {v:string}|undefined)?.v??''
    if(Object.keys(previous).some(id=>!Object.hasOwn(current,id))){revokeSocket(socket,4003,'Access changed');return}
-   if(initial)socket.send(JSON.stringify({type:'ready',conversations:result.results,signature:current[ATTENTION]}));else{for(const row of result.results)if(previous[row.id]!==row.seq)socket.send(JSON.stringify({conversation:row.id,frontier:row.seq}));if(previous[ATTENTION]!==undefined&&previous[ATTENTION]!==current[ATTENTION])socket.send(JSON.stringify({type:'refresh'}))}await this.ctx.storage.put(info.key,current)
+   if(initial)socket.send(JSON.stringify({type:'ready',conversations,signature:current[ATTENTION]}));else{for(const row of conversations)if(previous[row.id]!==row.seq)socket.send(JSON.stringify({conversation:row.id,frontier:row.seq}));if(previous[ATTENTION]!==undefined&&previous[ATTENTION]!==current[ATTENTION])socket.send(JSON.stringify({type:'refresh'}))}await this.ctx.storage.put(info.key,current)
   }catch{closeSocket(socket,1011,'Reconnect required')}
  }
  private running:Promise<void>|null=null;private again=false

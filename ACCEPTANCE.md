@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 1 | 88 | 51 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 1 | 105 | 53 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -1266,7 +1266,7 @@ Core · target · **missing** · Rules D-1
 
 #### NOOK-069 — Organization second-factor enforcement
 
-Core · target · **missing** · From NOOK-069 · Cites BASE-SIGNIN-002, BASE-ACCESS-002
+Core · target · **partial** · From NOOK-069 · Cites BASE-SIGNIN-002, BASE-ACCESS-002
 
 **Requirement.** Owners require second factors by member or role without an IdP. A magic link or any native sign-in path yields only a pending session until enrollment and challenge; private chat, search, live connections, exports and writes stay closed. Enforcement applies on the next request to existing sessions. Factor resets require a recent factor, revoke Nook sessions/devices, notify the person and enter the authority trail; the last owner uses recovery codes or documented offline recovery. Native clients support TOTP and passkeys; SSO uses provider MFA. [Factor protocol](docs/contract/mechanism.md#nook-069) preserves the specified timings, recovery and lockout limits.
 
@@ -1276,8 +1276,8 @@ Core · target · **missing** · From NOOK-069 · Cites BASE-SIGNIN-002, BASE-AC
 3. A captured magic link used from another browser opens no private access without the second factor.
 4. Use a recovery code and see it audited and emailed; an admin resets a member's factors and the audit log, revoked sessions and notice show it; repeated wrong TOTP codes lock out with audit.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `migrations/0109_member_authenticator.sql`; `src/platform/operator-auth.server.ts`; `src/platform/member-factor.server.mjs`; `src/platform/storage/context.ts`; `src/team/MemberAuthenticatorSettings.tsx`; `tests/operator-security.mjs`
+**Gap.** Owners can require web TOTP for full members. Existing sessions and new email confirmations reach only enrollment or challenge until a valid code. Runtime tests cover private chat, search, live connections, exports, writes, code reuse and audited lockout. Per-person and other-role policy, enrollment progress, passkeys, recovery codes, factor resets, recent-factor rules and native client journeys remain pending.
 
 #### NOOK-116 — Own sessions and device revocation
 

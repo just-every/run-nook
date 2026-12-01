@@ -57,6 +57,7 @@ export const retained = [
  {table:'nook_erasure_receipts',reason:'Random receipt ID, counts and times prove progress without a subject mapping.'},
  {table:'nook_erasure_work',reason:'Excluded transient references and authority survive interruption, then are deleted before completion.'},
  {table:'nook_erasure_blobs',reason:'Excluded transient object keys remain until absence is verified, including uncertain in-flight puts.'},
+ {table:'nook_member_factor_policy',reason:'Installation-wide sign-in policy contains no personal data.'},
  {table:'oa_limits',reason:'Shared rate counters contain only secret-keyed hashes, time windows and counts. They have no subject mapping and retain rate-limit protection.'},
 ]
 // Remove queues before devices: device-removal cancellation must not create a
@@ -78,6 +79,8 @@ export const graph={
   {table:'oa_provider_sessions',key:['session_id'],from:'oa_sessions',on:{session_id:'id'},hook:'authIdentity'},
   {table:'oa_provider_session_pins',key:['session_id'],from:'oa_sessions',on:{session_id:'id'},hook:'authIdentity'},
   userEdge('oa_owner_signins',['id'],'operator_id'),userEdge('oa_credentials',['id'],'operator_id'),
+  {table:'oa_nook_totp',key:['operator_id'],from:'oa_operators',on:{operator_id:'id'},hook:'Foreign key cascade on operator erasure'},
+  {table:'oa_nook_totp_sessions',key:['session_id'],from:'oa_sessions',on:{session_id:'id'},hook:'Foreign key cascade on session erasure'},
   userEdge('oa_step_up_challenges',['id'],'operator_id'),userEdge('oa_sessions',['id'],'operator_id'),
   {table:'oa_tokens',key:['id'],from:'nook_actors',where:'operator_id=? OR issuer_id=?',params:['id','id'],phase:'identity'},
   userEdge('oa_external_identities',['issuer','subject'],'operator_id'),userEdge('oa_invitation_cancellations',['operator_id'],'operator_id'),

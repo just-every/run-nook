@@ -3,11 +3,12 @@ import {productAccess,allowedGrant} from '../../team/access'
 import {channelWritable} from '../../team/channel-policy'
 import {initializeDefaultChannels} from '../../team/default-channels.server'
 import {fail} from '../../family/team-chat/domain'
-import {operatorAuth,authBindings,type Bindings as AuthBindings} from '../operator-auth.server'
+import {productSession,authBindings,type Bindings as AuthBindings} from '../operator-auth.server'
+import {factorFence,factorRequired,pendingFactor} from '../member-factor.server.mjs'
 import type {Session} from '../../base/modules/operator-auth/index.mjs'
 export type StorageBindings=AuthBindings & {FILES:R2Bucket;CHAT_HUB:DurableObjectNamespace;ASSETS?:Fetcher;RER_DEPLOY_SOURCE?:string;RER_DEPLOY_FINGERPRINT?:string;RER_VERSION?:{id:string}}
 export const authority=`(SELECT authority FROM nook_storage WHERE id=1)='normalized'`
-export const authFence=`EXISTS(SELECT 1 FROM oa_sessions s JOIN oa_operators o ON o.id=s.operator_id WHERE s.id=? AND s.operator_id=? AND s.operator_version=? AND o.version=s.operator_version AND o.status='active' AND ${productAccess('o.id')} AND s.revoked_at IS NULL AND s.expires_at>CAST(unixepoch('subsec')*1000 AS INTEGER))`
+export const authFence=`EXISTS(SELECT 1 FROM oa_sessions s JOIN oa_operators o ON o.id=s.operator_id WHERE s.id=? AND s.operator_id=? AND s.operator_version=? AND o.version=s.operator_version AND o.status='active' AND ${productAccess('o.id')} AND s.revoked_at IS NULL AND s.expires_at>CAST(unixepoch('subsec')*1000 AS INTEGER) AND ${factorFence})`
 // Unpublished imported history stays hidden, except a source import from the owner applying it.
 export const memberFence=`EXISTS(SELECT 1 FROM nook_members mf WHERE mf.conversation=? AND mf.user=? AND ${allowedGrant('mf.user','mf.conversation')} AND NOT EXISTS(SELECT 1 FROM nook_import_channels ch JOIN nook_imports j ON j.id=ch.job WHERE ch.conversation=mf.conversation AND NOT (j.owner=mf.user AND substr(j.id,1,6)<>'slack-' AND substr(j.id,1,9)<>'campfire-' AND substr(j.id,1,11)<>'mattermost-' AND substr(j.id,1,6)<>'gchat-') AND (j.state<>'complete' OR NOT (${publishedImport}))))`
 export class Context {
@@ -19,7 +20,7 @@ export class Context {
  // The caller's authority, bound to `credentials`: a live session here, an integration token in IntegrationContext.
  get fence(){return authFence}
  sql(sql:string,...values:any[]){return this.db.prepare(sql).bind(...values)}
- async check(conversation?:string){const row=await this.sql(`SELECT 1 AS ok WHERE ${authority} AND ${this.fence}${conversation?' AND '+memberFence:''}`,...this.credentials,...(conversation?[conversation,this.uid]:[])).first();if(!row){const state=await this.db.prepare('SELECT authority FROM nook_storage WHERE id=1').first<{authority:string}>();if(state?.authority!=='normalized')fail(503,'Offline normalized storage conversion required');const active=await this.sql(`SELECT 1 WHERE ${this.fence}`,...this.credentials).first();fail(active?403:401,active?'Conversation access denied':'Sign in required')}}
+ async check(conversation?:string){const row=await this.sql(`SELECT 1 AS ok WHERE ${authority} AND ${this.fence}${conversation?' AND '+memberFence:''}`,...this.credentials,...(conversation?[conversation,this.uid]:[])).first();if(!row){const state=await this.db.prepare('SELECT authority FROM nook_storage WHERE id=1').first<{authority:string}>();if(state?.authority!=='normalized')fail(503,'Offline normalized storage conversion required');const active=await this.sql(`SELECT 1 WHERE ${this.fence}`,...this.credentials).first();if(!active&&await pendingFactor(this.db,this.session))fail(401,factorRequired);fail(active?403:401,active?'Conversation access denied':'Sign in required')}}
  async rows<T=any>(sql:string,values:any[]=[],conversation?:string):Promise<T[]>{
   // Authorization is in the same SQL snapshot as the data, including empty reads.
   const fence=`${authority} AND ${this.fence}${conversation?' AND '+memberFence:''}`,credentials=[...this.credentials,...(conversation?[conversation,this.uid]:[])]
@@ -46,6 +47,6 @@ export class Context {
  event(conversation:string,kind:string,object:string){return [this.sql('UPDATE nook_conversations SET seq=seq+1 WHERE id=?',conversation),this.sql('INSERT INTO nook_events SELECT id,seq,?,?,? FROM nook_conversations WHERE id=?',kind,object,this.uid,conversation)]}
  async hint(){await this.env.CHAT_HUB.get(this.env.CHAT_HUB.idFromName('workspace')).fetch('https://hub/hint',{method:'POST'}).catch(()=>undefined)}
 }
-export async function context(bindings:StorageBindings,headers:Headers,identity?:Promise<Session|null>){const env={...bindings,...authBindings(bindings)};const session=await(identity??operatorAuth(env).getSession(new Request(env.AUTH_ORIGIN+'/app',{headers})))??fail(401,'Sign in required');const c=new Context(env,session);await c.check();await initializeDefaultChannels(c);return c}
+export async function context(bindings:StorageBindings,headers:Headers,identity?:Promise<Session|null>){const env={...bindings,...authBindings(bindings)};const session=await(identity??productSession(env,new Request(env.AUTH_ORIGIN+'/app',{headers})))??fail(401,'Sign in required');const c=new Context(env,session);await c.check();await initializeDefaultChannels(c);return c}
 export type MessageWriter=Pick<Context,'uid'|'sql'|'event'>
 export function indexMessage(c:Pick<Context,'sql'>,id:string,conversation:string,body:string,source='native'){return c.sql('INSERT INTO nook_search(message,conversation,source,scope,body_lower) VALUES(?,?,?,?,?)',id,conversation,source,'|'+conversation+'|',body.toLowerCase())}

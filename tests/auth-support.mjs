@@ -14,15 +14,15 @@ async function consumeLink(origin,email,{requestLink=true,productStatus=200}={})
  const form=await preview.text(),token=form.match(/name="token" value="([^\"]+)"/)?.[1];assert.ok(token,'native confirmation form token');
  const completed=await fetch(origin+'/auth/confirm',{method:'POST',redirect:'manual',headers:{Connection:'close',Origin:origin,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token:unescape(token)})});assert.equal(completed.status,303,'native POST confirmation');
  const replay=await fetch(origin+'/auth/confirm',{method:'POST',redirect:'manual',headers:{Connection:'close',Origin:origin,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token:unescape(token)})});assert.equal(replay.status,400,'confirmation is single use');
- const cookie=completed.headers.get('set-cookie').split(';')[0];const me=await fetch(origin+'/api/me',{headers:{Connection:'close',cookie}});assert.equal(me.status,productStatus);return {cookie,user:productStatus===200?await me.json():null};
+ const cookie=completed.headers.get('set-cookie').split(';')[0];const me=await fetch(origin+'/api/me',{headers:{Connection:'close',cookie}});assert.equal(me.status,productStatus);return {cookie,user:productStatus===200?await me.json():null,location:completed.headers.get('location')};
 }
-export async function invite(origin,ownerCookie,name,email=name.toLowerCase()+'@example.test'){
+export async function invite(origin,ownerCookie,name,email=name.toLowerCase()+'@example.test',options={}){
  const headers={Connection:'close',Origin:origin,'Content-Type':'application/json',cookie:ownerCookie};
  const channels=await(await fetch(origin+'/api/conversations',{headers})).json();
  let channel=channels.find(c=>c.kind==='channel'&&!c.archived);
  if(!channel){const created=await fetch(origin+'/api/conversations',{method:'POST',headers,body:JSON.stringify({name:'Welcome',kind:'channel'})});assert.equal(created.status,200);channel=await created.json()}
  const prepared=await fetch(origin+'/api/team/invitations',{method:'POST',headers,body:JSON.stringify({email,role:'member',mode:'member',scopes:[channel.id]})});assert.equal(prepared.status,200,'explicit product invitation scope');
- const response=await fetch(origin+'/auth/invite',{method:'POST',headers:{Connection:'close',Origin:origin,'Content-Type':'application/json',cookie:ownerCookie},body:JSON.stringify({email,displayName:name,role:'member',returnTo:'/app'})});assert.equal(response.status,202,'owner invitation');return signIn(origin,email,{requestLink:false});
+ const response=await fetch(origin+'/auth/invite',{method:'POST',headers:{Connection:'close',Origin:origin,'Content-Type':'application/json',cookie:ownerCookie},body:JSON.stringify({email,displayName:name,role:'member',returnTo:'/app'})});assert.equal(response.status,202,'owner invitation');return signIn(origin,email,{requestLink:false,...options});
 }
 // Browser follows the native form, then the synthetic mail transport's link.
 // The person-facing flow never opens a captured-mail inbox.

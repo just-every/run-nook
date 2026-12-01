@@ -4,7 +4,9 @@ import {write} from './storage/commands'
 import {imports} from './storage/imports'
 import {upload,download,remove,recoverDeletes} from './storage/files'
 import {connect} from './storage/live'
-import {operatorAuth,authBindings} from './operator-auth.server'
+import {productSession,authBindings} from './operator-auth.server'
+import {factorRequired} from './member-factor.server.mjs'
+import {Fault} from '../family/team-chat/domain'
 import type {Session} from '../base/modules/operator-auth/index.mjs'
 export type Bindings=StorageBindings
 // Normal application paths only use authorized row-level repositories. Legacy
@@ -13,10 +15,11 @@ export class Repository {
  constructor(private env:Bindings){}
  private authentication:Promise<Awaited<ReturnType<typeof context>>>|undefined
  private identity:Promise<Session|null>|undefined
- nativeSession(headers:Headers){const env={...this.env,...authBindings(this.env)};return this.identity??=operatorAuth(env).getSession(new Request(env.AUTH_ORIGIN+'/app',{headers}))}
+ private identify(headers:Headers){const env={...this.env,...authBindings(this.env)};return this.identity??=productSession(env,new Request(env.AUTH_ORIGIN+'/app',{headers}))}
+ nativeSession(headers:Headers){return this.identify(headers).catch(error=>{if(error instanceof Fault&&error.message===factorRequired)return null;throw error})}
  // A Repository belongs to one request. Every data statement still fences the
  // current session and membership; only parsing the same session is shared.
- authenticated(headers:Headers){return this.authentication??=context(this.env,headers,this.nativeSession(headers))}
+ authenticated(headers:Headers){return this.authentication??=context(this.env,headers,this.identify(headers))}
  async session(headers:Headers){return read(await this.authenticated(headers),'me')}
  async read(headers:Headers,action:string,id='',input={}){return read(await this.authenticated(headers),action,id,input)}
  // Read acknowledgements change no event frontier; their response carries
