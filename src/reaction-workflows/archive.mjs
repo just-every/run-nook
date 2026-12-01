@@ -34,7 +34,8 @@ export async function validateReactionWorkflows(read,manifest,{actors,conversati
    &&['pending','stopped','failed','requested'].includes(row.state)
    &&(['stopped','failed'].includes(row.state)?typeof row.reason==='string'&&row.reason.length<=200:row.reason===null)
    &&(row.state==='requested'?outcome?.kind==='commitment'&&outcome.conversation===row.conversation
-    &&(outcome.erased||source.erased||outcome.source===source.id)&&!requests.has(row.outcome):row.outcome===null),'invalid_reaction_workflow_run');
+    &&(outcome.erased||outcome.source===source.id||source.deleted&&outcome.source===null)
+    &&!requests.has(row.outcome):row.outcome===null),'invalid_reaction_workflow_run');
   keys.add(key);
   if(row.outcome)requests.add(row.outcome);
  }

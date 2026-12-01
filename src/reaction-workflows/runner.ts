@@ -9,7 +9,7 @@ const stopReason=`SELECT CASE
  WHEN w.state<>'published' OR w.version<>r.version THEN '${revised}'
  WHEN NOT ${memberFence} OR NOT ${channelManagement('w.owner','w.conversation')}
   THEN 'The publisher can no longer manage this channel.'
- WHEN NOT ${channelWritable('w.conversation')} OR NOT ${canPost('w.conversation','w.owner','r.source')}
+ WHEN NOT ${channelWritable('w.conversation')} OR NOT ${canPost('w.conversation','w.owner','NULL')}
   THEN 'Channel posting permissions no longer allow this request.'
  WHEN NOT ${memberFence} THEN 'The assignee no longer has access to this channel.'
  WHEN NOT EXISTS(SELECT 1 FROM nook_messages m WHERE m.id=r.source AND m.conversation=r.conversation AND m.deleted=0)
@@ -33,7 +33,7 @@ async function deliver(env:StorageBindings,job:Job){
      AND EXISTS(SELECT 1 FROM (${stopReason}) WHERE reason IS NULL)
      AND EXISTS(SELECT 1 FROM nook_reaction_workflows WHERE conversation=? AND version=?)
      THEN 1 ELSE 0 END)`,key,...inputs,conversation,version),
-    ...newOutcomeStatements({uid:owner,sql},{id,conversation,kind:'commitment',body,assignee,source,due:null}),
+    ...newOutcomeStatements({uid:owner,sql},{id,conversation,kind:'commitment',body,assignee,source,due:null,notifySelf:true}),
     sql("UPDATE nook_reaction_workflow_runs SET state='requested',outcome=? WHERE conversation=? AND source=?",id,conversation,source),
     sql('DELETE FROM nook_guard WHERE id=?',key),
    ])

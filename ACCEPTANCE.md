@@ -535,7 +535,7 @@ Core · target · **partial** · Cites BASE-OPS-003, BASE-OPS-004, BASE-AGENT-00
 4. A welcome workflow DMs a person exactly once when they join `#onboarding`; adding :ticket: to a message runs the reaction workflow once for that message even when two people add it; intro pairing over a 9-member channel produces four pairs and one trio with no one left out.
 
 **Evidence.** `src/reaction-workflows/service.ts`; `src/reaction-workflows/runner.ts`; `src/reaction-workflows/ReactionWorkflowSettings.tsx`; `tests/reaction-workflows.mjs`; `tests/reaction-workflows-browser.mjs`
-**Gap.** The reaction portion of point 4 is implemented for one workflow per channel. A manager previews, publishes and pauses it. Two people adding the chosen reaction enqueue one request per message across Worker restart. Only the assignee can accept it, and pausing prevents queued or subsequent reactions from creating requests. Other triggers and templates, workflow approvals, connector steps and the general builder remain pending.
+**Gap.** The reaction portion of point 4 is implemented for one workflow per channel. A manager previews, publishes and pauses it. Two people adding the chosen reaction enqueue one request per message. The durable alarm can deliver it after Worker restart, subject to current channel access and top-level posting permission. Only the assignee can accept it. Pause prevents queued and subsequent reactions from creating requests. Backups retain workflow history and report the state changes that make restored workflows inert. Wider triggers and templates, workflow approvals, versioned definition history, connector steps and the general builder remain pending.
 
 #### NOOK-027 — Engineering and project integrations
 

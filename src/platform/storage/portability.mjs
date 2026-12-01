@@ -31,7 +31,7 @@ export const normalizedPortability={
   if(table==='nook_actors'&&row.role!=='app'&&(!row.email||!row.role))throw Error('offline_identity_recovery_required');
   if(table==='nook_reminders'&&row.state==='pending')return {...row,state:'paused',reason:'Restored reminder: review a future time before resuming'};
   if(table==='nook_schedules')return portableSchedule(row);
-  return slackExportRow(table,portableReactionWorkflowRow(table,row));
+  return slackExportRow(table,row);
  },
  validateStaged:validateNormalizedArchive,
 };
