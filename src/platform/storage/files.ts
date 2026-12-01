@@ -1,5 +1,5 @@
 import {scanUpload} from '../../files/scanner.server'
-import {scanAllowsRead,scanStatusLabel} from '../../files/scan-status'
+import {scanAllowsRead,scanStatusLabel,type ScanStatus} from '../../files/scan-status'
 import {expireMultipart} from '../../files/resumable.server';
 import {readFilePolicy,enforceFilePolicy,filePolicyVersion} from '../../files/policy.server'
 import {isClipMime} from '../../clips/media'
@@ -16,8 +16,8 @@ export async function readUpload(request:Request){const reader=request.body?.get
 export async function upload(c:Context,conversation:string,input:Record<string,any>){let bytes=input.bytes as Uint8Array;if(!bytes){if(typeof input.data!=='string'||input.data.length>Math.ceil(MAX_FILE_BYTES/3)*4||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(input.data))fail(400,'Canonical base64 required');const raw=atob(input.data);if(btoa(raw)!==input.data)fail(400,'Canonical base64 required');bytes=Uint8Array.from(raw,x=>x.charCodeAt(0))}const file=await inspectBytes(input.name,input.mime,bytes),intent=input.intent===undefined?crypto.randomUUID():text(input.intent,128);await c.writable(conversation);const filePolicy=await readFilePolicy(c.db);enforceFilePolicy(filePolicy,file.name,file.size);const digest=await erasedIntent(c.uid,intent);if(await c.one('SELECT 1 FROM nook_erased_attachments WHERE intent_digest=?',[digest],conversation))fail(409,'Upload intent was erased');let row=await c.one('SELECT * FROM nook_attachments WHERE author=? AND intent=?',[c.uid,intent],conversation);
  if(!row){if((await c.one("SELECT count(*) AS n FROM nook_attachments WHERE author=? AND state IN ('reserved','staged')",[c.uid],conversation)).n>=50)fail(429,'Too many staged uploads; remove unused uploads');const id=crypto.randomUUID(),key='private/'+crypto.randomUUID();try{await c.writeBatch([c.sql("INSERT INTO nook_attachments(id,conversation,author,message,name,mime,size,sha256,expires,state,created,object_key,intent,scan_status) VALUES(?,?,?,NULL,?,?,?,?,?,'reserved',?,?,?,'scanning')",id,conversation,c.uid,file.name,file.mime,file.size,file.sha256,Date.now()+86400000,new Date().toISOString(),key,intent)],conversation,`NOT EXISTS(SELECT 1 FROM nook_erased_attachments WHERE intent_digest=?) AND (SELECT count(*) FROM nook_attachments WHERE author=? AND state IN ('reserved','staged'))<50 AND ${filePolicyVersion}=?`,[digest,c.uid,filePolicy.version])}catch(error){row=await c.one('SELECT * FROM nook_attachments WHERE author=? AND intent=?',[c.uid,intent],conversation);if(!row)throw error}row??=await c.one('SELECT * FROM nook_attachments WHERE id=?',[id],conversation)}
  if(row.conversation!==conversation||row.name!==file.name||row.mime!==file.mime||row.size!==file.size||row.sha256!==file.sha256)fail(409,'Upload intent changed');if(row.state==='deleted'||row.expires<=Date.now()&&row.state!=='attached')fail(409,'Upload expired');
- if(row.state==='reserved')await putReserved(c,row,bytes,'staged');
- if(row.scan_status==='scanning')await scanUpload(c,row.id);
+ if(row.state==='reserved')await putReserved(c,row,bytes,'staged','scanning');
+ if(row.state==='reserved'||row.scan_status==='scanning')await scanUpload(c,row.id);
  return c.one(`SELECT ${attachmentColumns} FROM nook_attachments WHERE id=?`,[row.id],conversation)
 }
 export async function download(c:Context,id:string){const row=await c.one(`SELECT * FROM nook_attachments WHERE id=? AND state IN ('staged','attached') AND (state='attached' OR (author=? AND expires>CAST(unixepoch('subsec')*1000 AS INTEGER))) AND EXISTS(SELECT 1 FROM nook_members WHERE conversation=nook_attachments.conversation AND user=?)`,[id,c.uid,c.uid]);if(!row)fail(404,'Attachment unavailable');await c.check(row.conversation);if(!scanAllowsRead(row.scan_status))fail(423,scanStatusLabel(row.scan_status));const object=await c.env.FILES.get(row.object_key);if(!object||object.size!==row.size||object.customMetadata?.sha256!==row.sha256)fail(503,'File integrity unavailable');await c.check(row.conversation);const current=await c.one("SELECT id FROM nook_attachments WHERE id=? AND state IN ('staged','attached') AND sha256=? AND scan_status IN ('legacy','clean') AND (state='attached' OR (author=? AND expires>CAST(unixepoch('subsec')*1000 AS INTEGER)))",[id,row.sha256,c.uid],row.conversation);if(!current)fail(404,'Attachment unavailable');return {metadata:{name:row.name,mime:row.mime,size:row.size},body:object!.body}}
@@ -38,7 +38,7 @@ export async function recoverDeletes(env:{DB:D1Database;FILES:R2Bucket}){
  }catch{await env.DB.prepare('UPDATE nook_object_deletes SET attempts=attempts+1 WHERE object_key=?').bind(row.object_key).run()}}
 }
 
-export async function putReserved(c:Context,row:any,bytes:Uint8Array,finalState:'staged'|'attached'){
+export async function putReserved(c:Context,row:any,bytes:Uint8Array,finalState:'staged'|'attached',scanStatus:ScanStatus=row.scan_status){
  const policy=await readFilePolicy(c.db);enforceFilePolicy(policy,row.name,row.size)
  const attempt=crypto.randomUUID(),admission=finalState==='attached'?` AND ${fullMember('?')}`:'',admissionValues=finalState==='attached'?[c.uid]:[];
  await c.writeBatch([c.sql('INSERT INTO nook_upload_attempts VALUES(?,?,?)',attempt,row.object_key,Date.now())],row.conversation,`EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND object_key=? AND state IN ('reserved','staged','attached') AND (state='attached' OR expires>CAST(unixepoch('subsec')*1000 AS INTEGER)))${admission} AND ${filePolicyVersion}=?`,[row.id,row.object_key,...admissionValues,policy.version]);
@@ -48,7 +48,7 @@ export async function putReserved(c:Context,row:any,bytes:Uint8Array,finalState:
   if(object&&(object.size!==row.size||object.customMetadata?.sha256!==row.sha256))fail(409,'Reserved object mismatch');
   if(!object)await c.env.FILES.put(row.object_key,bytes,{httpMetadata:{contentType:row.mime},customMetadata:{sha256:row.sha256}});
   durable=true;
-  await c.writeBatch([c.sql("UPDATE nook_attachments SET state=? WHERE id=? AND state='reserved'",finalState,row.id),c.sql('DELETE FROM nook_upload_attempts WHERE id=?',attempt)],row.conversation,`EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND object_key=? AND state IN ('reserved','staged','attached') AND (state='attached' OR expires>CAST(unixepoch('subsec')*1000 AS INTEGER)))${admission}`,[row.id,row.object_key,...admissionValues]);
+  await c.writeBatch([c.sql("UPDATE nook_attachments SET state=?,scan_status=? WHERE id=? AND state='reserved'",finalState,scanStatus,row.id),c.sql('DELETE FROM nook_upload_attempts WHERE id=?',attempt)],row.conversation,`EXISTS(SELECT 1 FROM nook_attachments WHERE id=? AND object_key=? AND state IN ('reserved','staged','attached') AND (state='attached' OR expires>CAST(unixepoch('subsec')*1000 AS INTEGER)))${admission}`,[row.id,row.object_key,...admissionValues]);
  }catch(error){
   // A successfully completed put no longer has a late writer. An uncertain put
   // keeps its durable attempt until paused reconciliation can retire it safely.

@@ -11,9 +11,35 @@ import {createPortability,readArchive,makePart} from '../src/base/modules/portab
 import {ArchiveVerifier,ContentVerifier} from '../src/base/modules/portability/format.mjs';
 import {validateTeamArchive} from '../src/team/portability.mjs';
 import {slackPortabilityFlow} from './slack-import/portability.mjs';
+import {testBucket} from './slack-import/sqlite-service.mjs';
 import {normalizedPortability} from '../src/platform/storage/portability.mjs';
+import {createHash} from 'node:crypto';
 const policy={product:'team-chat/team-workspace',replaceableTables:['schema_migrations','nook_storage'],...normalizedPortability};
 const emptyBucket={async list(){return {objects:[],truncated:false}},async get(){return null}};
+function recordMigrations(db,names){
+ db.exec('CREATE TABLE d1_migrations(id INTEGER PRIMARY KEY,name TEXT NOT NULL,applied_at TEXT NOT NULL)');
+ const insert=db.prepare("INSERT INTO d1_migrations(name,applied_at) VALUES(?,datetime('now'))");
+ for(const name of names)insert.run(name);
+}
+test('an archive made before scanning restores its private attachment bytes and legacy status',async()=>{
+ const beforeMigration='0109_attachment_scanning.sql',f=await teamFixture({beforeMigration});try{
+  const {names}=await migrationHistory(policy)();
+  recordMigrations(f.db,names.filter(name=>name<beforeMigration));
+  const bytes=Buffer.from('An attachment from before scan verdicts'),sha256=createHash('sha256').update(bytes).digest('hex');
+  const key='private/pre-scan-file',source=testBucket(),destination=testBucket();
+  await source.put(key,bytes,{httpMetadata:{contentType:'text/plain'},customMetadata:{sha256}});
+  f.db.prepare(`INSERT INTO nook_attachments(id,conversation,author,name,mime,size,sha256,expires,state,created,object_key,intent)
+   VALUES('old-file','launch',?,'scan.txt','text/plain',?,?,?,'staged',?,?,'legacy-file')`)
+   .run(f.owner.operatorId,bytes.length,sha256,Date.now()+86400000,new Date().toISOString(),key);
+  const records=await exportedArchive(f,source);
+  assert.ok(!records[0].tables.find(table=>table.name==='nook_attachments').columns.some(column=>column.name==='scan_status'));
+  await restoredArchive(records,{bucket:destination,migrationNames:names,inspect:async target=>{
+   const restored=target.db.prepare("SELECT name,sha256,scan_status,scan_after FROM nook_attachments WHERE id='old-file'").get();
+   assert.deepEqual({...restored},{name:'scan.txt',sha256,scan_status:'legacy',scan_after:0});
+   assert.deepEqual(Buffer.from(await (await destination.get(key)).arrayBuffer()),bytes);
+  }});
+ }finally{f.close()}
+});
 test('archive validation rejects live held files while accepting clean and legacy attachments',async()=>{
  const f=await teamFixture();try{
   const read=async table=>f.db.prepare('SELECT * FROM '+table).all();
@@ -207,8 +233,9 @@ async function exportedArchive(f,bucket=emptyBucket){
   const records=[];for await(const record of readArchive(await exporter.exports.download(exportId)))records.push(record);return records;
  }finally{await exporter.exports.abort(exportId)}
 }
-async function restoredArchive(records,{inspect,rejection,label,bucket=emptyBucket}={}){
+async function restoredArchive(records,{inspect,rejection,label,bucket=emptyBucket,migrationNames}={}){
  const target=await teamFixture({bootstrap:false});try{
+  if(migrationNames)recordMigrations(target.db,migrationNames);
   const importer=await createPortability({db:target.adapter,buckets:{FILES:bucket},policy,migrations:migrationHistory(policy)});let importId,closing;
   const source=new Blob([records.map(record=>JSON.stringify(record)).join('\n')+'\n']).stream();
   for await(const record of readArchive(source)){if(record.kind==='manifest')importId=await importer.imports.create(record);else if(record.kind==='part')await importer.imports.uploadPart(importId,record.index,record);else closing=record}

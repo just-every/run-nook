@@ -4,9 +4,6 @@ ALTER TABLE nook_attachments ADD COLUMN scan_after INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE nook_schedule_files ADD COLUMN scan_status TEXT NOT NULL DEFAULT 'legacy'
  CHECK(scan_status IN ('legacy','clean'));
 
--- Pre-upgrade reservations are still uploads in progress.
-UPDATE nook_attachments SET scan_status='scanning' WHERE state='reserved';
-
 DROP VIEW nook_attachment_history;
 CREATE VIEW nook_attachment_history AS
  SELECT *,0 AS erased FROM nook_attachments

@@ -1273,7 +1273,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "7cbe3f84e7cc79cddcb989de07f6342142df5682b51a6d30db68919f49b12950",
+      "sha256": "ede670825a0407fbec04c7d9d36e187d21270f1ecf97d6ef27fb0d281974bff5",
       "executable": false
     },
     "migrations/0001_workspace.sql": {
@@ -1625,7 +1625,11 @@
       "executable": false
     },
     "migrations/0109_attachment_scanning.sql": {
-      "sha256": "a25e1f3245d07df6008c7caea2313194b4059fd25111526f797b6cf1b86b2d17",
+      "sha256": "299053185b2cbfdc46387e7ab4f78c4a1ff9aaa14700b33c392516cf36c614dd",
+      "executable": false
+    },
+    "migrations/0110_attachment_scan_export_revision.sql": {
+      "sha256": "0e51ecad21781926fc4da4ed0e1e5b9c23def30b7bf40e4e953c4d140b52ad14",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -6237,7 +6241,7 @@
       "executable": false
     },
     "src/files/resumable.server.ts": {
-      "sha256": "22cae5d04a5f06afaf7c63bb5760c64a08002b97298464f6c884a2eff5984a00",
+      "sha256": "5f2559b64f8314d2050ffe666e436b072be36d46ec35ddd53fb0bfc8f363f20f",
       "executable": false
     },
     "src/files/scan-status.ts": {
@@ -7221,7 +7225,7 @@
       "executable": false
     },
     "src/platform/storage/files.ts": {
-      "sha256": "ab6674ec940227c55bf8da61ba878647612dd7f44a329d7ed597363afdf748ac",
+      "sha256": "a29d09301d44b64ea247d5f248be1edb05e1d7a3db55acb3f7e17311ba6d94de",
       "executable": false
     },
     "src/platform/storage/history.ts": {
@@ -8249,7 +8253,7 @@
       "executable": false
     },
     "tests/files.mjs": {
-      "sha256": "8a6b49cbda86c29889ea8f7d11d0828557acc042a45b8c22825d1e5e8490f432",
+      "sha256": "073a1d9aaa4cd19b586be135aeca00e52b441e451b08e6d8210548196758d8cb",
       "executable": false
     },
     "tests/google-chat-import/browser.mjs": {
@@ -8845,7 +8849,7 @@
       "executable": false
     },
     "tests/team-portability.test.mjs": {
-      "sha256": "7a13978478355ae578c1f1da810363a3a014b684aa7216449dde78d16e48ab1b",
+      "sha256": "758b6c4425fef79b06249c7cd389c7ae24878c8eae348ce6cbd1f94f747fd5ab",
       "executable": false
     },
     "tests/team-runtime.mjs": {
@@ -8857,7 +8861,7 @@
       "executable": false
     },
     "tests/team-sql-support.mjs": {
-      "sha256": "740828986158ed38bcd32e231d137a0faa1e4bffd46dd6e50089b7ee37e5df3a",
+      "sha256": "2cad2781539516df14a8c53e7c57eb388be1d0c7e27181c09be96212b440aad6",
       "executable": false
     },
     "tests/thread-delivery.mjs": {

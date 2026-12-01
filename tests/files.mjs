@@ -49,6 +49,8 @@ export async function filesJourney({owner,registered,post,patch,get,request,chec
    const {data:upload}=await post(conversation+'/uploads',{name,mime:'text/plain',size:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),intent:crypto.randomUUID()});
    const part=await fetch(base+'/api/uploads/'+upload.id+'/parts/1',{method:'PUT',headers:{cookie:owner.cookie,Origin:base,'Content-Type':'application/octet-stream'},body:bytes});
    assert.equal(part.status,200,await part.text());
+   // A reservation made before the scanning migration has its legacy default.
+   if(name==='resumable-clean.txt')await sql(`UPDATE nook_attachments SET scan_status='legacy' WHERE id='${upload.id}'`);
    await get('/api/attachments/'+upload.id+'/download',owner.cookie,404);
    const complete=async()=>(await post('/api/uploads/'+upload.id+'/complete')).data.file;
    return {file:await complete(),retry:complete};
