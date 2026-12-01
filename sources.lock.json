@@ -670,7 +670,7 @@
       "executable": false
     },
     "docs/adapting.md": {
-      "sha256": "173dcb551dfb81d6fbffe0014e5e20d38e1804639d47dd1b4546bb020a6659f7",
+      "sha256": "57260f0680491b16bc784b439a65458d077a9b4357eb4c17f11231abf6b912cf",
       "executable": false
     },
     "docs/agents.md": {
@@ -1262,7 +1262,7 @@
       "executable": false
     },
     "examples/fernleaf-field-services/README.md": {
-      "sha256": "e8133d8bc357b19a7729abe2452dd261e162fbdb00d688591760568eff9b466c",
+      "sha256": "0ac8c47b6980e196dcd185ec181a92a8aed88d48e068886eeb5a35f92e8e980b",
       "executable": false
     },
     "examples/fernleaf-field-services/setup.json": {

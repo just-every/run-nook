@@ -9,15 +9,22 @@ weather holds across all three.
 
 Use a fresh checkout or a disposable worktree and the tools from
 [Start an existing checkout](../../README.md#start-an-existing-checkout).
+From the repository root, create and enter a worktree for Fernleaf.
+
+```sh
+git worktree add --detach ../nook-fernleaf HEAD
+cd ../nook-fernleaf
+```
+
 Run these commands from that worktree's root, before first launch.
 
 ```sh
 cp examples/fernleaf-field-services/workspace-copy.json src/brand/workspace-copy.json
-nook_answers="$(mktemp)"
-install -m 0600 examples/fernleaf-field-services/setup.json "$nook_answers"
-rer install
-rer setup --owner-email dispatch@fernleaf.example --answers "$nook_answers" --non-interactive
-rm "$nook_answers"
+rer install &&
+nook_answers="$(mktemp .seed/fernleaf-answers.XXXXXX)" &&
+install -m 0600 examples/fernleaf-field-services/setup.json "$nook_answers" &&
+rer setup --owner-email dispatch@fernleaf.example --answers "$nook_answers" --non-interactive &&
+rm "$nook_answers" &&
 rer dev
 ```
 

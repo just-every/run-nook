@@ -8,18 +8,19 @@ edition so each gets its own database and owner.
 ## Workspace name, colour and wording
 
 Before first dev launch, run `rer install` and pass the installer a private
-mode-0600 JSON file with the workspace name and a six-digit hex colour. For
-example:
+mode-0600 JSON file with the workspace name and a six-digit hex colour.
+Place the file inside the checkout, for example under `.seed/` after install.
+The checkout's installer refuses paths outside it. Use this JSON shape.
 
 ```json
 {
   "WORKSPACE_NAME": "Your workspace",
-  "PRIMARY_COLOR": "#286348"
+  "PRIMARY_COLOR": "#355b8c"
 }
 ```
 
 Run `rer setup --owner-email you@example.com --answers PATH --non-interactive`
-with that file, then `rer dev`. Setup writes `src/branding.json`. The
+with the file’s checkout-relative path, then `rer dev`. Setup writes `src/branding.json`. The
 workspace name appears in the signed-in sidebar and tab title, setup and
 authentication, and the installed Lobby's tab title. The selected colour
 sets the app accent. The Nook run site still describes the open-source seed.
@@ -28,6 +29,13 @@ Edit `src/brand/workspace-copy.json` for wording carried by your edition.
 `channelsIntro` is an optional line above the joined Channels list.
 `channelDescriptionLabel` names the field in the create and details forms and
 the offline HTML export. Restart dev or rebuild to apply source changes.
+
+For a maintained edition, review and commit your changes to
+`src/branding.json` and `src/brand/workspace-copy.json`. Refresh the source
+lock with `node scripts/edition-authoring/cli.mjs lock` before committing.
+Keep the non-secret branding answers with the edition and pass them again
+when setting up a fresh local installation. Keep the private settings and
+database local to the checkout.
 
 ## A searchable channel field
 
