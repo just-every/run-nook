@@ -1273,7 +1273,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "35b9c5601ef0cbfc4f6cd962616db8e9908e7bf00f05cb8a4d940d8622b4c5b9",
+      "sha256": "2d646ddd1019e1556162270f15a15442d3cda110e2c5f4822ed041abec714298",
       "executable": false
     },
     "migrations/0001_workspace.sql": {
