@@ -1624,6 +1624,10 @@
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "executable": false
     },
+    "migrations/0109_guest_access_expiry.sql": {
+      "sha256": "ec73512abad6b4551c40cdc96ace844c1cd70bcdd0a2ad7dc34d88ea6ac79b19",
+      "executable": false
+    },
     "OPERATIONS.json": {
       "sha256": "6faa9c4609e691f56f26e2c4c72f95eb49810d4227bb48cc3795c796ac57829f",
       "executable": false
