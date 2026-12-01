@@ -3,6 +3,7 @@ import {messageAttentionInput} from '../family/team-chat/attention'
 import {messageStatements} from '../platform/storage/message-statements'
 import type {Context} from '../platform/storage/context'
 import {fullMember} from './access'
+import {channelCategoryColumn} from './channel-category'
 import {channelManager} from './channel-policy'
 import {canPost} from './posting-policy'
 import {channelDetails} from './channel-lifecycle.server'
@@ -15,7 +16,7 @@ const identityRevision='(SELECT revision FROM nook_exit_clock WHERE id=1)'
 const custody=(scope:string)=>`EXISTS(SELECT 1 FROM nook_import_channels WHERE conversation=${scope}) OR EXISTS(SELECT 1 FROM nook_group_conversions WHERE destination=${scope}) OR EXISTS(SELECT 1 FROM nook_erased_messages e JOIN nook_retained_message_bodies b ON b.id=e.id WHERE e.conversation=${scope})`
 async function snapshot(c:Context,id:string){
  text(id,128)
- const row=await c.one(`SELECT c.id,c.kind,c.version,c.seq,${channelManager('c.id')} AS manager,${scopeRevision} AS historyRevision,${identityRevision} AS identityRevision,
+ const row=await c.one(`SELECT c.id,c.kind,c.version,c.seq,${channelManager('c.id')} AS manager,${channelCategoryColumn('c.id')} AS category,${scopeRevision} AS historyRevision,${identityRevision} AS identityRevision,
  (SELECT count(*) FROM nook_messages WHERE conversation=c.id AND deleted=0) AS messages,
  (SELECT count(*) FROM nook_attachments a JOIN nook_messages m ON m.id=a.message WHERE a.conversation=c.id AND a.state='attached' AND m.deleted=0) AS files,
  (SELECT min(created) FROM nook_messages WHERE conversation=c.id AND deleted=0) AS earliest,
@@ -33,7 +34,7 @@ async function snapshot(c:Context,id:string){
 async function token(row:Record<string,unknown>){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(row)))),x=>x.toString(16).padStart(2,'0')).join('')}
 export async function publicChannelPreview(c:Context,id:string){
  const row=await snapshot(c,id)
- return {version:await token(row),messages:row.messages,files:row.files,notes:row.notes,earliest:row.earliest,audience:row.audience,gainingAccess:row.gainingAccess,audienceLabel:'Every current full workspace member',disclosure:publicHistoryDisclosure,custody:'Erased content is excluded. Retained-erasure, imported and direct-conversation custody cannot be converted.'}
+ return {version:await token(row),category:row.category,messages:row.messages,files:row.files,notes:row.notes,earliest:row.earliest,audience:row.audience,gainingAccess:row.gainingAccess,audienceLabel:'Every current full workspace member',disclosure:publicHistoryDisclosure,custody:'Erased content is excluded. Retained-erasure, imported and direct-conversation custody cannot be converted.'}
 }
 export async function makeChannelPublic(c:Context,id:string,input:Record<string,any>){
  if(Object.keys(input).sort().join()!=='confirmed,preview'||input.confirmed!==true||typeof input.preview!=='string')fail(400,'Explicit confirmation of the current history preview is required')

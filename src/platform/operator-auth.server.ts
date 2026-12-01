@@ -4,7 +4,7 @@ import {createAuthHandler,AuthError} from '../base/modules/operator-auth/index.m
 import type {AuthHooks,OperatorAuth} from '../base/modules/operator-auth/index.mjs'
 // @ts-ignore Product configuration uses the portable Base JavaScript API.
 import {authBindings,developmentMail,acceptsRequest,createConfiguredAuth} from './operator-auth-runtime.mjs'
-import branding from '../branding.json'
+import {workspaceBrand as branding} from '../brand/workspace-profile.mjs'
 import {fontDocumentResponse} from '../base/font-response'
 import {fail} from '../family/team-chat/domain'
 import {retimePushDelivery} from '../push/devices'

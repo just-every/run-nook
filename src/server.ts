@@ -45,6 +45,8 @@ import {firstRunResponse} from './base/setup'
 import {lobbyResponse} from './base/lobby'
 import {baseOwnerClaim,setupStateResponse} from './base/setup-state'
 import {identity} from './identity'
+import {ChannelCreationDenied} from './team/workspace-policy.server'
+import {workspaceThemeResponse} from './brand/workspace-theme'
 import {notifySettings,updateNotifySettings} from './notify/preferences'
 import {unsubscribeRoute} from './notify/unsubscribe'
 import {theme} from './theme'
@@ -168,7 +170,7 @@ api.all('/api/*', async c => {
  return c.json(out)
 })
 api.all('/api', async c => { await new Repository(c.env).session(c.req.raw.headers); return c.json({error:'Not found'},404) })
-api.onError((error,c) => { const status = error instanceof Fault || error instanceof AuthError ? error.status : 500; if(status === 500) console.error(error); return c.json({error:status === 500 ? 'Internal error' : error.message,...(error instanceof BroadcastDenied?{code:error.code}:{}),...(error instanceof BroadcastConfirmation?{broadcast:error.broadcast}:{})},status as any) })
+api.onError((error,c) => { const status = error instanceof Fault || error instanceof AuthError ? error.status : 500; if(status === 500) console.error(error); return c.json({error:status === 500 ? 'Internal error' : error.message,...(error instanceof BroadcastDenied||error instanceof ChannelCreationDenied?{code:error.code}:{}),...(error instanceof BroadcastConfirmation?{broadcast:error.broadcast}:{})},status as any) })
 export default withDemo({
  async fetch(request,env,execution) {
   // Built files first: a hosted deploy runs this Worker before its assets.
@@ -176,6 +178,8 @@ export default withDemo({
   if(asset) return asset
   const publicEnv = authBindings(env)
   if(!acceptsRequest(env,request)) return new Response('Not found',{status:404})
+  const workspaceCss = workspaceThemeResponse(request)
+  if(workspaceCss) return workspaceCss
   const businessResponse=await businessSettings({...env,...publicEnv}).handle(request)
   if(businessResponse)return businessResponse
   const agentResponse=await nookAgentDoor(env).handle(request)

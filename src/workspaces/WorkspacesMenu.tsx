@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {useDismiss} from '../chat/useDismiss'
 import {acceptHandoff,addOrigin,handoffUrl,installationOrigin,readList,receiveHandoff,recordCurrent,removeOrigin,type DeviceList,type Handoff} from './device-list'
-import branding from '../branding.json'
+import {workspaceBrand as branding} from '../brand/workspace-profile.mjs'
 import './workspaces.css'
 import './workspace-note.css'
 export type DeviceWorkspaces={list:DeviceList;pending:Handoff|null;open:(origin:string)=>void;add:(address:string)=>boolean;remove:(origin:string)=>void;accept:()=>void;dismiss:()=>void}

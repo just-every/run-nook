@@ -91,6 +91,7 @@ async function imported(f){
 test('NOOK-047 readable exit pages native/imported threads, histories, acceptance, reactions, exact files and offline formats without truncation',async()=>{
  const f=await fixture();try{
   const member=await f.person('ReadableMember'),c=f.context(f.owner),peer=f.context(member),write=(actor,action,id,input)=>code.write(actor,action,id,input)
+  f.db.prepare("INSERT INTO nook_channel_categories VALUES('launch','Client intake')").run()
   // A legacy membership event records only its opaque subject/sequence.
   f.db.prepare("UPDATE nook_conversations SET seq=seq+1 WHERE id='launch'").run()
   f.db.prepare("INSERT INTO nook_events SELECT id,seq,'membership',?,? FROM nook_conversations WHERE id='launch'").run(member.operatorId,f.owner.operatorId)
@@ -116,6 +117,7 @@ test('NOOK-047 readable exit pages native/imported threads, histories, acceptanc
   job=await f.json(f.owner,`/${job.id}/resume`,{});job=await f.finish(f.owner,job)
   const bundle=await f.bundle(f.owner,job),records=bundle.records,find=(type,predicate)=>records.find(r=>r.type===type&&predicate(r.data))
   assert.equal(find('messages',m=>m.id===reply.id).data.parent,root.id)
+  assert.equal(find('conversations',c=>c.id==='launch').data.category,'Client intake')
   assert.equal(records.filter(r=>r.type==='messages').length,47)
   assert.ok(find('messages',m=>m.id===erased.id&&m.deleted&&m.erased))
   assert.ok(find('message_versions',v=>v.message===root.id&&v.body.startsWith('Original body')))
@@ -131,6 +133,8 @@ test('NOOK-047 readable exit pages native/imported threads, histories, acceptanc
   assert.ok(job.sourceOmissions>=1)
   const json=code.jsonDocument(bundle),lines=code.jsonLines(bundle).trimEnd().split('\n').map(JSON.parse),html=code.offlineHtml(bundle)
   assert.deepEqual(JSON.parse(json).records,bundle.records)
+  assert.equal(lines.find(row=>row.type==='conversations'&&row.data.id==='launch').data.category,'Client intake')
+  assert.ok(html.includes('<p>Client intake</p>'))
   assert.equal(lines.filter(line=>line.type==='file_bytes').length,bundle.files.length)
   assert.equal(lines.length,1+bundle.records.length+bundle.files.length)
   assert.ok(html.includes('Native reply')&&html.includes('Imported thread reply')&&html.includes('Acceptance and version history'))
@@ -140,6 +144,9 @@ test('NOOK-047 readable exit pages native/imported threads, histories, acceptanc
   const embedded=html.match(/<script type="application\/json" id="nook-export">(.*?)<\/script>/s)[1]
   assert.deepEqual(JSON.parse(embedded),bundle)
   for(const file of bundle.files)assert.equal(hash(Buffer.from(file.base64,'base64')),file.sha256)
+  f.db.prepare("UPDATE nook_channel_categories SET category='Practice review' WHERE conversation='launch'").run()
+  await denied(f.json(f.owner,`/${job.id}`),409)
+  await denied(f.json(f.owner,`/${job.id}/pages/0`),409)
  }finally{f.close()}
 })
 

@@ -1,3 +1,4 @@
+import {isChannelCategory} from '../brand/workspace-profile.mjs';
 import {validateWorkspaceChannelPolicy} from './workspace-policy-archive.mjs';
 const check=(value,code)=>{if(!value)throw Error(code)};
 const tuple=(...parts)=>JSON.stringify(parts);
@@ -19,6 +20,13 @@ export async function validateChannelArchive(read,{manifest,conversations,actors
     row.version<Number.MAX_SAFE_INTEGER,'invalid_channel_retention');
    seen.add(row.conversation);
   }
+ }
+ const categories=manifest?.tables&&!manifest.tables.some(table=>table.name==='nook_channel_categories')?[]:await read('nook_channel_categories');
+ const categorized=new Set();
+ for(const row of categories){
+  const channel=channels.get(row.conversation);
+  check(fields(row,['conversation','category'])&&channel&&channel.kind!=='dm'&&!categorized.has(row.conversation)&&isChannelCategory(row.category),'invalid_channel_category');
+  categorized.add(row.conversation);
  }
  const state=new Map(),byId=new Map(),versions=new Set(),sequences=new Set(),history=new Map();
  for(const row of settings){

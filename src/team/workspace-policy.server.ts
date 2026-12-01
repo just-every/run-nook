@@ -1,7 +1,12 @@
 import type {Context} from '../platform/storage/context'
-import {fail} from '../family/team-chat/domain'
+import {Fault,fail} from '../family/team-chat/domain'
 import {fullMember} from './access'
 import {channelManagement} from './channel-policy'
+
+export class ChannelCreationDenied extends Fault {
+ readonly code = 'channel_creation_denied'
+ constructor(){super(403,'Workspace channel policy does not allow you to create this channel type')}
+}
 
 const administrative=(user:string,owner=false)=>`EXISTS(SELECT 1 FROM oa_operators wp_actor WHERE wp_actor.id=${user} AND wp_actor.status='active' AND wp_actor.role IN (${owner?"'owner'":"'owner','admin'"}) AND ${fullMember('wp_actor.id')})`
 const permitted=(user:string,column:string)=>`EXISTS(SELECT 1 FROM oa_operators wp_actor WHERE wp_actor.id=${user} AND wp_actor.status='active' AND ${fullMember('wp_actor.id')} AND (COALESCE((SELECT ${column} FROM nook_workspace_channel_policy WHERE id=1),'members')='members' OR wp_actor.role='owner' OR wp_actor.role='admin' AND (SELECT ${column} FROM nook_workspace_channel_policy WHERE id=1)='admins'))`

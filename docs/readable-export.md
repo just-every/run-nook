@@ -87,6 +87,7 @@ each set’s observed count against its source count.
   state, posting policies, pins and recorded channel actions are included. Whole
   workspace exports also include non-secret workspace defaults, broadcast policy
   and export policy; credential-bearing local configuration stays excluded.
+  Keep the source workspace profile with your checkout.
 - Reaction workflow definitions and runs are management records. Whole-workspace
   exports include them as `reaction_workflows` and `reaction_workflow_runs`.
   Member exports omit them. Other workflow types, agent run history and
@@ -141,7 +142,7 @@ attachments contain identical bytes. Consumers can deduplicate storage by SHA.
 | --- | --- |
 | `workspace_configuration` | Workspace scope only: non-secret `export_policy`, `default_channels`, `broadcast_policy`, `broadcast_people`. Its conversation is the empty string. |
 | `unpublished_imports` | Workspace scope only: source job/channel ID, state and exact named omission; unpublished content is excluded. Its conversation is the empty string. |
-| `conversations` | `id`, `name`, `kind`, `owner`, native sequence/version; recorded topic/archive/manager settings. |
+| `conversations` | `id`, `name`, `kind`, `owner`, native sequence/version; recorded topic, description, archive and manager settings; `category` is the saved label or `null`. Earlier exports may omit `category`. |
 | `members`, `dm_roster` | `user`, available display `name` and erasure marker. The DM roster is historical; current members are a separate set. |
 | `membership_history` | Durable `seq`, `user`, `action` (`baseline`, `join`, `leave`) and recorded ISO `at`. |
 | `messages` | Native `id`, `author`/`authorName`, `body`, `parent`, `version`, `deleted`, `erased`, `retained_body`, ISO `created`, native `sequence`. |
@@ -173,8 +174,9 @@ For an importer elsewhere: validate the manifest/version, enumerate and reconcil
 all record and file totals, decode and hash each file, create conversations and
 identity mappings, then import messages/parent links, revisions, outcomes and
 their action history without treating imported status as new acceptance. Keep
-source mappings and omissions. Preserve tombstones instead of creating an
-author or body for erased content. A `sha256:` link resolves to decoded file
+source mappings and omissions. Preserve the conversation's `category` text or
+report its omission if the destination cannot represent it. Preserve tombstones
+instead of creating an author or body for erased content. A `sha256:` link resolves to decoded file
 bytes matching that digest, not a remote URL. HTML importers can parse the inert
 `script#nook-export` JSON and perform exactly the same checks.
 

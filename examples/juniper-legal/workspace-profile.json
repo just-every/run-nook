@@ -1,0 +1,16 @@
+{
+  "brand": {
+    "name": "Juniper Legal",
+    "primaryColor": "#1F624E",
+    "welcome": "Coordinate Ontario employment matters with your practice team."
+  },
+  "channelCategory": {
+    "label": "Matter type",
+    "options": [
+      "Workplace investigation",
+      "Termination and severance",
+      "Human rights and accommodation",
+      "Employment standards"
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 import {introGuardScript,introCss} from '../base/hydration/intro-guard'
 import {NavigationLifecycle} from '../editor/NavigationLifecycle'
 import {useEditorLeafReady} from '../base/modules/editor/src/react'
-import branding from '../branding.json'
+import {workspaceBrand as branding} from '../brand/workspace-profile.mjs'
 import '../chat/accessibility.css'
 import {fontLinks} from '../base/font-head'
 import {NotFound} from '../NotFound'

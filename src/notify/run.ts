@@ -6,7 +6,7 @@ import {conversationLevel} from '../team/conversation-notify.server'
 import {recipientCancellation,attentionCancellation} from './policy'
 // @ts-ignore Product configuration uses the portable Base JavaScript API.
 import {authBindings} from '../platform/operator-auth-runtime.mjs'
-import branding from '../branding.json'
+import {workspaceBrand as branding} from '../brand/workspace-profile.mjs'
 import {composeEmail} from './compose'
 import {afterFailure,foldedUntil,GATHER_MS,KEEP_MS,LEASE_MS,type Reason} from './queue'
 import type {Send} from './sender'

@@ -64,6 +64,11 @@ export PATH="$HOME/.local/bin:$PATH"
 To start it again later, run the same line from the same folder,
 or `cd run-nook && rer dev`.
 
+If you already cloned the source to work on it, use `rer dev` **inside that
+checkout**. The `dev just-every/run-nook` form is for installing from GitHub.
+See [working in an existing checkout](#working-in-an-existing-checkout) for
+installing the launcher and recovering from a runtime download failure.
+
 To run the **0.6.2 release** instead, clone it in place of the line above,
 then run `rer dev` from the cloned folder:
 
@@ -240,6 +245,93 @@ hosted owner sign-in grants). Export before updating; `rer setup` applies them
 locally and `rer deploy` applies them to the existing hosted database. Keep your
 private settings and every previously applied migration; never reset populated
 state to update.
+
+## Working in an existing checkout
+
+With Node 22 or later and npm already available, install the launcher once and
+run the checkout's pinned commands from its root.
+
+```sh
+npx -y @runeditrun/rer cli install
+export PATH="$HOME/.local/bin:$PATH"
+rer dev
+```
+
+If the launcher's pnpm or Node download fails but npm can reach your registry,
+install the pinned versions into a user-owned directory and put them on `PATH`
+before retrying. Read the pins from `package.json` so these commands also work
+when the project changes versions. Keep this `PATH` for setup, dev and verify.
+
+```sh
+node_pin=$(node -p 'require("./package.json").engines.node')
+pnpm_pin=$(node -p 'require("./package.json").packageManager.split("@")[1]')
+tool_dir="$HOME/.local/share/nook-toolchain"
+npm install --prefix "$tool_dir" --no-save "node@$node_pin" "pnpm@$pnpm_pin"
+export PATH="$tool_dir/node_modules/.bin:$HOME/.local/bin:$PATH"
+node --version
+pnpm --version
+rer dev
+```
+
+`rer dev --foreground` stays attached for logs. The app binds to loopback,
+including in a remote development container. Run browser checks in the same
+environment, or use a local port forward. Keep the `RER_OPEN` link private in
+either case. `rer verify` prepares the pinned Playwright Chromium automatically.
+To run browser test scripts directly, install it once with
+`node_modules/.bin/playwright install chromium` after dev has installed
+dependencies. See [verification methods](docs/verify.md).
+
+In a minimal Linux container, setup can finish claiming the owner and then
+report `Your application is running locally failed (Error)` if the container's
+PID 1 leaves exited Worker processes unreaped. Check `ps -eo ppid,state,comm`
+for zombie `workerd` processes with parent 1. Retry under an init that reaps
+child processes. Where Linux user namespaces are available, run in a fresh
+PID namespace and stop the foreground server with Ctrl+C.
+
+```sh
+unshare --user --map-current-user --pid --fork --mount-proc \
+  bash -c '"$@" & wait "$!"' _ rer dev --foreground
+```
+
+The same wrapper can run `rer setup` or `rer verify`. If the container disables
+user namespaces, start the container with an init process, such as Docker's
+`--init` option.
+
+## Adapt Nook for your team
+
+Use [Juniper Legal](examples/juniper-legal/README.md) as a worked example of
+branding, a channel category and a workspace rule. In your business checkout,
+edit `src/brand/workspace-profile.json` and restart dev. Its fields are optional.
+The seed starts with an empty profile.
+
+| Profile field | What it controls |
+| --- | --- |
+| `brand` | `name`, six-digit hex `primaryColor` and one line of `welcome` copy on the empty Channels page. The profile takes precedence over installer branding on the workspace, setup and sign-in. The run site and seed attribution carry the Nook product identity. |
+| `channelCategory` | A `label` and 1–30 case-insensitively distinct string `options` (up to 64 characters each). The optional selection is available on public and private channels. |
+
+On desktop, use **Create channel** in the sidebar’s **Channels** group. On a
+phone, open **Channels** in the bottom navigation to find that control. Pick a
+category when creating the channel or change it in **Details**. The channel list
+shows it next to the name. **Jump to…** (Ctrl+K or Cmd+K)
+finds readable channels by category, including private channels the current user
+can read. **Browse public channels** also searches by category. General message
+search searches messages. Public category values are visible to workspace members
+who can browse the channel. Use broad labels that can safely have that audience.
+
+Readable JSON, JSONL and HTML exports carry the selected value in the
+conversation record as `category`. Backups preserve the value. Keep the
+source profile separately. Removing an option keeps existing selections
+readable and exportable. Replacing a selected value requires a channel edit.
+
+Set channel creation and archive rules through
+[Workspace policy](docs/channel-policy.md#workspace-policy). Create a channel
+and open **Details** to reach it. Saving for the first time requires an explicit
+archive choice. To verify a restriction, switch to the local member persona and
+try the same operation. The server enforces the saved policy.
+
+Before committing a business variant, run `node scripts/edition-authoring/cli.mjs lock`
+and `rer run test:base`. Apply the profile only to your business checkout when
+starting from an example.
 
 ## Where things live
 
