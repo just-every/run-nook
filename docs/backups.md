@@ -4,14 +4,44 @@ Use the Nook commands to export an archive or restore it into an empty installat
 
 ## Export and import
 
-Stop the local app before moving data. Export to a private path, then import the archive into an empty, stopped destination:
+Stop the local app and export to a new private path:
 
 ```sh
+rer dev --stop
 rer export --output exports/nook.rer
-rer import --input exports/nook.rer --yes
+git rev-parse HEAD
 ```
 
-An archive contains conversations, messages, decisions, commitments, files and attention choices, including actual file bytes. It excludes sessions, sign-in tokens, integration tokens, the owner bootstrap claim and generated settings. Before starting the restored app, follow [Restoring a local archive](../OPERATIONS.md#restoring-a-local-archive): take a SQLite backup that includes WAL contents, map every retained person, and replace the original file under `.wrangler/state/v3/d1/miniflare-D1DatabaseObject` with the recovered database while stopped. Keep R2 in place, then run `rer setup` with the mapped owner's mailbox and `rer dev`. `HTTP 409 (identity_recovery_required)` means this recovery step is still needed.
+Keep the archive, its `nook.rer.journal.rer` sidecar and the exact Git revision
+together. Commit company source and migrations before taking the backup if they
+are part of your installation. Keep any setup answers needed to reproduce names,
+colours or other source configuration in separately controlled storage.
+If you have a later erasure journal for this installation, use it when restoring
+an earlier archive as described in [Deleting and erasing](deleting-and-erasing.md).
+
+Use a separate, empty checkout of that revision. Leave the original installation
+intact while you test the restore. From the destination checkout, run:
+
+```sh
+rer install
+rer import --input /absolute/private/path/nook.rer --yes
+rer export --output exports/after-import.rer
+rer run restore:identities -- --prepare exports/identity-mapping.json
+```
+
+The second export is for the optional stopped content comparison below.
+Review the private identity mapping and
+[apply it before running setup](../OPERATIONS.md#restoring-a-local-archive).
+Use the retained owner email and reapply your company setup answers.
+`HTTP 409 (identity_recovery_required)` means identity recovery is still needed.
+
+An archive contains conversations, messages, decisions, commitments, files and
+attention choices, including actual file bytes. It also includes workspace
+policy, profile field definitions and values, and retained people and
+memberships. It excludes sessions, sign-in tokens, integration tokens, the
+owner bootstrap claim and generated settings. Restored schedules pause for
+review. A restored teammate should see the same accessible history and be
+refused access to channels they were never granted.
 
 Each archive binds its whole manifest and every part, and import checks that binding before restoring anything. Archives made by earlier Nook versions lack it and a normal import refuses them; upgrade the original installation and export a new archive. If that installation is gone, a new checkout that has not run setup can recover one with `rer import --legacy-v1 --input exports/backup-v1.rer --yes --acknowledge-unverified-metadata --output exports/recovered-v2.rer`. It checks every checksum the old archive carries, restores it, and writes a new archive to keep instead. The old archive's own details (where and when it was made, and its record of erasures) cannot be verified.
 
@@ -28,11 +58,12 @@ chmod 600 exports/nook-workspace.rer
 rer import --input exports/nook-workspace.rer --yes
 ```
 
-Restore an archive into a checkout of the release it was exported from: use the release tag's own clone (for example `git clone --branch v0.4.0 https://github.com/just-every/run-nook.git nook`), import there, then update that checkout locally as [Updating and deploying](updating.md) describes. A fresh clone of newer `main` refuses an older archive with `schema_mismatch`.
+Restore into the exact source revision the archive came from, including company commits and migrations if applicable, then update locally as [Updating and deploying](updating.md) describes. A checkout with a different schema can refuse the archive with `schema_mismatch`.
 
 Then follow the identity recovery procedure above. Reopen the restored workspace and compare messages, file downloads and search results before stopping the original hosting. The archive's manifest also carries its erasure journal; retain your latest archive when restoring an older one.
 
-You can also call Nook's existing `scripts/local/remote-export.mjs` helper from a checkout with its dependencies installed. It uses the owner-only hosted export door to download authoritative D1 records and private R2 bytes, verifies the archive and saves its erasure journal. `rer export` is local-only and refuses a hosted origin:
+You can also use the same hosted export door from the CLI. Run this from a
+checkout with its dependencies installed. The default export target is local.
 
 1. Sign in to `https://YOUR-NOOK` as an owner. In the browser's developer tools (Application or Storage, then Cookies), copy the value of the `__Host-operator_session` cookie.
 2. Save it in a private file. Run this, paste `__Host-operator_session=VALUE` on one line, press Enter, then Ctrl-D:
@@ -44,12 +75,8 @@ You can also call Nook's existing `scripts/local/remote-export.mjs` helper from 
 3. Export:
 
    ```sh
-   node --input-type=module -e '
-   import {resolve} from "node:path";
-   import {remoteExport} from "./scripts/local/remote-export.mjs";
-   const [origin, sessionFile, output] = process.argv.slice(1);
-   console.log(await remoteExport({root:process.cwd(), path:resolve(output), origin, sessionFile, store:{report:console.error}}));
-   ' https://YOUR-NOOK exports/owner.session exports/nook-hosted.rer
+   rer export --target remote --origin https://YOUR-NOOK \
+     --session-file exports/owner.session --output exports/nook-hosted.rer
    ```
 
 The file is a working owner sign-in, so delete it when you are done, or sign out in the browser to end that session. Only an active owner's session can export, and the export waits for pending uploads, deletions and imports to finish (it answers `reconcile_pending_object_work_before_export` until they have). A hosted Nook cannot be restored remotely: restore the archive into a new local checkout that has not run setup, with `rer import --input exports/nook-hosted.rer --yes`.

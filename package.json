@@ -20,6 +20,7 @@
     "deploy": "rer deploy",
     "export": "rer export",
     "import": "rer import",
+    "restore:identities": "node scripts/storage/restore-identities.mjs",
     "release": "rer release",
     "doctor": "rer doctor",
     "describe": "rer describe",

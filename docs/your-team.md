@@ -31,6 +31,28 @@ browser must first open `RER_OPEN`. Local personas have fixed development
 addresses and do not accept arbitrary email invitations. No local email is sent
 or stored, and there is no local mail viewer.
 
+### Check a narrower role
+
+Keep an owner window open and use a separate browser context (for example a
+private window) for the teammate. Open the private launch link in the second
+context before switching it to the member. Create two private channels as
+owner and keep their links. Before granting the member access, check that
+neither link opens in the member window. Grant just one channel through
+**Details**, then check that its history opens and the other link is still
+refused. If posting is restricted, try both a new message and a thread reply.
+Repeat these checks after an update or restore, using the same recovered member
+mailbox. For a hosted guest, select the intended channels when inviting them.
+The local guest demo automatically gets the oldest public channel on first
+entry if one exists.
+
+## Add a searchable profile field
+
+An owner or admin chooses **You → Team → Profile fields → Add profile field**.
+Give it a stable ID, a label, a type and a visibility rule. Each teammate enters
+their value under **You** in **Profile details**. **Search → People** lists
+visible values and matches them in searches. Visibility affects both the list
+and search. The workspace backup carries the definitions and values.
+
 ## Deactivate or restore access
 
 Choose **Deactivate** beside a teammate to disable their account and remove active workspace access. Reactivating an account does not restore channel access or an old session. To let the person back in, explicitly grant selected channels; on a hosted workspace they must use a fresh sign-in link. Locally, re-enter through the admitted browser's persona route.

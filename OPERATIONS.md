@@ -125,23 +125,18 @@ stopped destination and `--yes`. `reset --yes` removes exactly the inventory it
 lists: local D1 state, `.rer/local`, `.seed/installer` and the generated
 `.dev.vars` files.
 
-`rer export` is local-only and refuses a hosted origin. From a checkout with
-its dependencies installed, call Nook's existing helper with the private owner
-session file prepared in [Backups and export](docs/backups.md#export-a-hosted-nook):
+For hosted export, use the private owner session file prepared in
+[Backups and export](docs/backups.md#export-a-hosted-nook):
 
 ```sh
-node --input-type=module -e '
-import {resolve} from "node:path";
-import {remoteExport} from "./scripts/local/remote-export.mjs";
-const [origin, sessionFile, output] = process.argv.slice(1);
-console.log(await remoteExport({root:process.cwd(), path:resolve(output), origin, sessionFile, store:{report:console.error}}));
-' https://YOUR-NOOK exports/owner.session exports/nook-hosted.rer
+rer export --target remote --origin https://YOUR-NOOK \
+  --session-file exports/owner.session --output exports/nook-hosted.rer
 ```
 
-`scripts/local/remote-export.mjs` drives Base's reviewed portability door,
-which the Worker mounts at `/api/portability`
-(`src/platform/portability.server.ts`) for exports by an active owner's current
-session only; import routes are never authorized there. It downloads authoritative
+Nook drives Base's portability door, which the Worker mounts at
+`/api/portability` (`src/platform/portability.server.ts`) for exports by
+an active owner's current session only.
+It downloads authoritative
 D1 records and actual private R2 bytes, writes the same verified archive and
 erasure journal as a local export and removes the hosted export job. Remote
 import is refused; restore into a new local checkout.
@@ -182,105 +177,48 @@ History, replay and attention read indexed pages. Export refuses while an upload
 pending rather than archive incomplete media; archives carry the actual R2 bytes.
 
 After an import, follow [Restoring a local archive](#restoring-a-local-archive)
-before running setup. This includes locating the restored D1 file, taking a
-WAL-safe snapshot, recovering every actor and installing the recovered database
-at the original binding filename.
+before running setup. Recover every retained person using the reviewed mapping;
+the helper finds the stopped local D1 binding and leaves R2 in place.
 
 ## Restoring a local archive
 
-Run these steps from the destination checkout after `rer import`. Keep it
-stopped until recovery and replacement are complete. If you already tried
-`rer dev` and saw `HTTP 409 (identity_recovery_required)`, stop it and continue
-here; importing content deliberately does not authorize a new owner.
+Run these commands from the fresh destination checkout after `rer import`.
+If you already tried to start it and saw `HTTP 409 (identity_recovery_required)`,
+stop it before continuing. Keep the source archive and its journal private.
 
-1. Stop the app and locate the restored D1 binding file:
+```sh
+rer dev --stop
+rer run restore:identities -- --prepare exports/identity-mapping.json
+```
 
-   ```sh
-   rer dev --stop
-   find .wrangler/state/v3/d1/miniflare-D1DatabaseObject -type f -name '*.sqlite'
-   ```
+Review the private JSON file. It lists the original ID, role and mailbox of
+each retained person, including inactive people. Complete any missing mailbox,
+choose an active owner by ID if there is more than one, and keep existing IDs,
+roles and recorded mailboxes. App identities are carried by the archive and
+require no mailbox. Then apply the reviewed mapping:
 
-   Miniflare may also put `metadata.sqlite` here; it is bookkeeping, not the
-   workspace. The no-Node shell installer keeps its Node executable at the
-   explicit path below, without adding `node` to PATH. Set it once for all
-   three Node commands in this procedure, then inspect the candidates read-only:
+```sh
+rer run restore:identities -- --apply exports/identity-mapping.json
+rer setup --owner-email you@example.com
+rer dev
+```
 
-   ```sh
-   NOOK_NODE="${XDG_DATA_HOME:-$HOME/.local/share}/rer/node/bin/node"
-   "$NOOK_NODE" --input-type=module <<'JS'
-   import {readdirSync} from 'node:fs';
-   import {DatabaseSync} from 'node:sqlite';
-   const directory = '.wrangler/state/v3/d1/miniflare-D1DatabaseObject';
-   for (const file of readdirSync(directory).filter(name => name.endsWith('.sqlite'))) {
-     const db = new DatabaseSync(`${directory}/${file}`, {readOnly: true});
-     try {
-       if (db.prepare("SELECT name FROM sqlite_master WHERE name='nook_storage'").get())
-         console.log(`${directory}/${file}`, db.prepare('SELECT authority FROM nook_storage WHERE id=1').get(), db.prepare('SELECT count(*) AS actors FROM nook_actors').get());
-     } finally { db.close(); }
-   }
-   JS
-   ```
+Use the selected owner's mailbox for setup and add `--port PORT` if this
+destination needs its own port. Recovery takes the rer local operation lock,
+requires a completed import and empty authentication tables, validates the
+mapping, and commits the recovered people and owner claim in one SQLite
+transaction. It preserves inactive status, memberships and R2 bytes. Sessions
+and mail settings are established separately. The source archive is the
+rollback copy, so keep it until the restore is checked.
 
-   If you used the labelled Node alternative in the README instead of the
-   shell installer, set `NOOK_NODE="$(command -v node)"` to your installed
-   Node 22 or later before running these commands.
-
-   Select the file with authority `normalized` and the restored actors. If
-   several workspaces match, identify the intended one; do not select by age
-   or filename order. Set the path below to that exact file and keep this
-   variable for the replacement step.
-
-2. Take a consistent snapshot with Node 22+'s SQLite backup API, which includes
-   committed data still in the WAL. Do not copy the live `.sqlite` file with
-   `cp`. Use a new private recovery directory on each attempt:
-
-   ```sh
-   export NOOK_RESTORE_DB='.wrangler/state/v3/d1/miniflare-D1DatabaseObject/REPLACE-WITH-BINDING-FILENAME.sqlite'
-   mkdir -p exports
-   mkdir -m 700 exports/identity-recovery
-   "$NOOK_NODE" --input-type=module <<'JS'
-   import {DatabaseSync, backup} from 'node:sqlite';
-   const db = new DatabaseSync(process.env.NOOK_RESTORE_DB, {readOnly: true});
-   try {
-     if (db.prepare('SELECT authority FROM nook_storage WHERE id=1').get()?.authority !== 'normalized')
-       throw Error('Select the restored normalized Nook database');
-     await backup(db, 'exports/identity-recovery/source.sqlite');
-     console.log(JSON.stringify(db.prepare('SELECT id,name,email,role,active FROM nook_actors ORDER BY id').all(), null, 2));
-   } finally { db.close(); }
-   JS
-   ```
-
-   The printed actor list is private. Save `exports/identity-recovery/mapping.json`
-   in the `{owner,users:[{id,email,role}]}` format under
-   [Identity recovery](#identity-recovery). Include every retained actor,
-   including inactive people, with their original IDs and roles and the mailbox
-   each person will use. Choose an active owner. Then recover the snapshot:
-
-   ```sh
-   "$NOOK_NODE" scripts/storage/recover-identities.mjs exports/identity-recovery/source.sqlite exports/identity-recovery/recovered.sqlite exports/identity-recovery/mapping.json
-   ```
-
-3. While the app is still stopped, preserve the imported file and its sidecars,
-   then put the closed recovered file at **the original D1 binding path**, not
-   beside it under a new name. Keep the R2 directory unchanged:
-
-   ```sh
-   mv "$NOOK_RESTORE_DB" exports/identity-recovery/imported.sqlite
-   if [ -f "$NOOK_RESTORE_DB-wal" ]; then mv "$NOOK_RESTORE_DB-wal" exports/identity-recovery/imported.sqlite-wal; fi
-   if [ -f "$NOOK_RESTORE_DB-shm" ]; then mv "$NOOK_RESTORE_DB-shm" exports/identity-recovery/imported.sqlite-shm; fi
-   cp -p exports/identity-recovery/recovered.sqlite "$NOOK_RESTORE_DB"
-   rer setup --owner-email you@example.com
-   rer dev
-   ```
-
-   Use the mapped owner's mailbox for setup and the original local port (add
-   `--port PORT` to setup if needed). Setup retains the recovered bootstrap claim
-   and IDs. Open the new `RER_OPEN` link, confirm **Finish setup** if offered,
-   and check conversations, decisions, membership and downloaded file bytes.
-   Local dev entry opens the mapped owner; fixed local personas do not
-   impersonate arbitrary recovered mailboxes. Other recovered identities need
-   ordinary hosted email sign-in with a configured mail provider.
-   Keep the archive, mapping and recovery files private; do not commit them.
+Open the new private `RER_OPEN` link and confirm **Finish setup** if offered.
+Check conversations, decisions, membership, search and downloaded bytes. For
+a local member or guest, use the same dev persona if the recovered mailbox
+matches it. Confirm the same access and refusals as before. Other recovered
+mailboxes use ordinary hosted email sign-in. Keep the mapping private, with
+mode 0600, and out of Git. The older explicit SQLite-file recovery command
+under [Identity recovery](#identity-recovery) is available for offline recovery
+outside a normal local import.
 
 ## Upgrading from the single workspace document
 

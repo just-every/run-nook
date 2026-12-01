@@ -78,8 +78,8 @@ instructions below apply to a checkout of `main`; see the
 `rer` manages this checkout's pinned Node and pnpm versions.
 You do not need a separate pnpm installation.
 `rer dev` prepares the local settings and database and creates a placeholder
-owner, **Owner (owner@run-nook.test)**. Open the link it prints, then confirm that
-account on **Finish setup** to enter the workspace. This is a local account for
+owner, **Owner (owner@run-nook.test)**. Open the link it prints, select the
+confirmation checkbox and choose **Finish setup** to enter the workspace. This is a local account for
 trying Nook. To use your own email instead, stop the app with `rer dev --stop`, run
 `rer setup --owner-email you@example.com`, then start it again with `rer dev`.
 
@@ -106,6 +106,10 @@ Local development sends and stores no email and has no mail viewer; no mail
 provider account is needed. `rer dev --login` uses the same automatic owner
 entry as `rer dev`.
 
+For a company adaptation that you can rehearse locally, see the
+[Atlas Robotics example](examples/atlas-robotics/README.md). It uses installer
+answers, a searchable profile field and channel posting permissions.
+
 ```sh
 rer dev --stop
 rer verify             # the complete test suite
@@ -124,14 +128,17 @@ every command and flag. Each verb is also a package script, for example
 
 ### Move or reset your data
 
-Stop the app first. Export writes one private archive; import restores it into
-an empty installation.
+Stop the app and export to a private archive. Keep its journal sidecar and
+source revision, then restore it in a fresh checkout of that revision.
 
 ```sh
+rer dev --stop
 rer export --output exports/nook.rer
-rer reset --yes
-rer import --input exports/nook.rer --yes
+git rev-parse HEAD
 ```
+
+Follow [Backups and export](docs/backups.md#export-and-import) for the fresh
+checkout commands and a restored content comparison.
 
 The archive holds every conversation, message, decision, commitment, file and
 attention choice with integrity checks. It leaves out sessions, sign-in links,

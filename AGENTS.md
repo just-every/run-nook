@@ -13,7 +13,8 @@ rer setup --owner-email you@example.com   # optional: a real local owner; stop d
 rer verify
 rer reset --yes
 rer export --output exports/nook.rer
-rer import --input exports/nook.rer --yes
+rer import --input exports/nook.rer --yes  # fresh stopped checkout of the backup revision
+rer run restore:identities -- --prepare exports/identity-mapping.json # review, then --apply before setup
 rer deploy --dry-run
 ```
 

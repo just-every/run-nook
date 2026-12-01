@@ -5,7 +5,7 @@ import {mkdtemp,mkdir,writeFile,readFile,readdir,symlink,rm,cp,copyFile,rename} 
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {execFile,execFileSync,spawn} from 'node:child_process';
-import {DatabaseSync,backup} from 'node:sqlite';
+import {DatabaseSync} from 'node:sqlite';
 import {promisify} from 'node:util';
 import {createRequire} from 'node:module';
 import {getPlatformProxy} from 'wrangler';
@@ -171,13 +171,18 @@ async function localPersonaRestore({root,local,execute,t}){
   assert.equal((await fetch(origin+'/auth/dev/enter?as=member',{redirect:'manual'})).status,404,'keyless local entry stays hidden');
   await call('/auth/bootstrap',{body:{token:settings.SETUP_TOKEN,displayName:'Unrelated owner'},status:409});await stop();
   assert.deepEqual(await snapshot(),imported,'premature claims and persona entry create no identity or session');
-  // OPERATIONS.md: SQLite backup, complete explicit mapping, new recovered file,
-  // then replacement at the original binding path with its WAL preserved.
-  const path=await database(),source=join(local,'identity-source.sqlite'),target=join(local,'identity-recovered.sqlite'),db=new DatabaseSync(path,{readOnly:true});
-  try{await backup(db,source)}finally{db.close()}
+  // Exercise the documented mapping command against this real stopped import.
   const mapping={owner:owner.id,users:before.nook_actors.map(actor=>({id:actor.id,email:actor.email,role:actor.role}))};
-  assert.deepEqual(await recoverNormalized(source,target,mapping),{ok:true,users:2,sessions:0});
-  await rename(path,path+'.imported');for(const suffix of ['-wal','-shm'])try{await rename(path+suffix,path+'.imported'+suffix)}catch(error){if(error.code!=='ENOENT')throw error}await copyFile(target,path);
+  const file='exports/identity-mapping.json',path=join(local,file);
+  const restore=(action)=>execute(process.execPath,[join(local,'scripts/storage/restore-identities.mjs'),action,file],{cwd:local,env:environment});
+  await restore('--prepare');
+  assert.deepEqual(JSON.parse(await readFile(path,'utf8')),{...mapping,users:[...mapping.users].sort((a,b)=>a.id.localeCompare(b.id))});
+  await writeFile(path,JSON.stringify({...mapping,users:[mapping.users[0]]}));
+  await assert.rejects(restore('--apply'),{code:4});
+  assert.deepEqual(await snapshot(),imported,'incomplete mapping commits no auth changes');
+  await writeFile(path,JSON.stringify(mapping));
+  await restore('--apply');
+  await assert.rejects(restore('--apply'),{code:4});
   const mapped=await snapshot();assert.deepEqual(durable(mapped),durable(before));assert.equal(mapped.oa_sessions.length,0);assert.deepEqual(mapped.oa_operators.map(row=>row.id).sort(),before.oa_operators.map(row=>row.id).sort());
   witness('after-explicit-mapping',mapped);
   await start();const restoredOwner=await enter('owner'),restoredMember=await enter('member');

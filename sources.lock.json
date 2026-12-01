@@ -633,7 +633,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "27534b100d4f827d5a64e5e92c4ae49f5a4c348fbed636874c9387badcd3dc74",
+      "sha256": "720d4417b5bc91df83a19db02e4ca52af64959da502358fb57eb582c27e812f2",
       "executable": false
     },
     "base-copies.json": {
@@ -677,7 +677,7 @@
       "executable": false
     },
     "docs/backups.md": {
-      "sha256": "85de4711e8bfa3ad449bb9ebbf65328267ec3a0e97292667156f051d1a6a23d2",
+      "sha256": "224bb53116416b85565347248a3ff1f98c1c6c7aa41b5fa4cf31d538cbc61b9c",
       "executable": false
     },
     "docs/campfire-import.md": {
@@ -789,7 +789,7 @@
       "executable": false
     },
     "docs/your-team.md": {
-      "sha256": "8706e8975fe78518f6fe05646b700a596701a0e9bd3e94514bee601216244cc3",
+      "sha256": "8b89780693fcf60671959ea893cc6145db96dd30b13d37ec6b872d04ed15df15",
       "executable": false
     },
     "edition.json": {
@@ -1256,6 +1256,14 @@
       "sha256": "f3acd8821c51c04702452404444593bc225af12890d3f0b5b8be0785ecd563db",
       "executable": false
     },
+    "examples/atlas-robotics/answers.json": {
+      "sha256": "07bfc4e8f71631df793a6706c3060fd5ea89bcae68ef2b21c4f52a281f51c999",
+      "executable": false
+    },
+    "examples/atlas-robotics/README.md": {
+      "sha256": "a4d1c2fc457fba387ba8b667f9a72be532c61da45f708208c945835f37433ffc",
+      "executable": false
+    },
     "IMPORT-APPLY.md": {
       "sha256": "507109bce996e3849d7dd81188461208f8daa23d0f6a077c8261f796103851b2",
       "executable": false
@@ -1629,7 +1637,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "db83c69a13214392a09f608f92b8dd39820801254ec284c9ce545a300da0d394",
+      "sha256": "5c3de0268ffc9c5f18ef2b6904bb12a414629f4cdc3501f8e1d4836e1e0e5fb5",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1637,7 +1645,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "a68c1d63d2da3ad5c55551d0d35df3c2897d7be349e61147fc7d795489a95725",
+      "sha256": "877d8cd000976ac478b9abb3411a5e8f8becae0b1e3f8a0e47b797df29f8da26",
       "executable": false
     },
     "pnpm-lock.yaml": {
@@ -1701,7 +1709,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "460c94cef5d0cb08a1bb861e90f957bdc5b219396ba6523ebf0fe6545ef378a5",
+      "sha256": "248849812d9c876aa45f532c84aadfd836d56274af2b8da8fe8df6cee4b41ea6",
       "executable": false
     },
     "release-history/0.4.0.json": {
@@ -2569,7 +2577,7 @@
       "executable": false
     },
     "scripts/local/prerequisites.mjs": {
-      "sha256": "532f9dbeea2652e26056b97ecf54a4694826a1475e8cda3bab7daf5210ec5d1a",
+      "sha256": "fd7f68d39d5e364f073e55fb51445457bb48ae6e7f513ae3279692cf24261852",
       "executable": false
     },
     "scripts/local/remote-export.mjs": {
@@ -2577,7 +2585,7 @@
       "executable": false
     },
     "scripts/local/transfer.mjs": {
-      "sha256": "ad6c4270ed9aa535ccb756b8c663d9622150292875cd6e6064b4c0e11bb80b66",
+      "sha256": "ef2020ab5f4f3a999db1db858f2a1ffd98f67854a55aef26a5f4fad3d0fd8a0a",
       "executable": false
     },
     "scripts/notify-test-mail.mjs": {
@@ -2653,11 +2661,15 @@
       "executable": false
     },
     "scripts/storage/recover-identities.mjs": {
-      "sha256": "7dcab1624d1100bd289bea3865dd9656e3352f9d40d8d88b7dbd44ccc08ee63f",
+      "sha256": "0a0ca8c9bf307a942dc24d6ed0237ccf246cd3468b2c33e79276445074ddcf46",
       "executable": false
     },
     "scripts/storage/replay-observer.mjs": {
       "sha256": "f16a2deab9e50be9d4a2e068cdd69a4bf2bddeeeb1c64c6cbb3a28e055019db7",
+      "executable": false
+    },
+    "scripts/storage/restore-identities.mjs": {
+      "sha256": "8b92a5043c653814eb436d24755c70092457351b31e47905c86f556918d1bde3",
       "executable": false
     },
     "scripts/storage/websocket.mjs": {
@@ -8209,7 +8221,7 @@
       "executable": false
     },
     "tests/exit-export.test.mjs": {
-      "sha256": "06894c7d4ab8c0639e926c9a1cfd094b5e6c474164db5c5c1fce64967f5b66e6",
+      "sha256": "8fb0ca1b2770d6e42331bb0284c2518f189920a5f5378b4ad7f05ad4ef7f3202",
       "executable": false
     },
     "tests/fake-account.mjs": {
