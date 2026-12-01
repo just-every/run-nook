@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "b708e4877d7c80c63ca8cabc16b0ec6d41fbdca74c6f41fbbf281fc9af44eefe",
+      "sha256": "800f025bafa195d6f30bb4ca53afa0a0e16f84eebc64506cf3410d5e95672276",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1d9c414a7044c5594767fef74b56a429f9d09f5cd70f9ea99bed70c985ef27b8",
+      "sha256": "e547626e428f15b79cac31f3a0e413b6c8090cf66442534d44719a9bde09b966",
       "executable": false
     },
     "DEMO.md": {
@@ -749,7 +749,7 @@
       "executable": false
     },
     "docs/integration-tokens.md": {
-      "sha256": "7ce0ca8994ca8ecdb5c2837fd5bed3ae048ca33c03912e3a2bc076716b2b79cb",
+      "sha256": "e2ace7eab3f47460bc7cb68243a24ffbcf07ac7a04fbcb0e6555c683b4fb8d17",
       "executable": false
     },
     "docs/mattermost-import.md": {
@@ -1622,6 +1622,10 @@
     },
     "migrations/0108_business_retired.sql": {
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
+      "executable": false
+    },
+    "migrations/0109_notification_app_dms.sql": {
+      "sha256": "16ab89341d919b8b53bf635d4f7682aebe6dc0c7564752fba142de15c27b4c5b",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -2785,7 +2789,7 @@
       "executable": false
     },
     "src/app-style/shell.css": {
-      "sha256": "f247e5c9852fd6de1f0364e251c2f88943f11d32f1f49acefe0fdde9325a8aad",
+      "sha256": "c6d94a367c31907a1e5fca00207209b51a6163371c128f5af8009044fe8c3bd5",
       "executable": false
     },
     "src/app-style/threads.css": {
@@ -5697,7 +5701,7 @@
       "executable": false
     },
     "src/chat/Navigation.tsx": {
-      "sha256": "7b409f2446b22b270722b8f42cf08c177a332350e7bf610820b15742afa16417",
+      "sha256": "2a05ec4b7adf6c1cf465fc856e3c8d378ba7e95f6c862d5cbb128b7fe30da23f",
       "executable": false
     },
     "src/chat/NewMessage.tsx": {
@@ -5705,7 +5709,7 @@
       "executable": false
     },
     "src/chat/open-direct.ts": {
-      "sha256": "a0ac502f1df42a40e2e31696abd6ba8779a0ea574ce3765204dc97bba347819b",
+      "sha256": "1f300d760ebf259ea5c7002c49fcb012d1b69d83a56c620dd436dd1aa9d91d01",
       "executable": false
     },
     "src/chat/OutcomeCard.tsx": {
@@ -5789,7 +5793,7 @@
       "executable": false
     },
     "src/chat/types.ts": {
-      "sha256": "49a2d864d918799418328d1caea12e5ddd50af337b03f58ca18f83c81ac7568f",
+      "sha256": "d3436bb3a8da275d910b8d8d7c91b3dc83b762a064840f69a9a4b6feefcf10b9",
       "executable": false
     },
     "src/chat/useAttachmentUpload.ts": {
@@ -5829,7 +5833,7 @@
       "executable": false
     },
     "src/ChatScreen.tsx": {
-      "sha256": "6f48864123cbc9376423addc60664b43845f1ec7a5569ae34d8670343b634ec5",
+      "sha256": "455ad3e9c358f14fb70cd5f37e59953728588e715221d4d165dc58c46d5b3c34",
       "executable": false
     },
     "src/client.tsx": {
@@ -6973,7 +6977,7 @@
       "executable": false
     },
     "src/notification-apps/archive.mjs": {
-      "sha256": "fb148982ac33f38ab753d5be5712a6b80b0cc3466631e19bca770c05f8f5b916",
+      "sha256": "56e7cbeb3c349274624c9162dc215db07d9a7a043bebb1e8e2293e90d8ccd4ba",
       "executable": false
     },
     "src/notification-apps/body.ts": {
@@ -6981,11 +6985,15 @@
       "executable": false
     },
     "src/notification-apps/context.ts": {
-      "sha256": "3cc64baf1738da91014e38684bbacf35d2b3d5c91bac0ebafbba5e6c85cf6317",
+      "sha256": "e1a54831b72f8fd58978213dcba4a11b3d45f5081892bfaea92a7cf66640e707",
+      "executable": false
+    },
+    "src/notification-apps/direct.ts": {
+      "sha256": "47fdd12948f3cecc3fc4679342b4f9c3fbb96e53f4e438cd58232a17a0cc699f",
       "executable": false
     },
     "src/notification-apps/door.ts": {
-      "sha256": "e7842f5c07c4a50395d681a5aff9c681e498ee178b2395a71f1396af66afb1a9",
+      "sha256": "0aea1fa9053b6d36affc2c54dac4e45e4c375d7a6ff1f7a34df9382b739ee4d5",
       "executable": false
     },
     "src/notification-apps/installed-context.ts": {
@@ -6993,15 +7001,15 @@
       "executable": false
     },
     "src/notification-apps/manage.ts": {
-      "sha256": "d9fc329cdaee8e9b235817ab9dc84d6b3f55cfc04acd7bc987732e88a2c5861d",
+      "sha256": "7476f12635df341967a9c05213e3d6becf623e017e956193325e9fe32b8e7e49",
       "executable": false
     },
     "src/notification-apps/message-reads.ts": {
-      "sha256": "c523a97e0f1c67b5844ec1eb847b104dab3ecbef4243c1e2f07077f84cdac863",
+      "sha256": "74dab7ade256dfc63afd24b1947af625b57b3b55d1205c4c78bf4d5d63100e81",
       "executable": false
     },
     "src/notification-apps/NotificationApps.tsx": {
-      "sha256": "39ad208ab4bbe1f311b518de565cecdc2146e83bd4057799be9e463be957d82f",
+      "sha256": "996d2e0c7eb0013c09a74562915f07bca00729e17a9930d2840c53dad77274b2",
       "executable": false
     },
     "src/notification-apps/public.ts": {
@@ -7009,7 +7017,7 @@
       "executable": false
     },
     "src/notification-apps/receipts.ts": {
-      "sha256": "4597c018b39f75c3f91d81d614c85e99d7edd51924e5634815d00181eb671b22",
+      "sha256": "e96587875803adcc1d17ccc6a47cf0b1dba31b60082f5c12e547426c0206031a",
       "executable": false
     },
     "src/notification-apps/signing.ts": {
@@ -7021,7 +7029,7 @@
       "executable": false
     },
     "src/notification-apps/web-api.ts": {
-      "sha256": "69bde1b980ed06cf841bad0233515cc46a523fb993fa5dd2996c5091e726618b",
+      "sha256": "18a09f20958c609adb24b9d431e86fb10b21b8ca40794f3705f1e1f89f49637a",
       "executable": false
     },
     "src/notification-apps/webhook.ts": {
@@ -7057,7 +7065,7 @@
       "executable": false
     },
     "src/notify/policy.ts": {
-      "sha256": "5e045ffdaf40eed5fffad41bcb92ac7f2efb8f1b3b763f9da6ad46bb7b2aa91b",
+      "sha256": "7bdd10dba12d917bb8428d97afa95a8babad759d66e9e96da7908c54c310860e",
       "executable": false
     },
     "src/notify/preferences.ts": {
@@ -7089,7 +7097,7 @@
       "executable": false
     },
     "src/notify/run.ts": {
-      "sha256": "7fe76bdf90ec4210a426ac33cefc9be456dde415244b034eb50eb84234806f65",
+      "sha256": "dbc20beb689a3e3cd7f379ac71d90db58c0a0bac08cc61845b46bacfceaaba71",
       "executable": false
     },
     "src/notify/sender.ts": {
@@ -7245,7 +7253,7 @@
       "executable": false
     },
     "src/platform/storage/read.ts": {
-      "sha256": "cd5cf6a3c3fa205759b28085d8f02a2b964e1f7dd4a82acb5a08bcba4e52d7dd",
+      "sha256": "b9c9b0019b58f3a56aac56b44b949b40246cba52c102f4263cc78a3c39f975dd",
       "executable": false
     },
     "src/platform/storage/thread-badge.ts": {
@@ -7269,7 +7277,7 @@
       "executable": false
     },
     "src/platform/storage/workspace-signature.ts": {
-      "sha256": "889f2cfc7034ec149d87a6aa6f4f92d0f5127bf0b28e961bbbc7c81e683f9d8e",
+      "sha256": "861263f8c7383cc8ce54fdd25117b5e4aff44167ded882755a1e02b7483db061",
       "executable": false
     },
     "src/platform/storage/workspace.ts": {
@@ -7781,7 +7789,7 @@
       "executable": false
     },
     "src/team/erasure/graph.ts": {
-      "sha256": "34732627379da7b4cbc869ccd8f797ee2f0cb630c1ee63587a66955def460e0e",
+      "sha256": "b67106b6bf7f6c12134cf083e224e3c8131a68330c79a6cdb3ba0d29f64a0ea4",
       "executable": false
     },
     "src/team/erasure/identity.ts": {
@@ -8372,8 +8380,12 @@
       "sha256": "de9cd8fc07453def19823aa4e671beeefa77a94d1f0595166780aeb120a9f732",
       "executable": false
     },
+    "tests/notification-app-dms.mjs": {
+      "sha256": "e65d5477be78eb9690cbef997ffe12e7a714b57bbe5df3473cc4a71a4b2c8f20",
+      "executable": false
+    },
     "tests/notification-apps.mjs": {
-      "sha256": "20e9e6e50e7eb41b310cb2732af7bbc075f87c08c556e938527f1c47373f20f1",
+      "sha256": "50c0ee3dc84665806ab4bbf6e525126971109367f6d4b9896214e37ced67580d",
       "executable": false
     },
     "tests/notification-extension.mjs": {
@@ -8385,7 +8397,7 @@
       "executable": false
     },
     "tests/notification-webhooks.mjs": {
-      "sha256": "2ee291582f04457491e2e5accb26453eb3170079ba77c447269015d1402c3ee5",
+      "sha256": "805d5397f84db78a77e2d7b46b791cfe0075ee44034ff6e0a38cba1099967a31",
       "executable": false
     },
     "tests/notify-journey.mjs": {

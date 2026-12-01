@@ -1,11 +1,8 @@
-import type {StorageBindings} from '../platform/storage/context'
-import type {Approval} from './context'
-import {InstalledContext} from './installed-context'
+import type {Context} from '../platform/storage/context'
 import {historyPage} from '../platform/storage/history'
 import {fail} from '../family/team-chat/domain'
 
-export async function appMessages(env:StorageBindings,app:Approval,method:string,a:Record<string,unknown>){
- const c=new InstalledContext(env,app,'read_messages'),channel=app.conversation
+export async function appMessages(c:Context,channel:string,method:string,a:Record<string,unknown>){
  await c.check(channel)
  const limit=a.limit===undefined?100:Number(a.limit),cursor=a.cursor===undefined||a.cursor===''?null:Number(a.cursor)
  if(!Number.isSafeInteger(limit)||limit<1||limit>100||cursor!==null&&(!Number.isSafeInteger(cursor)||cursor<1))fail(400,'Invalid pagination')

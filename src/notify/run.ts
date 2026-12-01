@@ -49,12 +49,15 @@ export async function drainNotifications(env:any,send:Send,now=Date.now(),limit=
   if(waiting.length)await db.batch(waiting.map(row=>sql('UPDATE nook_notify_queue SET due=?,updated=? WHERE id=?',heldUntil(row),now,row.id)))
   if(!ready.length||!ready.some(r=>r.due<=now))continue
   const lead=ready[0],token=hex(crypto.getRandomValues(new Uint8Array(32)).buffer),hash=await tokenHash(token)
-  await db.batch(ready.map(r=>sql("UPDATE nook_notify_queue SET state='sending',attempts=attempts+1,due=?,email=?,token_hash=?,updated=? WHERE id=?",now+LEASE_MS,lead.id,hash,now,r.id)))
-  const context=await sql('SELECT c.name,c.kind,(SELECT display_name FROM oa_operators WHERE id=?) AS actor FROM nook_conversations c WHERE c.id=?',lead.actor,lead.conversation).first<{name:string;kind:string;actor:string|null}>()
-  const email=composeEmail({workspace:branding.name,origin:authBindings(env).AUTH_ORIGIN,actor:context?.actor??'Someone',conversation:{id:lead.conversation,name:context?.name??'',kind:context?.kind??'channel'},reason:lead.reason,message:lead.message,count:ready.length,conversationCount:new Set(ready.map(row=>row.conversation)).size,token})
-  const result=await send({deliveryId:lead.id,to:person!.email,...email})
-  if(result.ok){await db.batch([sql("UPDATE nook_notify_queue SET state='sent',error=NULL,updated=? WHERE id=?",now,lead.id),...ready.slice(1).map(r=>sql("UPDATE nook_notify_queue SET state='folded',error=NULL,updated=? WHERE id=?",now,r.id))]);continue}
-  await db.batch(ready.map(r=>{const next=afterFailure(r.attempts+1,result.retryable,now);return sql('UPDATE nook_notify_queue SET state=?,due=?,error=?,email=NULL,updated=? WHERE id=?',next.state,next.due,result.error,now,r.id)}))
+  const claims=await db.batch(ready.map(r=>sql("UPDATE nook_notify_queue SET state='sending',attempts=attempts+1,due=?,email=?,token_hash=?,updated=? WHERE id=? AND state IN ('pending','retrying') RETURNING id",now+LEASE_MS,lead.id,hash,now,r.id)))
+  const claimed=ready.filter((_,index)=>claims[index].results.length)
+  if(!claimed.length)continue
+  const first=claimed[0]
+  const context=await sql('SELECT c.name,c.kind,(SELECT display_name FROM oa_operators WHERE id=?) AS actor FROM nook_conversations c WHERE c.id=?',first.actor,first.conversation).first<{name:string;kind:string;actor:string|null}>()
+  const email=composeEmail({workspace:branding.name,origin:authBindings(env).AUTH_ORIGIN,actor:context?.actor??'Someone',conversation:{id:first.conversation,name:context?.name??'',kind:context?.kind??'channel'},reason:first.reason,message:first.message,count:claimed.length,conversationCount:new Set(claimed.map(row=>row.conversation)).size,token})
+  const result=await send({deliveryId:first.id,to:person!.email,...email})
+  if(result.ok){await db.batch([sql("UPDATE nook_notify_queue SET state='sent',error=NULL,updated=? WHERE id=?",now,first.id),...claimed.slice(1).map(r=>sql("UPDATE nook_notify_queue SET state='folded',error=NULL,updated=? WHERE id=?",now,r.id))]);continue}
+  await db.batch(claimed.map(r=>{const next=afterFailure(r.attempts+1,result.retryable,now);return sql('UPDATE nook_notify_queue SET state=?,due=?,error=?,email=NULL,updated=? WHERE id=?',next.state,next.due,result.error,now,r.id)}))
  }
  const next=await sql("SELECT min(due) AS due FROM nook_notify_queue WHERE channel='email' AND state IN ('pending','retrying','sending')").first<{due:number|null}>()
  return next?.due??null

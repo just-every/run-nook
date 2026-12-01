@@ -7,6 +7,7 @@ import {AppContext,RateLimit,audit,type Approval} from './context'
 import {allowedGrant} from '../team/access'
 import {fail,messageBody} from '../family/team-chat/domain'
 import {appAuthors,identityValues,clientKey,receipt,acceptedMessage,lookup} from './receipts'
+import {AppDmContext,appDmContext} from './direct'
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff'}
 export const isAppRequest=(request:Request)=>request.headers.get('authorization')?.startsWith('Bearer nookapp_')===true||new URL(request.url).pathname.startsWith('/api/notification-destinations/')
 async function input(request:Request){
@@ -27,7 +28,12 @@ export async function appRequest(bindings:StorageBindings,request:Request){
   const found=await env.DB.prepare('SELECT app.*,secret.hash FROM nook_notification_apps app JOIN nook_notification_secrets secret ON secret.app=app.id WHERE app.id=?').bind(bearer[2]).first() as Approval|null
   if(!found||!sameHash(await sealToken(bearer[1],env.SESSION_SECRET),found.hash))return fail(404,'Destination unavailable')
   app=found
-  if(p[1]!=='notification-destinations'||p[2]!==app.conversation||url.search||request.headers.has('signature-agent'))fail(404,'Destination unavailable')
+  if(p[1]!=='notification-destinations'||!p[2]||url.search||request.headers.has('signature-agent'))fail(404,'Destination unavailable')
+  if(p[2]!==app.conversation){
+   if(p.length!==4||p[3]!=='messages'||request.method!=='POST')fail(404,'Destination unavailable')
+   const dm=await appDmContext(env,app,p[2]);await dm.writable(dm.destination)
+   return await post(dm,request)
+  }
   const c=new AppContext(env,app);await c.check(app.conversation)
   if(p.length===4&&p[3]==='audience'&&request.method==='GET'){
    // Read facts in a single guarded snapshot, including membership/role/email changes.
@@ -40,17 +46,7 @@ export async function appRequest(bindings:StorageBindings,request:Request){
    return Response.json(await lookup(c,clientKey(p[4])),{headers})
   }
   if(p.length===4&&p[3]==='messages'&&request.method==='POST'){
-   const body=await input(request),key=request.headers.get('idempotency-key')??''
-   if(Object.keys(body).some(k=>!['body','thread'].includes(k)))fail(400,'Send a body, optional thread and an Idempotency-Key')
-   const intent=clientKey(key),previous=await acceptedMessage(c,intent)
-   if(!previous&&(await lookup(c,intent)).state==='tombstone')fail(409,'Message intent was erased')
-   const identity=previous?.author??(await c.one<{id:string}>(`${appAuthors} ORDER BY created,id LIMIT 1`,identityValues(app)))!.id
-   const writer=new AppContext(env,app,identity);writer.rate=true
-   writer.parent=typeof body.thread==='string'?body.thread:null
-   const posted=await send(writer,app.conversation,{body:body.body,parent:body.thread,intent})
-   // A post receipt stays identical after edits. Ordinary erasure still refuses
-   // the removed intent rather than returning or resurrecting erased content.
-   return Response.json({id:posted.id,conversation:app.conversation,author:posted.author,authorName:app.name,app:1,body:messageBody(body.body),created:posted.created,version:1,receipt:receipt(posted)},{headers})
+   return await post(c,request)
   }
   if(p.length===5&&p[3]==='messages'&&['PATCH','DELETE'].includes(request.method)){
    const body=await input(request)
@@ -68,4 +64,19 @@ export async function appRequest(bindings:StorageBindings,request:Request){
   await audit(writer,app?.id??'unknown',app?.conversation??'workspace',null,'refuse','failed').run()
   return Response.json({error:status===404?'Destination unavailable':status===500?'Notification request failed':(error as Error).message},{status,headers:{...headers,...(error instanceof RateLimit?{'retry-after':String(error.seconds)}:{})}})
  }
+}
+
+async function post(c:AppContext,request:Request){
+ const body=await input(request)
+ if(Object.keys(body).some(k=>!['body','thread'].includes(k)))fail(400,'Send a body, optional thread and an Idempotency-Key')
+ const intent=clientKey(request.headers.get('idempotency-key')??'')
+ const previous=await acceptedMessage(c,intent)
+ if(!previous&&(await lookup(c,intent)).state==='tombstone')fail(409,'Message intent was erased')
+ const app=c.approval
+ const writer=c instanceof AppDmContext?c:new AppContext(c.env,app,previous?.author??(await c.one<{id:string}>(`${appAuthors} ORDER BY created,id LIMIT 1`,identityValues(app)))!.id)
+ writer.rate=true
+ writer.parent=typeof body.thread==='string'?body.thread:null
+ const posted=await send(writer,c.destination,{body:body.body,parent:body.thread,intent})
+ // Keep the original receipt stable across edits and retries.
+ return Response.json({id:posted.id,conversation:c.destination,author:posted.author,authorName:app.name,app:1,body:messageBody(body.body),created:posted.created,version:1,receipt:receipt(posted)},{headers})
 }

@@ -68,7 +68,7 @@ export const graph={
   {table:'nook_outcomes',key:['id'],from:'nook_actors',on:{author:'id'},hook:'outcomes'},
   {table:'nook_import_actors',key:['job','source_id'],from:'nook_actors',on:{association:'id'},hook:'importedStep'},
   {table:'nook_outcomes',key:['id'],from:'nook_actors',on:{assignee:'id'},hook:'detachAssignee'},
-  userEdge('nook_vacations',['user']),userEdge('nook_broadcast_choices',['user']),userEdge('nook_broadcast_ignores',['user','conversation']),userEdge('nook_broadcast_presence',['session','page']),userEdge('nook_broadcast_recipients',['message','user']),userEdge('nook_broadcast_people',['scope','user']),
+  userEdge('nook_notification_dms',['conversation']),userEdge('nook_vacations',['user']),userEdge('nook_broadcast_choices',['user']),userEdge('nook_broadcast_ignores',['user','conversation']),userEdge('nook_broadcast_presence',['session','page']),userEdge('nook_broadcast_recipients',['message','user']),userEdge('nook_broadcast_people',['scope','user']),
   userEdge('nook_typing',['session','page']),userEdge('nook_profiles',['user']),userEdge('nook_profile_values',['user','field']),userEdge('nook_personal_conversations',['user','conversation']),userEdge('nook_personal_installations',['user','origin']),
   userEdge('nook_ai_feedback',['id']),userEdge('nook_recap_feedback',['id']),
   userEdge('nook_notification_email_facts',['user']),

@@ -9,11 +9,13 @@ import {AppContext,type Approval} from './context'
 import {appAuthors,identityValues} from './receipts'
 import {formatSlackPayload,UNSUPPORTED_NOTICE} from './slack-format'
 import {readText} from './body'
+import {appDmContext,openAppDm} from './direct'
+import {InstalledContext} from './installed-context'
 // Slack's Web API at `/api/slack/<method>` for an approved app's channel token sent as `Authorization: Bearer`. Posts, edits and
 // deletes are forwarded to the notification-destination door exactly as the webhook forwards its posts, so the approval, app
 // identity, posting fence, rate limit and audit are the door's. Answers use Slack's envelope and error names.
 export const WEB_API='/api/slack/'
-const reads=new Set(['auth.test','chat.getPermalink','conversations.history','conversations.replies']),methods=new Set([...reads,'chat.postMessage','chat.update','chat.delete'])
+const reads=new Set(['auth.test','chat.getPermalink','conversations.history','conversations.replies']),methods=new Set([...reads,'chat.postMessage','chat.update','chat.delete','conversations.open'])
 const MAX_BYTES=1024*1024
 class Refusal extends Error{constructor(readonly error:string,readonly retry?:string){super(error)}}
 function no(error:string,retry?:string):never{throw new Refusal(error,retry)}
@@ -42,12 +44,13 @@ function content(a:Record<string,unknown>){
  return {body:formatted.text+(formatted.unsupported?'\n\n_'+UNSUPPORTED_NOTICE+'_':''),meta:formatted.unsupported?{response_metadata:{warnings:['unsupported_formatting']}}:{}}
 }
 const message=(m:{id:string;author:string;body:string;parent?:string|null},thread=m.parent)=>({type:'message',subtype:'bot_message',text:m.body,ts:m.id,user:m.author,bot_id:m.author,...(thread?{thread_ts:thread}:{})})
-const forward=async(bindings:StorageBindings,request:Request,app:Approval,token:string,method:string,path:string,body:Record<string,unknown>)=>(await appRequest(bindings,new Request(new URL(`/api/notification-destinations/${app.conversation}/messages${path}`,request.url),{method,headers:{'content-type':'application/json',authorization:'Bearer '+token,...(method==='POST'?{'idempotency-key':crypto.randomUUID()}:{})},body:JSON.stringify(body)})))??no('channel_not_found')
+const forward=async(bindings:StorageBindings,request:Request,channel:string,token:string,method:string,path:string,body:Record<string,unknown>)=>(await appRequest(bindings,new Request(new URL(`/api/notification-destinations/${encodeURIComponent(channel)}/messages${path}`,request.url),{method,headers:{'content-type':'application/json',authorization:'Bearer '+token,...(method==='POST'?{'idempotency-key':crypto.randomUUID()}:{})},body:JSON.stringify(body)})))??no('channel_not_found')
 // The door's refusals in Slack's words. A 409 is a destination that cannot take this write now (archived, shared or changed).
 async function refused(response:Response,method:string,thread=false):Promise<never>{
  if(response.status===429)no('ratelimited',response.headers.get('retry-after')??'1')
  const error=((await response.json().catch(()=>null)) as {error?:unknown}|null)?.error
  if(error==='message_too_long'||response.status===413)no('msg_too_long')
+ if(error==='App direct messages are blocked')no('messages_tab_disabled')
  if(response.status===403)no('restricted_action')
  if(response.status===404||thread&&response.status===400)no('channel_not_found')
  if(response.status===409)no(method==='chat.update'?'cant_update_message':method==='chat.delete'?'cant_delete_message':'restricted_action')
@@ -69,18 +72,27 @@ export async function webApiRequest(bindings:StorageBindings,request:Request):Pr
    const identity=(await bindings.DB.prepare(`${appAuthors} ORDER BY created,id LIMIT 1`).bind(...identityValues(app)).first<{id:string}>())!.id
    return reply({ok:true,url:url.origin+'/',team:branding.name,team_id:url.host,user:app.name,user_id:identity,bot_id:identity})
   }
+  if(method==='conversations.open'){
+   if(typeof a.users!=='string'||!a.users||a.users.length>128||a.users.includes(','))no('invalid_arguments')
+   const channel=await openAppDm(new AppContext(env,app),a.users)
+   return reply({ok:true,channel:{id:channel,is_im:true}})
+  }
   // Any conversation outside the token's grant reads as missing, never revealing whether it exists.
-  if(a.channel!==app.conversation)no('channel_not_found')
+  const channel=a.channel
+  if(typeof channel!=='string')no('channel_not_found')
+  const direct=channel!==app.conversation
+  if(direct&&!['conversations.history','conversations.replies','chat.postMessage'].includes(method))no('channel_not_found')
+  const dm=direct?await appDmContext(env,app,channel,method!=='chat.postMessage'):null
   if(method==='conversations.history'||method==='conversations.replies'){
-   if(!await env.DB.prepare('SELECT 1 FROM nook_notification_capabilities WHERE app=? AND read_messages=1').bind(app.id).first())return reply({ok:false,error:'missing_scope',needed:'channels:history',provided:''})
-   try{return reply(await appMessages(env,app,method,a))}catch(error){const status=(error as {status?:number}).status;no(status===400?'invalid_arguments':status===404&&(error as Error).message==='Message unavailable'?'message_not_found':'channel_not_found')}
+   if(!await env.DB.prepare('SELECT 1 FROM nook_notification_capabilities WHERE app=? AND read_messages=1').bind(app.id).first())return reply({ok:false,error:'missing_scope',needed:direct?'im:history':'channels:history',provided:''})
+   try{return reply(await appMessages(dm??new InstalledContext(env,app,'read_messages'),channel,method,a))}catch(error){const status=(error as {status?:number}).status;if(status===403)throw error;no(status===400?'invalid_arguments':status===404&&(error as Error).message==='Message unavailable'?'message_not_found':'channel_not_found')}
   }
   if(method==='chat.postMessage'){
    const {body,meta}=content(a),thread=a.thread_ts===undefined||a.thread_ts===''?undefined:typeof a.thread_ts==='string'?a.thread_ts:no('invalid_arguments')
-   const response=await forward(bindings,request,app,bearer[1],'POST','',{body,...(thread?{thread}:{})})
+   const response=await forward(bindings,request,channel,bearer[1],'POST','',{body,...(thread?{thread}:{})})
    if(!response.ok)return await refused(response,method,!!thread)
    const posted=await response.json() as {id:string;author:string;body:string}
-   return reply({ok:true,channel:app.conversation,ts:posted.id,message:message(posted,thread),...meta})
+   return reply({ok:true,channel,ts:posted.id,message:message(posted,thread),...meta})
   }
   const ts=method==='chat.getPermalink'?a.message_ts:a.ts
   if(typeof ts!=='string'||!ts)no('invalid_arguments')
@@ -94,16 +106,18 @@ export async function webApiRequest(bindings:StorageBindings,request:Request):Pr
   // Only this app identity's own messages change, through the door's versioned edit and delete.
   if(!found.own)no(method==='chat.update'?'cant_update_message':'cant_delete_message')
   if(method==='chat.delete'){
-   const response=await forward(bindings,request,app,bearer[1],'DELETE','/'+encodeURIComponent(ts),{version:found.version})
+   const response=await forward(bindings,request,channel,bearer[1],'DELETE','/'+encodeURIComponent(ts),{version:found.version})
    if(!response.ok)return await refused(response,method)
    return reply({ok:true,channel:app.conversation,ts})
   }
-  const {body,meta}=content(a),response=await forward(bindings,request,app,bearer[1],'PATCH','/'+encodeURIComponent(ts),{body,version:found.version})
+  const {body,meta}=content(a),response=await forward(bindings,request,channel,bearer[1],'PATCH','/'+encodeURIComponent(ts),{body,version:found.version})
   if(!response.ok)return await refused(response,method)
   const edited=await response.json() as {id:string;author:string;body:string;parent:string|null}
   return reply({ok:true,channel:app.conversation,ts,text:edited.body,message:message(edited),...meta})
  }catch(error){
   if(error instanceof Refusal)return reply({ok:false,error:error.error},error.retry?429:200,error.retry?{'retry-after':error.retry}:{})
+  if((error as Error).message==='Direct message permission required')return reply({ok:false,error:'missing_scope',needed:'im:write',provided:''})
+  if((error as Error).message==='App direct messages are blocked')return reply({ok:false,error:'messages_tab_disabled'})
   // A guarded read refused after the token check: the approval or its channel stopped being available.
   if((error as {status?:unknown}).status===404)return reply({ok:false,error:'channel_not_found'})
   console.error(error)

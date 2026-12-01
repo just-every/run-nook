@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 1 | 88 | 51 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 1 | 105 | 53 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -499,7 +499,7 @@ Core · target · **missing** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGE
 
 #### NOOK-099 — App direct messages and home
 
-Core · target · **missing** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGENT-007, BASE-AGENT-008, BASE-SECRET-001 · Rules D-1
+Core · target · **partial** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGENT-007, BASE-AGENT-008, BASE-SECRET-001 · Rules D-1
 
 **Requirement.** App DMs and app home: an app whose install-time permission screen lists the `im:write`-style scope may open exactly one app DM per person and app (NOOK-113 `conversations.open`), labeled with the app identity, publisher and an App badge, holding only that app's messages and the person's replies; app-DM permission follows the organization's app policy; an accountable agent's access and external calls follow the company's risk policy. The person can mute the app DM, leave it (hiding it until the app next posts) or block the app, after which opens and posts are refused and nothing is delivered until they unblock; every app DM and its scopes are listed in the person's Apps settings. An optional app home (`views.publish`) shows app-supplied blocks to that person only. An app's token reads only its own app DMs and conversations it is a member of; it never reads or lists another DM, group DM or private channel. A person grants an app a private channel only by adding it as a member (`/invite @app` or channel details), which members see and NOOK-051 audits; removing it revokes access immediately.
 
@@ -507,8 +507,8 @@ Core · target · **missing** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGE
 1. An app with the DM scope opens one app DM with a member; the member mutes, blocks and unblocks it, and posts are refused while blocked.
 2. The member adds the app to a private channel and removes it, and the audit log shows both; the app's token cannot list or read any other DM, group DM or private channel.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `src/notification-apps/direct.ts`; `src/chat/Navigation.tsx`; `tests/notification-app-dms.mjs`
+**Gap.** A local app with an explicit DM grant opens one branded native DM per member. HTTP and browser evidence covers repeat opens, replies, mute, block and unblock, token rotation, and isolation from other DMs and private channels. App home, leave and reappear, consolidated member Apps settings, and the private-channel app membership journey remain pending.
 
 #### NOOK-100 — App channel management
 
@@ -1147,7 +1147,7 @@ Core · target · **partial** · From NOOK-063 · Cites BASE-OPS-003, BASE-ROLE-
 3. The person blocks the app and the next DM is refused with `messages_tab_disabled` and posts nothing; a second app without the channel-management scope gets `missing_scope` from `conversations.create`; and no other DM or group DM is readable through either token by conversation-history reads, `users.conversations` or events.
 
 **Evidence.** `src/notification-apps/webhook.ts`; `src/notification-apps/web-api.ts`; `src/notification-apps/slack-format.ts`; `src/notification-apps/NotificationApps.tsx`; `src/server.ts`; `tests/notification-webhooks.mjs`; `tests/notification-apps.mjs`
-**Gap.** The first Web API methods are delivered. Remaining message, reaction, conversation and modal methods, token scopes, app DMs and blocking, channel management and Slack identity mapping remain missing. Real Slack SDK execution is unproved; local evidence establishes request shapes only. Events and interactions remain NOOK-114 and complete formatting compatibility remains NOOK-115. NOOK-090 now adds opt-in `conversations.history` and `conversations.replies`, signed inbound message events and installer-authorized buttons and shortcuts. The other conversation methods, outgoing Slack Events API, slash commands, modals, stable Slack IDs and real SDK compatibility remain unproved; these limited inbound requests do not satisfy outgoing Slack event delivery.
+**Gap.** The first Web API methods are delivered. NOOK-099 adds single-member app DMs through `conversations.open`, with explicit write and read grants and recipient blocking. Group app DMs, the remaining message, reaction, conversation and modal methods, channel management and Slack identity mapping remain missing. Real Slack SDK execution is unproved; local evidence establishes request shapes only. Events and interactions remain NOOK-114 and complete formatting compatibility remains NOOK-115. NOOK-090 now adds opt-in `conversations.history` and `conversations.replies`, signed inbound message events and installer-authorized buttons and shortcuts. The other conversation methods, outgoing Slack Events API, slash commands, modals, stable Slack IDs and real SDK compatibility remain unproved; these limited inbound requests do not satisfy outgoing Slack event delivery.
 
 #### NOOK-114 — Slack event, command and interactive compatibility
 

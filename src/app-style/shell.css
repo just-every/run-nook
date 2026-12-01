@@ -71,6 +71,8 @@ body:has(.nook-app) { margin: 0; overflow: hidden; background: var(--brand-paper
 .nook-app .heading { display: flex; min-width: 0; align-items: center; gap: var(--s2); }
 .nook-app .heading h1 { margin: 0; overflow: hidden; font: 650 var(--fs-display)/1.2 var(--brand-font-display); font-variation-settings: 'opsz' 36; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
 .nook-app .title-prefix { margin-right: 6px; color: var(--ink-faint); }
+.nook-app .app-dm-label { color: var(--ink-soft); font-size: var(--fs-meta); }
+.nook-app .heading .app-dm-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nook-app .title-tag { flex: none; color: var(--ink-soft); font-size: var(--fs-meta); }
 .nook-app .header-actions { display: flex; flex: none; align-items: center; gap: var(--s2); }
 .nook-app .decisions-toggle { gap: 0; }
