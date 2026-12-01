@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {installation,until} from './push/fixture.mjs';
 import {subscriber,packet} from './push/packet.mjs';
 import {notificationReadJourney} from './push/mark-read.mjs';
+import './sessions-journey.mjs';
 
 test('push core flow: normal auth, owned subscription, alarm sends encrypted alert, read cancels the next event',async()=>{
  const received=[],recipient=subscriber('core-flow');let publicKey,edgeFailure;

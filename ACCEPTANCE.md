@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 2 | 94 | 44 | 140 |
+| Core | 2 | 95 | 43 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 2 | 111 | 46 | 159 |
+| Full target | 2 | 112 | 45 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -1284,15 +1284,15 @@ Core · target · **missing** · From NOOK-069 · Cites BASE-SIGNIN-002, BASE-AC
 
 #### NOOK-116 — Own sessions and device revocation
 
-Core · target · **missing** · From NOOK-069 · Cites BASE-SIGNIN-002, BASE-ACCESS-002
+Core · target · **partial** · From NOOK-069 · Cites BASE-SIGNIN-002, BASE-ACCESS-002
 
 **Requirement.** Every member, with or without SSO, sees their own active sessions and devices (client, OS, sign-in method, approximate location and last activity) and can sign out any one or all others; signing out a native device also revokes its push registration and purges its offline cache at its next contact (NOOK-021).
 
 **Acceptance.**
 1. The member opens their own sessions list, sees a phone and two browsers, signs out the phone and then all others: the phone loses private access and push at its next contact and the other browsers return to sign-in.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `src/team/ActiveSessions.tsx`; `src/platform/operator-auth.server.ts`; `src/push/devices.ts`; `tests/sessions-journey.mjs`
+**Gap.** You lists the member’s browser sessions and lets them sign out one or all others. The browser journey covers private reads, live sign-out and Web Push revocation, and preserves the current session. Location is shown when the installation supplies coarse request metadata. Native clients, offline-cache purge and a live SSO journey remain unproved.
 
 #### NOOK-070 — Conversation polls
 
