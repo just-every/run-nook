@@ -57,8 +57,10 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_conversations(id,name,kind,owner) VALUES('old-private','Historical private','private',?),('old-dm','Historical DM','dm',?)").run(creator,creator);
   f.db.prepare("INSERT INTO nook_members VALUES('old-private',?),('old-dm',?),('old-dm',?)").run(creator,creator,f.owner.operatorId);
   f.db.prepare("INSERT INTO nook_dm_roster SELECT conversation,user FROM nook_members WHERE conversation='old-dm'").run();
-  f.db.prepare("INSERT INTO nook_messages VALUES('dm-message','old-dm',?,'Retained private work','retained private work',NULL,1,0,?,'dm-intent',?,1,1,1)").run(creator,now,JSON.stringify({body:'Retained private work',parent:null,attachments:[],mentions:[f.owner.operatorId],urgent:false,urgentReason:null}));
-  f.db.prepare("INSERT INTO nook_revisions VALUES('dm-message',1,'Retained private work',?)").run(now);
+  const dmBody='Retained private work https://article.link-fixture.example/archive';
+  f.db.prepare("INSERT INTO nook_messages VALUES('dm-message','old-dm',?,?,?,NULL,1,0,?,'dm-intent',?,1,1,1)").run(creator,dmBody,dmBody.toLowerCase(),now,JSON.stringify({body:dmBody,parent:null,attachments:[],mentions:[f.owner.operatorId],urgent:false,urgentReason:null}));
+  f.db.prepare("INSERT INTO nook_revisions VALUES('dm-message',1,?,?)").run(dmBody,now);
+  f.db.prepare("INSERT INTO nook_link_preview_dismissals VALUES('dm-message')").run();
   f.db.prepare("INSERT INTO nook_events VALUES('old-dm',1,'message','dm-message',?)").run(creator);
   f.db.prepare("UPDATE nook_conversations SET seq=1,message_count=1 WHERE id='old-dm'").run();
   f.db.prepare("INSERT INTO nook_author_counts VALUES('old-dm',?,1)").run(creator);
@@ -73,7 +75,11 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_attention VALUES('dm-attention',?,'old-dm',1,'dm-message',NULL,'mention','open',NULL,?)").run(f.owner.operatorId,now);
   f.db.prepare("INSERT INTO nook_attachments VALUES('dm-deleted-file','old-dm',?,NULL,'','application/octet-stream',0,NULL,0,'deleted',?,NULL,'dm-upload',NULL)").run(creator,now);
   assert.equal((await f.call('/auth/operator/status',{operatorId:creator,status:'inactive'},f.ownerCookie)).status,200);
-  await restoredArchive(await exportedArchive(f),{inspect:target=>{
+  const dismissalArchive=await exportedArchive(f);
+  assert.ok(dismissalArchive[0].tables.some(t=>t.name==='nook_link_preview_dismissals'&&t.count===1));
+  assert.ok(!dismissalArchive[0].tables.some(t=>t.name==='nook_link_preview_cache'));
+  await restoredArchive(dismissalArchive,{inspect:target=>{
+   assert.equal(target.db.prepare('SELECT message FROM nook_link_preview_dismissals').get().message,'dm-message');
    assert.equal(target.db.prepare("SELECT description FROM nook_channel_descriptions WHERE conversation='review'").get().description,'Synthetic archived channel description');
    assert.deepEqual({...target.db.prepare('SELECT create_public,create_private,archive FROM nook_workspace_channel_policy').get()},{create_public:'owners',create_private:'admins',archive:'owners'});
    assert.equal(target.db.prepare('SELECT zone FROM nook_profiles WHERE user=?').get(guest).zone,'America/Los_Angeles');

@@ -17,8 +17,11 @@ const liveMessage = 'EXISTS(SELECT 1 FROM nook_messages WHERE id=? AND conversat
 const dismissed = 'EXISTS(SELECT 1 FROM nook_link_preview_dismissals WHERE message=?)'
 
 function target(c: Context, conversation: string, message: string) {
+ // Signed app interactivity can post as the installer. Its server-assigned
+ // intent still identifies the app-originated message after backup and restore.
  return c.one<Target>(`SELECT m.author,m.version,m.body,(d.message IS NOT NULL) AS dismissed,
-    (NOT EXISTS(SELECT 1 FROM nook_notification_apps WHERE id=m.author)
+    (m.intent NOT GLOB 'public-app:*'
+     AND NOT EXISTS(SELECT 1 FROM nook_notification_apps WHERE id=m.author)
      AND NOT EXISTS(SELECT 1 FROM nook_integration_audit WHERE message=m.id AND action='post')) AS eligible,
     p.expires,p.metadata
   FROM nook_messages m

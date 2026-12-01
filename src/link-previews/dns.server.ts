@@ -36,7 +36,7 @@ export async function publicAddresses(url: URL, signal: AbortSignal): Promise<st
   const dns = new URL('https://cloudflare-dns.com/dns-query')
   dns.search = new URLSearchParams({name: host, type: String(type)}).toString()
   const response = await fetch(dns, {
-   headers: {Accept: 'application/dns-json'}, redirect: 'manual', signal,
+   headers: {Accept: 'application/dns-json'}, cache: 'no-store', redirect: 'manual', signal,
   })
   if (!response.ok) return null
   const result = await response.json<DnsAnswer>()

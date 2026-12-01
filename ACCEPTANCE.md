@@ -1261,8 +1261,8 @@ Core · target · **partial** · Rules D-1
 3. An installed app with a claimed domain unfurls its own link once the author approves.
 4. The author removes a preview and it stays removed after reload on another device; an admin denies a domain and its links get no preview.
 
-**Evidence.** `src/chat/MessageRow.tsx`; `src/link-previews/metadata.server.ts`; `src/link-previews/dns.server.ts`; `src/link-previews/http.server.ts`; `src/link-previews/route.server.ts`; `migrations/0109_link_previews.sql`; `tests/link-previews-journey.mjs`
-**Gap.** The first eligible link in a native message shows a text card with title, description and site name. Fixture DNS and socket logs prove numeric public-IP connections, fresh validation on each redirect and zero private connection attempts. Author dismissal persists across reloads and sessions. Images and image proxying, oEmbed, app unfurls and authorization, and admin and workspace-wide member controls remain open. Cloudflare Workers socket egress can prevent previews for some public origins.
+**Evidence.** `src/chat/MessageRow.tsx`; `src/link-previews/metadata.server.ts`; `src/link-previews/dns.server.ts`; `src/link-previews/http.server.ts`; `src/link-previews/route.server.ts`; `migrations/0109_link_previews.sql`; `tests/link-previews-journey.mjs`; `tests/notification-public.mjs`; `tests/team-portability.test.mjs`
+**Gap.** The first eligible link in a native message shows a text card with title, description and site name. Fixture DNS and socket logs verify numeric public-IP connections, fresh validation on each redirect and zero private connection attempts. Signed app callbacks posted as their installer cause no preview lookup. Author dismissal persists across live sessions, reloads and backup restore. Images and image proxying, oEmbed, app unfurls and authorization, and admin and workspace-wide member controls remain open. Cloudflare Workers socket egress can prevent previews for some public origins.
 
 #### NOOK-069 — Organization second-factor enforcement
 

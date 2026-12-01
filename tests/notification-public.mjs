@@ -9,7 +9,8 @@ import {migrationHistory} from './migration-history.mjs';
 // injected; signatures, current authority, D1 transactions and audit are real.
 export async function publicAppJourney(){
  const now=Date.UTC(2030,0,2,12),timestamp=String(now/1000),secret='synthetic-nook-190';
- const app=await installation(async()=>assert.fail('public app requests make no outbound call'),{now});let restored;
+ let outboundRequests=0;
+ const app=await installation(async()=>{outboundRequests++;assert.fail('public app requests make no outbound call')},{now});let restored;
  const {call,ownerCookie,db,origin}=app;
  const snapshot=()=>db.prepare('SELECT (SELECT count(*) FROM nook_messages) AS messages,(SELECT total(version) FROM nook_messages) AS versions,(SELECT count(*) FROM nook_events) AS events,(SELECT count(*) FROM nook_audit) AS audit,(SELECT count(*) FROM nook_notification_requests) AS receipts').first();
  const signed=(approval,door,payload,{stamp=timestamp,key=secret,unsigned=false,form=door==='interactivity'}={})=>{
@@ -40,7 +41,7 @@ export async function publicAppJourney(){
   await call('/api/conversations/'+dm.id+'/messages','POST',{body:'Direct conversation stays private.',intent:'synthetic-nook-92'},ownerCookie);
   await call('/api/notification-apps','POST',{name:'Never a DM',channels:[dm.id],messageReads:true},ownerCookie,400);
   const event={type:'event_callback',event_id:'synthetic-nook-90',event:{type:'message',channel:room.id,text:'Signed event delivered.'}};
-  const button={type:'block_actions',channel:{id:room.id},user:{id:app.owner.id},actions:[{action_id:'post_message',value:'Installer approved the review.'}]};
+  const button={type:'block_actions',channel:{id:room.id},user:{id:app.owner.id},actions:[{action_id:'post_message',value:'Installer approved the review. https://article.link-fixture.example/article'}]};
   // Both public doors serve authentic requests and reject every unsafe signature.
   for(const [door,payload] of [['events',event],['interactivity',button]]){
    await refused(signed(grant,door,payload,{unsigned:true}),401);
@@ -59,6 +60,10 @@ export async function publicAppJourney(){
   const log=(await call('/api/team/audit?kind=notification-app.interactivity','GET',undefined,ownerCookie)).items;
   assert.equal(log.length,1);assert.equal(log[0].actor,installer.user.id);assert.equal(log[0].service,'notification-app:'+grant.id);assert.ok(log[0].reason.includes(action.id));assert.equal(log[0].outcome,'confirmed');assert.ok(!JSON.stringify(log).includes(button.actions[0].value));
   assert.equal((await call('/api/messages/'+action.id,'GET',undefined,ownerCookie)).body,button.actions[0].value);
+  const previewPath=`/api/conversations/${room.id}/messages/${action.id}/link-preview`;
+  assert.equal((await call(previewPath,'GET',undefined,installer.cookie)).preview,null);
+  await call(previewPath,'DELETE',{version:1},installer.cookie,404);
+  assert.equal(outboundRequests,0,'viewing an app callback posted as the installer makes no DNS or page request');
   await refused(signed(grant,'interactivity',button),409);
   const shortcut={type:'shortcut',callback_id:'post_message',channel:{id:room.id},text:'Shortcut starts the review.'};
   const beforeShortcut=await snapshot(),short=await accepted(signed(grant,'interactivity',shortcut));assert.equal(short.author,installer.user.id);assert.equal((await snapshot()).audit,beforeShortcut.audit+1);

@@ -109,7 +109,7 @@ test('NOOK-068 previews a pasted public article, blocks private destinations on 
   modules:await workerModules(),
   assets:{directory:resolve('dist/client'),binding:'ASSETS',run_worker_first:true},
  }})
- const {call,ownerCookie,origin} = app
+ const {call,db,ownerCookie,origin} = app
  try {
   const room = await call('/api/conversations','POST',{name:'Link previews',kind:'private'},ownerCookie)
   const separate = await call('/api/conversations','POST',{name:'Separate room',kind:'private'},ownerCookie)
@@ -138,6 +138,7 @@ test('NOOK-068 previews a pasted public article, blocks private destinations on 
    const message = await post('https://'+host+'/start')
    await read(message.id,outsider.cookie,403)
    await read(message.id,'',401)
+   await call(`/api/conversations/${separate.id}/messages/${message.id}/link-preview`,'GET',undefined,outsider.cookie,404)
    assert.equal(network.dials.length,before,'unauthorized requests make no connection')
    assert.equal((await read(message.id)).preview,null)
    assert.deepEqual(network.errors,[])
@@ -153,6 +154,22 @@ test('NOOK-068 previews a pasted public article, blocks private destinations on 
    title:'IPv6 fixture',description:'An IPv6 article',siteName:ipv6Host,
   })
   assert.deepEqual(network.dials.slice(-2).map(dial => dial.hostname),[publicIP,'['+publicIPv6+']'])
+
+  const publicLink = 'https://'+articleHost+'/article?edition=1440'
+  const edited = await post(publicLink)
+  const editPath = '/api/messages/'+edited.id
+  const lookupCache = () => db.prepare('SELECT version FROM nook_link_preview_cache WHERE message=?').bind(edited.id).first()
+  assert.equal((await read(edited.id)).preview.title,title)
+  assert.equal((await lookupCache()).version,edited.version)
+  const changed = await call(editPath,'PATCH',{version:edited.version,body:'Link removed'},author.cookie)
+  assert.equal(await lookupCache(),null,'editing removes stale metadata in the same write')
+  assert.deepEqual(await read(edited.id),{version:changed.version,preview:null})
+  const replaced = await call(editPath,'PATCH',{version:changed.version,body:publicLink},author.cookie)
+  assert.equal((await read(edited.id)).preview.title,title)
+  assert.equal((await lookupCache()).version,replaced.version)
+  await call(editPath,'PATCH',{version:replaced.version,delete:true},author.cookie)
+  assert.equal(await lookupCache(),null,'erasure removes the cached metadata')
+  await read(edited.id,reader.cookie,404)
 
   const setup = await fetch(origin+'/setup',{method:'POST',redirect:'manual',
    headers:{cookie:ownerCookie,origin,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'})
@@ -182,16 +199,20 @@ test('NOOK-068 previews a pasted public article, blocks private destinations on 
     await dismiss(message.id,message.version,reader.cookie,403)
     await dismiss(message.id,message.version+1,author.cookie,409)
     await checkScreen(page,destination,'article-'+width,errors)
+    await fresh.page.goto(view)
+    const secondCard = row(fresh.page).getByRole('group',{name:'Link preview',exact:true})
+    await expect(secondCard.getByText(title,{exact:true})).toBeVisible()
 
     const count = network.dials.length
     await card.getByRole('button',{name:'Dismiss link preview',exact:true}).click()
     await expect(card).toHaveCount(0)
+    await expect(secondCard).toHaveCount(0)
     await page.reload()
     await expect(row(page).getByRole('link',{name:link,exact:true})).toBeVisible()
     await expect(card).toHaveCount(0)
-    await fresh.page.goto(view)
+    await fresh.page.reload()
     await expect(row(fresh.page).getByRole('link',{name:link,exact:true})).toBeVisible()
-    await expect(row(fresh.page).getByRole('group',{name:'Link preview',exact:true})).toHaveCount(0)
+    await expect(secondCard).toHaveCount(0)
     assert.equal((await read(message.id,secondSession.cookie)).preview,null)
     assert.equal((await read(message.id)).preview,null,'dismissal applies to every viewer')
     assert.equal(network.dials.length,count,'a dismissed card makes no new connection')
