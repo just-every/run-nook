@@ -16,6 +16,8 @@ Messages and product records are stored in D1; file bytes are stored in the priv
 
 Nook has no AI feature. Sign-in, invitation and opted-in notification email uses the provider configured by the workspace owner. Local development sends and stores no email and has no mail viewer; local sign-in uses the checkout's private development session. Notification emails contain sender and conversation names and links, never message bodies, file names, urgent reasons or commitment wording.
 
+For link previews, your installation asks Cloudflare’s public DNS resolver for the link's hostname and requests the page from a validated public address. The destination receives the address path and query and the installation's network address. The request carries no Nook credentials, account details or other message text. Current conversation members get the preview text from Nook.
+
 ## Push notifications
 
 Push is off until you enable it in **You**. Your installation sends encrypted Web Push directly to your browser's Apple, Google or Mozilla push service. No RER relay is used. The encrypted payload includes the sender's name, channel name (or "a direct conversation"), opaque recipient and delivery IDs, a link to the authenticated conversation/message, a notification tag and badge count. It excludes message bodies, commitment wording, urgent reasons and file names. These displayed names may be visible on your lock screen according to your device settings.

@@ -10,7 +10,9 @@ const articleHost = 'article.link-fixture.example'
 const privateHost = 'private.link-fixture.example'
 const redirectHost = 'redirect.link-fixture.example'
 const recheckHost = 'recheck.link-fixture.example'
+const ipv6Host = 'ipv6.link-fixture.example'
 const publicIP = '93.184.216.34'
+const publicIPv6 = '2001:4860:4860::8888'
 const title = 'Launch & field notes'
 const description = 'The <b>first</b> article in the series.'
 const siteName = 'Fixture Journal'
@@ -54,7 +56,8 @@ function fixtureNetwork() {
     const host = url.searchParams.get('name')
     const type = Number(url.searchParams.get('type'))
     lookups.push({host,type})
-    assert.ok([articleHost,privateHost,redirectHost,recheckHost].includes(host),host)
+    assert.ok([articleHost,privateHost,redirectHost,recheckHost,ipv6Host].includes(host),host)
+    if (host === ipv6Host) return Response.json({Status:0,Answer:type === 28 ? [{type,data:publicIPv6}] : []})
     let data = publicIP
     if (host === privateHost || (host === recheckHost && lookups.filter(x => x.host === host && x.type === type).length > 1)) data = '10.0.0.5'
     return Response.json({Status:0,Answer:type === 1 ? [{type,data}] : []})
@@ -63,7 +66,7 @@ function fixtureNetwork() {
    const body = await request.json()
    if (url.pathname === '/dial') {
     dials.push(body)
-    assert.equal(body.hostname,publicIP,'only the checked numeric public IP can be dialed')
+    assert.ok([publicIP,'['+publicIPv6+']'].includes(body.hostname),'only a checked numeric public IP can be dialed')
     assert.equal(body.port,443)
     assert.equal(body.secureTransport,'starttls')
     return new Response(null,{status:204})
@@ -71,8 +74,8 @@ function fixtureNetwork() {
    assert.equal(url.pathname,'/request')
    requests.push(body)
    const {hostname,expectedServerHostname,request:wire} = body
-   assert.equal(hostname,publicIP)
-   assert.ok([articleHost,redirectHost,recheckHost].includes(expectedServerHostname))
+   assert.equal(hostname,expectedServerHostname === ipv6Host ? '['+publicIPv6+']' : publicIP)
+   assert.ok([articleHost,redirectHost,recheckHost,ipv6Host].includes(expectedServerHostname))
    assert.match(wire,new RegExp('\\r\\nHost: '+expectedServerHostname.replaceAll('.','\\.')+'\\r\\n'))
    assert.doesNotMatch(wire,/cookie|authorization|referer|nook/i)
    if (expectedServerHostname === redirectHost) {
@@ -80,6 +83,14 @@ function fixtureNetwork() {
    }
    if (expectedServerHostname === recheckHost) {
     return new Response('HTTP/1.1 307 Temporary Redirect\r\nLocation: /other\r\n\r\n')
+   }
+   if (expectedServerHostname === ipv6Host) {
+    assert.match(wire,/^GET \/article HTTP\/1\.1\r\n/)
+    const page = '<title>IPv6 fixture</title><meta name="description" content="An IPv6 article">'
+    return new Response('HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: '+page.length+'\r\n\r\n'+page)
+   }
+   if (wire.startsWith('GET /redirect HTTP/1.1')) {
+    return new Response('HTTP/1.1 301 Moved Permanently\r\nLocation: https://'+ipv6Host+'/article\r\n\r\n')
    }
    assert.match(wire,/^GET \/article\?edition=(1440|390) HTTP\/1\.1\r\n/)
    return new Response('HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nTransfer-Encoding: chunked\r\n\r\n'
@@ -136,6 +147,12 @@ test('NOOK-068 previews a pasted public article, blocks private destinations on 
   }
   assert.equal(network.lookups.filter(x => x.host === privateHost && x.type === 1).length,2)
   assert.equal(network.lookups.filter(x => x.host === recheckHost && x.type === 1).length,2,'same-host redirects revalidate DNS')
+
+  const ipv6Article = await post('[IPv6 article](https://'+articleHost+'/redirect)')
+  assert.deepEqual((await read(ipv6Article.id)).preview,{
+   title:'IPv6 fixture',description:'An IPv6 article',siteName:ipv6Host,
+  })
+  assert.deepEqual(network.dials.slice(-2).map(dial => dial.hostname),[publicIP,'['+publicIPv6+']'])
 
   const setup = await fetch(origin+'/setup',{method:'POST',redirect:'manual',
    headers:{cookie:ownerCookie,origin,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'})

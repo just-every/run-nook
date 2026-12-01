@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 1 | 88 | 51 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 1 | 105 | 53 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -1251,7 +1251,7 @@ Core · target · **partial** · Rules D-1
 
 #### NOOK-068 — Safe link previews and app unfurls
 
-Core · target · **missing** · Rules D-1
+Core · target · **partial** · Rules D-1
 
 **Requirement.** Links pasted by people get a title, description, site name and image preview from a server-side unfurl service that fetches only http/https on ports 80 and 443; resolves DNS itself and connects only to the checked public unicast address, refusing loopback, RFC 1918, 100.64.0.0/10, link-local 169.254.0.0/16 (including cloud metadata), multicast, IPv6 loopback/ULA/link-local and IPv4-mapped forms, rechecked on every redirect (at most three) to defeat DNS rebinding; sends no cookies, credentials or Nook identity; stops at 5 s, 1 MiB of HTML and 5 MiB per image; parses Open Graph, Twitter cards and oEmbed for allow-listed providers such as YouTube, Vimeo, Loom and Figma; proxies and re-encodes preview images through Nook so viewers never contact the target; and caches each URL for at most 24 hours. Previews render inertly, with embedded players only from the oEmbed allow-list. Authors remove a preview from their message (removal persists), members hide previews for themselves or turn them off, and admins allow or deny domains, disable previews in private channels, DMs or shared channels and restrict third-party app unfurls. An app with a claimed domain receives `link_shared` (NOOK-025/113) and supplies blocks through `chat.unfurl`; the first time it would unfurl a member's link in a conversation, that member approves it. Connector cards (NOOK-029) use their own grants and are never fetched anonymously.
 
@@ -1261,8 +1261,8 @@ Core · target · **missing** · Rules D-1
 3. An installed app with a claimed domain unfurls its own link once the author approves.
 4. The author removes a preview and it stays removed after reload on another device; an admin denies a domain and its links get no preview.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `src/chat/MessageRow.tsx`; `src/link-previews/metadata.server.ts`; `src/link-previews/dns.server.ts`; `src/link-previews/http.server.ts`; `src/link-previews/route.server.ts`; `migrations/0109_link_previews.sql`; `tests/link-previews-journey.mjs`
+**Gap.** The first eligible link in a native message shows a text card with title, description and site name. Fixture DNS and socket logs prove numeric public-IP connections, fresh validation on each redirect and zero private connection attempts. Author dismissal persists across reloads and sessions. Images and image proxying, oEmbed, app unfurls and authorization, and admin and workspace-wide member controls remain open. Cloudflare Workers socket egress can prevent previews for some public origins.
 
 #### NOOK-069 — Organization second-factor enforcement
 

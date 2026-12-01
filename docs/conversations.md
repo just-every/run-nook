@@ -16,6 +16,10 @@ Hover over a message, or tap it on a phone, to show its actions: add a reaction,
 
 The message box is a single line that grows as you write. Press Enter to send and Shift+Enter for a new line. Choose the paperclip to attach files, or **@** to notify a person or mark a message urgent with a reason.
 
+## Link previews
+
+Paste a public web link into a message and send it. When Nook can retrieve the page's metadata, it shows a title, description and site name below the message. The card represents the first eligible link. If you wrote the message, choose **Dismiss link preview** to remove the card for everyone, including when they open the conversation on another device. Use **/collapse** or **/expand** to hide or show inline previews in this conversation on your browser.
+
 ## Files and search
 
 Each message can have up to five files. A file can be 1 byte to 25 MiB and must be UTF-8 plain text, PNG, JPEG or PDF with a matching file signature. Files are private downloads available to current conversation members. PNG and JPEG images can also appear inline after their bytes pass image validation. Previews use the same current conversation access checks as downloads; text and PDF files remain downloads. File validation is not virus scanning.

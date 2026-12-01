@@ -112,7 +112,8 @@ export async function pinnedPage(url: URL, address: string, signal: AbortSignal)
  signal.throwIfAborted()
  // Dial a numeric address only. HTTPS uses the original host for SNI and
  // certificate verification over that same socket, before any HTTP is sent.
- let socket = connect({hostname: address, port: secure ? 443 : 80}, {
+ const endpoint = address.includes(':') ? '[' + address + ']' : address
+ let socket = connect({hostname: endpoint, port: secure ? 443 : 80}, {
   secureTransport: secure ? 'starttls' : 'off', allowHalfOpen:false,
  })
  const close = () => { void socket.close().catch(() => {}) }
