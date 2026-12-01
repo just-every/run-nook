@@ -10,7 +10,7 @@ function browserName(session:BrowserSession){
 export function ActiveSessions({request,signal}:{request:TeamRequest;signal:AbortSignal}){
  const title=useId()
  const [sessions,setSessions]=useState<BrowserSession[]|null>(null)
- const [retry,setRetry]=useState(0),[loadFailed,setLoadFailed]=useState(false)
+ const [loadVersion,setLoadVersion]=useState(0),[loadFailed,setLoadFailed]=useState(false)
  const [busy,setBusy]=useState(false),[confirmAll,setConfirmAll]=useState(false),[status,setStatus]=useState('')
  useEffect(()=>{
   const controller=new AbortController()
@@ -18,7 +18,11 @@ export function ActiveSessions({request,signal}:{request:TeamRequest;signal:Abor
    if(!signal.aborted&&!controller.signal.aborted)setSessions(result.sessions)
   }).catch(()=>{if(!signal.aborted&&!controller.signal.aborted)setLoadFailed(true)})
   return ()=>controller.abort()
- },[request,retry,signal])
+ },[request,loadVersion,signal])
+
+ function refreshSessions(){
+  setSessions(null);setLoadFailed(false);setStatus('');setLoadVersion(previous=>previous+1)
+ }
 
  async function signOut(session?:BrowserSession){
   if(busy||signal.aborted)return
@@ -32,7 +36,10 @@ export function ActiveSessions({request,signal}:{request:TeamRequest;signal:Abor
  }
 
  return <section className="team-notifications email-notifications active-sessions" aria-labelledby={title}>
-  <h2 id={title}>Active sessions</h2>
+  <div className="profile-row">
+   <h2 id={title}>Active sessions</h2>
+   <button className="soft-button" disabled={busy||confirmAll||(!sessions&&!loadFailed)} onClick={refreshSessions}>{loadFailed?'Try again':'Refresh sessions'}</button>
+  </div>
   {sessions?<>
    <ul>{sessions.map(session=><li key={session.id}>
     <div className="profile-row">
@@ -48,7 +55,7 @@ export function ActiveSessions({request,signal}:{request:TeamRequest;signal:Abor
     <button className="soft-button" disabled={busy} onClick={()=>void signOut()}>Confirm sign out</button>{' '}
     <button className="soft-button" autoFocus disabled={busy} onClick={()=>setConfirmAll(false)}>Cancel</button>
    </div>:<div><button className="soft-button" disabled={busy} onClick={()=>setConfirmAll(true)}>Sign out all other browsers</button></div>)}
-  </>:loadFailed?<div><p>Sessions could not be loaded.</p><button className="soft-button" onClick={()=>{setLoadFailed(false);setRetry(previous=>previous+1)}}>Try again</button></div>:<p>Loading sessions…</p>}
-  <p className="email-notice" role="status">{status}</p>
+  </>:null}
+  <p className="email-notice" role="status">{sessions?status:loadFailed?'Sessions could not be loaded.':'Loading sessions…'}</p>
  </section>
 }

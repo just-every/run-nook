@@ -33,14 +33,16 @@ export async function archive(c){
  // Use the same public Base export/import service and product policy as rer's
  // filesystem operator command, over this journey's actual D1 and R2 bindings.
  await call('/api/devices/presence','POST',{id:c.device.id,page:crypto.randomUUID(),visible:true},member.cookie);
- for(const table of ['nook_push_devices','nook_push_presence','nook_push_secrets','nook_notify_queue'])assert.ok((await db.prepare(`SELECT count(*) AS n FROM ${table}`).first()).n>0,'export has live '+table+' to exclude');
+ const {sessions}=await call('/api/sessions','GET',undefined,member.cookie,200,{'User-Agent':'Mozilla/5.0 Firefox/137.0'});
+ assert.ok(sessions.find(session=>session.current)?.lastSeen,'the exporting workspace recorded live browser metadata');
+ const excluded=['nook_notify_queue','nook_push_devices','nook_push_presence','nook_push_secrets','nook_browser_sessions'];
+ for(const table of excluded)assert.ok((await db.prepare(`SELECT count(*) AS n FROM ${table}`).first()).n>0,'export has live '+table+' to exclude');
  const service=await createPortability({db,buckets:{FILES:await mf.getR2Bucket('FILES')},policy:await productPolicy(db)});
  let exportId,restore;
  try{
   exportId=await service.exports.create();while((await service.exports.advance(exportId,{maxParts:16})).phase==='building'){}
   const bytes=await new Response(await service.exports.download(exportId)).arrayBuffer(),records=[];
   for await(const record of readArchive(new Blob([bytes]).stream()))records.push(record);
-  const excluded=['nook_notify_queue','nook_push_devices','nook_push_presence','nook_push_secrets'];
   for(const table of excluded)assert.ok(!records[0].tables.some(row=>row.name===table),'archive excludes '+table);
   assert.ok(!records.flatMap(r=>r.items??[]).some(r=>r.table==='nook_push_delivery_records'&&c.removedRecords.includes(r.row.id)),'fresh archive excludes every positively witnessed erased record');
   const allRows=records.flatMap(r=>r.items??[]).filter(r=>r.kind==='row');assert.ok(allRows.some(r=>r.table==='nook_notify_preferences'&&r.row.user===member.user.id&&r.row.push_mentions===1));

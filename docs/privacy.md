@@ -2,7 +2,7 @@
 
 Nook checks the current sign-in session and current conversation membership for private reads and writes.
 
-In **You → Active sessions**, you can see your browser sessions and sign out any other browser, or all of them at once. Signing out a browser ends its access and removes its Web Push registration. The session list shows browser and OS labels, region and country when available, and the last time the browser loaded workspace data.
+In **You → Active sessions**, you can see your browser sessions and sign out any other browser, or all of them at once. Signing out a browser ends its access and removes its Web Push registration. The session list shows browser and OS labels, region and country when available, and the last time the browser loaded workspace data. Backup archives omit active sessions and their browser details.
 
 ## Who can see a conversation
 
