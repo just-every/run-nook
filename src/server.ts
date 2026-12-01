@@ -39,7 +39,7 @@ import {hasIntegrationToken,integrationPost,integrationRequest} from './integrat
 import {outcomeVersions} from './platform/storage/outcome-history'
 import {readUpload} from './platform/storage/files'
 export {ChatHub} from './platform/storage/live'
-import {authRoute,operatorAuth,acceptsRequest,authBindings} from './platform/operator-auth.server'
+import {authRoute,operatorAuth,acceptsRequest,authBindings,browserSessions,observeBrowserSession,revokeOtherBrowserSessions} from './platform/operator-auth.server'
 import {firstRunResponse} from './base/setup'
 import {lobbyResponse} from './base/lobby'
 import {baseOwnerClaim,setupStateResponse} from './base/setup-state'
@@ -94,7 +94,17 @@ api.all('/api/*', async c => {
  if(action==='unreads'&&p.length===2){if(req.method==='GET')return c.json(await unreads(session,Object.fromEntries(url.searchParams)));if(req.method==='POST')return c.json(await markUnreads(session,input))}
  if(action==='notify'&&id==='conversations'&&p.length===3&&req.method==='GET')return c.json(await repository.read(req.headers,'conversationNotifyExceptions'))
  if(action==='conversations'&&id&&sub==='notify'&&p.length===4){if(req.method==='GET')return c.json(await repository.read(req.headers,'conversationNotify',id));if(req.method==='PATCH')return c.json(await repository.write(req.headers,'conversationNotify',id,input))}
- if(action==='workspace'&&p.length===2&&req.method==='GET')return c.json(await workspaceSnapshot(session,url.searchParams))
+ if(action==='workspace'&&p.length===2&&req.method==='GET'){
+  await observeBrowserSession(session,req)
+  return c.json(await workspaceSnapshot(session,url.searchParams))
+ }
+ if(action==='sessions'&&p.length===2){
+  if(req.method==='GET'){await observeBrowserSession(session,req);return c.json(await browserSessions(session))}
+  if(req.method==='DELETE'){
+   if(req.headers.get('origin')!==url.origin)fail(403,'Origin denied')
+   return c.json(await revokeOtherBrowserSessions(session,input as Record<string,unknown>))
+  }
+ }
  if(action==='conversations'&&id&&sub==='messages'&&p.length===4&&req.method==='POST'&&url.searchParams.get('workspace')==='1'){
   const message=await repository.write(req.headers,'messages',id,input),query=new URLSearchParams(url.searchParams);query.set('conversation',id)
   return c.json({message,workspace:await workspaceSnapshot(session,query)})
@@ -185,6 +195,7 @@ export default withDemo({
   if(application) {
    const error=await authentication
    if(error){if(error instanceof Fault&&error.status===401)return new Response(null,{status:307,headers:{Location:'/signin','Cache-Control':'no-store'}});throw error}
+   if(request.method==='GET')await observeBrowserSession(await repository.authenticated(request.headers),request)
   }
   const response = await dispatch(request,() => api.fetch(request,env,execution),() => withRepository(repository,()=>start.fetch(request)))
   const isDocument = response.headers.get('content-type')?.includes('text/html')
