@@ -52,6 +52,8 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   assert.equal(f.db.prepare('SELECT count(*) AS n FROM nook_actors WHERE id=?').get(guest).n,1);
   await f.accept(await f.invite('still-scoped@example.test',{mode:'guest',scopes:['review']}));
   const activeOutsider=f.db.prepare("SELECT id FROM oa_operators WHERE email='still-scoped@example.test'").get().id;
+  const guestExpiry=Date.now()+86_400_000;
+  f.db.prepare('UPDATE nook_access SET guest_expires_at=? WHERE user=?').run(guestExpiry,activeOutsider);
   await f.accept(await f.invite('creator@example.test',{scopes:['review']}));
   const creator=f.db.prepare("SELECT id FROM oa_operators WHERE email='creator@example.test'").get().id;
   f.db.prepare("INSERT INTO nook_conversations(id,name,kind,owner) VALUES('old-private','Historical private','private',?),('old-dm','Historical DM','dm',?)").run(creator,creator);
@@ -114,7 +116,7 @@ test('recovery validates current guest scope and fixed DM attribution while pres
    const conversation='old-dm', additions=[];
    for(let i=0;i<49;i++){
     const user='extra-dm-'+i;
-    additions.push({table:'nook_actors',row:{id:user,name:'Extra participant '+i,email:user+'@example.test',role:'member',active:historical?0:1}},{table:'nook_access',row:{user,mode:'member',active:historical?0:1,generation:1}},{table:'nook_dm_roster',row:{conversation,user}});
+    additions.push({table:'nook_actors',row:{id:user,name:'Extra participant '+i,email:user+'@example.test',role:'member',active:historical?0:1}},{table:'nook_access',row:{user,mode:'member',active:historical?0:1,generation:1,guest_expires_at:null}},{table:'nook_dm_roster',row:{conversation,user}});
     if(!historical)additions.push({table:'nook_members',row:{conversation,user}});
    }
    // Update transport inventories and reseal; rejection is the product graph.
@@ -157,6 +159,7 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   }
   await restoredArchive(records,{inspect:async target=>{
    assert.equal(target.db.prepare('SELECT state FROM nook_default_admissions WHERE user=?').get(unvisited).state,'pending');
+   assert.equal(target.db.prepare('SELECT guest_expires_at FROM nook_access WHERE user=?').get(activeOutsider).guest_expires_at,guestExpiry);
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM oa_sessions').get().n,0);assert.equal(target.db.prepare('SELECT count(*) AS n FROM oa_operators').get().n,0);
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_reactions WHERE user=?').get(guest).n,1);assert.equal(target.db.prepare('SELECT active FROM nook_access WHERE user=?').get(guest).active,0);
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_guest_grants').get().n,1);assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_invite_plans').get().n,0);

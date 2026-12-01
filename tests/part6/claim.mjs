@@ -61,7 +61,7 @@ export async function claimProof(root) {
  const restored=await nativeRuntime(root,claimSettings(keys));
  try {
   restored.db.exec(`INSERT INTO nook_actors VALUES('retained','Retained','retained@example.test','owner',0);
-   INSERT INTO nook_access VALUES('retained','member',0,4);`);
+   INSERT INTO nook_access(user,mode,active,generation) VALUES('retained','member',0,4);`);
   assert.equal(restored.db.prepare('SELECT count(*) AS n FROM workspace').get().n,0);
   const before=restored.snapshot();
   for(const path of ['/auth/owner-claim','/auth/bootstrap']) {

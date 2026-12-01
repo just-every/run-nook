@@ -8,9 +8,17 @@ import {prepareInvitation,cancelPreparation} from './invitations.server'
 export const BULK_ROWS=1000,BULK_BYTES=262_144,SEND_CHUNK=5
 const address=/^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,255}\.[^\s@<>"',;]{1,63}$/
 type Row={line:number;email:string;name:string;role:string;channels:string[];expiry:string}
-export type Flag='invalid-address'|'duplicate-in-batch'|'existing-account'|'already-pending'|'role-not-allowed'|'name-missing'|'unknown-channel'|'guest-needs-channel'|'no-default-channel'|'guest-expiry-not-built'
-type Checked=Row&{normalized:string;status:'ok'|Flag;scopes:string[]}
-const reasons:Record<Flag,string>={'invalid-address':'This is not a valid email address.','duplicate-in-batch':'This address appears earlier in the batch.','existing-account':'This address already has an account.','already-pending':'An invitation to this address is already pending.','role-not-allowed':'Bulk invitations are for members and guests; owners and admins are invited one at a time.','name-missing':'Add a name for this person.','unknown-channel':'A named channel is not one you belong to.','guest-needs-channel':'A guest needs at least one channel.','no-default-channel':'Name a channel, or set default channels first.','guest-expiry-not-built':'Guest expiry is not available yet; leave this column empty.'}
+export type Flag='invalid-address'|'duplicate-in-batch'|'existing-account'|'already-pending'|'role-not-allowed'|'name-missing'|'unknown-channel'|'guest-needs-channel'|'no-default-channel'|'expiry-guest-only'|'invalid-guest-expiry'
+type Checked=Row&{normalized:string;status:'ok'|Flag;scopes:string[];guestExpiresAt:number|null}
+const reasons:Record<Flag,string>={'invalid-address':'This is not a valid email address.','duplicate-in-batch':'This address appears earlier in the batch.','existing-account':'This address already has an account.','already-pending':'An invitation to this address is already pending.','role-not-allowed':'Bulk invitations are for members and guests; owners and admins are invited one at a time.','name-missing':'Add a name for this person.','unknown-channel':'A named channel is not one you belong to.','guest-needs-channel':'A guest needs at least one channel.','no-default-channel':'Name a channel, or set default channels first.','expiry-guest-only':'Only guests can have an access expiry.','invalid-guest-expiry':'Enter a future UTC date (YYYY-MM-DD) or timestamp (YYYY-MM-DDTHH:MM:SSZ).'}
+
+function guestExpiry(value:string,now:number){
+ const match=/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}:\d{2})(?:\.(\d{3}))?Z)?$/.exec(value)
+ if(!match)return null
+ const iso=match[1]+'T'+(match[2]??'00:00:00')+'.'+(match[3]??'000')+'Z'
+ const timestamp=Date.parse(iso)
+ return timestamp>now&&new Date(timestamp).toISOString()===iso?timestamp:null
+}
 
 function cells(line:string){
  const out:string[]=[];let cell='',quoted=false
@@ -37,9 +45,10 @@ async function check(c:Context,rows:Row[]):Promise<Checked[]>{
  const channels=await c.rows("SELECT c.id,c.name FROM nook_conversations c JOIN nook_members m ON m.conversation=c.id WHERE m.user=? AND c.kind<>'dm' AND NOT EXISTS(SELECT 1 FROM nook_channel_settings WHERE conversation=c.id AND archived=1) AND (SELECT count(*) FROM nook_members cap WHERE cap.conversation=c.id)<1000",[c.uid])
  const byName=new Map(channels.map((ch:any)=>[ch.name.toLowerCase(),ch.id]))
  const defaults=(await c.rows("SELECT d.conversation AS id FROM nook_default_channels d JOIN nook_members m ON m.conversation=d.conversation AND m.user=?",[c.uid])).map((r:any)=>r.id as string)
- const seen=new Set<string>()
+ const seen=new Set<string>(),now=Date.now()
  return rows.map((row,i)=>{
   const email=normalized[i],ids=[...new Set(row.channels.map(n=>byName.get(n.toLowerCase())))]
+  const guestExpiresAt=row.role==='guest'&&row.expiry?guestExpiry(row.expiry,now):null
   const status=((): 'ok'|Flag=>{
    if(!email)return 'invalid-address'
    if(!['member','guest'].includes(row.role))return 'role-not-allowed'
@@ -48,16 +57,17 @@ async function check(c:Context,rows:Row[]):Promise<Checked[]>{
    if(accounts.has(email))return accounts.get(email)==='invited'?'already-pending':'existing-account'
    if(pending.has(email))return 'already-pending'
    if(!row.name.trim())return 'name-missing'
-   if(row.expiry)return 'guest-expiry-not-built'
+   if(row.expiry&&row.role!=='guest')return 'expiry-guest-only'
+   if(row.expiry&&guestExpiresAt===null)return 'invalid-guest-expiry'
    if(ids.some(id=>!id))return 'unknown-channel'
    if(row.role==='guest'&&!ids.length)return 'guest-needs-channel'
    if(row.role==='member'&&!ids.length&&!defaults.length)return 'no-default-channel'
    return 'ok'
   })()
-  return {...row,normalized:email,status,scopes:(ids.length?ids:defaults) as string[]}
+  return {...row,normalized:email,status,scopes:(ids.length?ids:defaults) as string[],guestExpiresAt}
  })
 }
-const view=(rows:Checked[])=>({rows:rows.map(r=>({line:r.line,email:r.email,name:r.name,role:r.role,channels:r.channels,status:r.status,reason:r.status==='ok'?null:reasons[r.status]})),
+const view=(rows:Checked[])=>({rows:rows.map(r=>({line:r.line,email:r.email,name:r.name,role:r.role,channels:r.channels,guestExpiresAt:r.guestExpiresAt===null?null:new Date(r.guestExpiresAt).toISOString(),status:r.status,reason:r.status==='ok'?null:reasons[r.status]})),
  counts:{total:rows.length,sendable:rows.filter(r=>r.status==='ok').length,...Object.fromEntries(Object.keys(reasons).map(flag=>[flag,rows.filter(r=>r.status===flag).length]))},limit:BULK_ROWS})
 /** Writes nothing: flags existing accounts, pending invitations, duplicates, invalid addresses and unusable rows. */
 export async function previewBulk(c:Context,input:Record<string,any>){return view(await check(c,parseRows(input)))}
@@ -69,7 +79,7 @@ export async function sendBulk(c:Context,request:Request,input:Record<string,any
  let sent=0
  for(const row of chunk){
   try{
-   await prepareInvitation(c,{email:row.normalized,role:'member',mode:row.role,scopes:row.scopes})
+   await prepareInvitation(c,{email:row.normalized,role:'member',mode:row.role,scopes:row.scopes},row.guestExpiresAt)
    const origin=new URL(request.url).origin,response=await authRoute(c.env as any,new Request(origin+'/auth/invite',{method:'POST',headers:internalHeaders(request),body:JSON.stringify({email:row.normalized,displayName:row.name,role:'member',returnTo:'/app'})}))
    if(response?.status!==202){await cancelPreparation(c,{email:row.normalized}).catch(()=>undefined);failed.push({email:row.normalized,reason:((await response?.json().catch(()=>({}))) as any)?.error??'not_sent'});continue}
    sent++
@@ -80,8 +90,9 @@ export async function sendBulk(c:Context,request:Request,input:Record<string,any
 /** Resending re-issues the pending member or guest invitation's single-use link through the same door. */
 export async function resendInvitation(c:Context,request:Request,input:Record<string,any>){
  if(Object.keys(input).some(k=>k!=='email'))fail(400,'Choose an invitation to resend')
- const email=normalizeEmail(input.email),plan=await c.one("SELECT p.role,o.display_name AS name,o.status FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
+ const email=normalizeEmail(input.email),plan=await c.one("SELECT p.role,p.guest_expires_at,o.display_name AS name FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
  if(!plan)fail(404,'No pending invitation for this address')
+ if(plan.guest_expires_at!==null&&plan.guest_expires_at<=Date.now())fail(409,'Guest access has expired. Revoke the invitation before sending one with a new expiry.')
  const origin=new URL(request.url).origin,response=await authRoute(c.env as any,new Request(origin+'/auth/invite',{method:'POST',headers:internalHeaders(request),body:JSON.stringify({email,displayName:plan.name,role:plan.role,returnTo:'/app'})}))
  if(response?.status!==202)fail(response?.status===403?403:409,'The invitation could not be resent')
  return {resent:true,email}
