@@ -15,7 +15,7 @@ import {channelColumns} from '../../team/channel-policy'
 import {allowedGrant,productAccess,visibleIdentity} from '../../team/access'
 import {fail,text} from '../../family/team-chat/domain'
 import {Context,conversationAccess} from './context'
-import {datedRequest,requestDay,requestFollowupChoices,requestFollowupPrefix,requestFollowupWake} from './request-followups'
+import {datedRequest,proposalNotice,requestDay,requestFollowupChoices,requestFollowupPrefix,requestFollowupWake} from './request-followups'
 import {messageReactions} from '../../team/reactions.server'
 import {historyPage} from './history'
 import {mixedWindow} from '../../imports/window'
@@ -76,6 +76,7 @@ async function attention(c:Context,input:Record<string,any>){
  // While the follow-up represents this request, keep the original proposal
  // notice from duplicating it or resurfacing after follow-up triage.
  const ordinary=`(a.reason<>'commitment-proposal' OR a.outcome NOT IN (SELECT outcome FROM due_requests))`
+ const proposalSnooze=`(SELECT max(snooze_until) FROM nook_attention WHERE ${proposalNotice('o.id','o.assignee','o.conversation')} AND state='snoozed')`
  const [settings,rows,wake,reminders,personal,requestWakes]=await Promise.all([
  c.one('SELECT (SELECT dnd_until FROM nook_settings WHERE user=?) AS dnd_until,(SELECT quiet_until FROM nook_quiet_schedules WHERE user=?) AS schedule_until,(SELECT next_change FROM nook_quiet_schedules WHERE user=?) AS next_change,(SELECT ends FROM nook_vacations WHERE user=? AND starts<=? AND ends>?) AS vacation_until',[c.uid,c.uid,c.uid,c.uid,now,now]),
  // Each authorized conversation contributes at most 100 candidates per state.
@@ -83,8 +84,9 @@ async function attention(c:Context,input:Record<string,any>){
  c.rows(`WITH due_requests AS (
  SELECT '${requestFollowupPrefix}'||o.id||':'||o.version AS id,o.assignee AS user,o.conversation,NULL AS event_seq,NULL AS message,o.id AS outcome,
  CASE o.status WHEN 'proposed' THEN 'request-awaiting-agreement-overdue' ELSE 'commitment-overdue' END AS reason,
- CASE WHEN f.outcome IS NULL THEN 'open' WHEN f.snooze_until IS NULL THEN 'done' ELSE 'snoozed' END AS state,
- f.snooze_until,NULL AS created,o.version AS followupVersion
+ CASE WHEN f.outcome IS NULL AND ${proposalSnooze} IS NULL THEN 'open'
+      WHEN f.outcome IS NOT NULL AND f.snooze_until IS NULL THEN 'done' ELSE 'snoozed' END AS state,
+ COALESCE(f.snooze_until,${proposalSnooze}) AS snooze_until,NULL AS created,o.version AS followupVersion
  FROM nook_outcomes o ${requestFollowupChoices} WHERE o.assignee=? AND ${datedRequest} AND o.deadline<? AND ${conversationAccess('o.conversation','o.assignee')}
  ), candidates AS (
  SELECT j.value AS id FROM nook_members m JOIN json_each((SELECT json_group_array(id) FROM (SELECT a.id FROM nook_attention a WHERE a.user=m.user AND a.conversation=m.conversation AND a.state='open' AND ${ordinary} AND (a.reason<>'broadcast' OR NOT ${broadcastSuppressed('a.user','a.conversation')}) AND a.id>? ORDER BY a.id LIMIT 100))) j WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')}

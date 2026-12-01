@@ -6,9 +6,14 @@ import {conversationAccess,type Context} from './context'
 export const requestFollowupPrefix='request-due:'
 export const datedRequest=`o.kind='commitment' AND o.status IN ('proposed','accepted') AND o.deadline IS NOT NULL`
 export const requestFollowupChoices='LEFT JOIN nook_request_followups f ON f.outcome=o.id AND f.version=o.version'
+export const proposalNotice=(outcome:string,assignee:string,conversation:string)=>`outcome=${outcome} AND user=${assignee} AND conversation=${conversation} AND reason='commitment-proposal'`
 
-export async function requestDay(c:Context,now:number){
- const zone=(await c.one<{zone:string}>('SELECT zone FROM nook_profiles WHERE user=?',[c.uid]))?.zone??'UTC'
+export function closeProposalNotice(c:Context,outcome:string,assignee:string,conversation:string){
+ return c.sql(`UPDATE nook_attention SET state='done',snooze_until=NULL WHERE ${proposalNotice('?','?','?')} AND state<>'done'`,outcome,assignee,conversation)
+}
+
+export async function requestDay(c:Context,now:number,assignee=c.uid,conversation?:string){
+ const zone=(await c.one<{zone:string}>('SELECT zone FROM nook_profiles WHERE user=?',[assignee],conversation))?.zone??'UTC'
  return {today:localDate(now,zone),zone}
 }
 
@@ -36,8 +41,12 @@ export async function actOnRequestFollowup(c:Context,key:string,input:Record<str
  const values=[id,version,c.uid,today]
  const source=await c.one<{conversation:string}>(`SELECT o.conversation ${current} AND ${conversationAccess('o.conversation','o.assignee')}`,values)
  if(!source)return fail(404,'Request follow-up unavailable')
- await c.batch([c.sql(`INSERT INTO nook_request_followups(outcome,version,snooze_until) VALUES(?,?,?)
-  ON CONFLICT(outcome) DO UPDATE SET version=excluded.version,snooze_until=excluded.snooze_until`,id,version,until)],
+ await c.batch([
+  c.sql(`INSERT INTO nook_request_followups(outcome,version,snooze_until) VALUES(?,?,?)
+   ON CONFLICT(outcome) DO UPDATE SET version=excluded.version,snooze_until=excluded.snooze_until`,id,version,until),
+  // The overdue card takes over triage from the original proposal notice.
+  closeProposalNotice(c,id,c.uid,source.conversation),
+ ],
   source.conversation,`EXISTS(SELECT 1 ${current} AND o.conversation=?)`,[...values,source.conversation])
  await c.hint()
  return {ok:true}

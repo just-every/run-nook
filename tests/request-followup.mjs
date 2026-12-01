@@ -5,7 +5,7 @@ import {installation} from './push/fixture.mjs'
 export async function requestFollowupJourney({browser=false}={}){
  const midnight=Date.UTC(2034,0,17,8),deadline='2034-01-16'
  const app=await installation(undefined,{now:midnight-60000,workerOptions:{assets:{directory:resolve('dist/client'),binding:'ASSETS',run_worker_first:true}}})
- const {call,ownerCookie,origin}=app
+ const {call,raw,ownerCookie,origin}=app
  const attention=(cookie,at)=>call('/api/attention','GET',undefined,cookie,200,at===undefined?{}:{'x-test-clock':String(at)})
  const followups=list=>list.items.filter(item=>item.id.startsWith('request-due:'))
  const patch=(outcome,cookie,action)=>call(`/api/outcomes/${outcome.id}`,'PATCH',{version:outcome.version,action},cookie)
@@ -22,11 +22,15 @@ export async function requestFollowupJourney({browser=false}={}){
   const waiting=await request('Book the review room')
   const accepted=await patch(await request('Send the review invite'),cookie,'accept')
   const undated=await request('Prepare the agenda',null)
+  const snoozed=await request('Share the room directions')
   const before=await attention(cookie,midnight-1)
   assert.deepEqual(followups(before),[],'the due day is inclusive in the assignee’s time zone')
   assert.equal(before.nextWakeAt,midnight)
   const normal=before.items.find(item=>item.outcome?.id===waiting.id)
   await triage(normal,cookie,'done')
+  const originalNotice=before.items.find(item=>item.outcome?.id===snoozed.id)
+  const originalWake=midnight+15*60000
+  await triage(originalNotice,cookie,'snooze',originalWake)
 
   const due=await attention(cookie,midnight)
   const proposal=due.items.find(item=>item.outcome?.id===waiting.id)
@@ -38,6 +42,13 @@ export async function requestFollowupJourney({browser=false}={}){
   assert.deepEqual(followups(await attention(peer.cookie)),[],'other channel members cannot see the assignee’s follow-ups')
   assert.deepEqual(followups(await attention(ownerCookie)),[])
   await triage(proposal,peer.cookie,'done',undefined,404)
+  const snoozedId=`request-due:${snoozed.id}:${snoozed.version}`
+  assert.ok(due.heldItems.some(item=>item.id===snoozedId),'an existing proposal snooze survives the overdue transition')
+  assert.equal(due.items.some(item=>item.outcome?.id===snoozed.id),false)
+  assert.equal(due.nextWakeAt,originalWake)
+  assert.ok(followups(await attention(cookie,originalWake)).some(item=>item.id===snoozedId))
+  await patch(snoozed,ownerCookie,'cancel')
+  assert.equal((await attention(cookie)).items.some(item=>item.outcome?.id===snoozed.id),false,'cancellation clears the original notice as well')
 
   if(browser)await verifyRequestCards({origin,ownerCookie,cookie,midnight,waiting,accepted})
 
@@ -57,21 +68,40 @@ export async function requestFollowupJourney({browser=false}={}){
   assert.deepEqual([revised.reason,revised.outcome.version],['commitment-overdue',newlyAccepted.version])
   assert.notEqual(revised.id,proposal.id)
   await triage(proposal,cookie,'done',undefined,404)
-  await patch(accepted,cookie,'complete')
-  assert.equal(followups(await attention(cookie)).some(item=>item.outcome.id===accepted.id),false)
+  if(!browser)await patch(accepted,cookie,'complete')
+  assert.equal((await attention(cookie)).items.some(item=>item.outcome?.id===accepted.id),false,'completion clears the original notice as well')
   await triage(commitment,cookie,'done',undefined,404)
 
   const waitingAtRevocation=await request('Send the meeting agenda')
   assert.ok(followups(await attention(cookie)).some(item=>item.outcome.id===waitingAtRevocation.id))
   await triage(revised,cookie,'snooze',snoozeUntil+3600000)
+  const fnId=await loadWorkspaceId()
+  const snapshot=async()=> {
+   const response=await raw('/_serverFn/'+fnId,'GET',undefined,cookie,{'x-tsr-serverFn':'true'})
+   assert.equal(response.status,200)
+   return response.text()
+  }
+  assert.ok((await snapshot()).includes(newlyAccepted.id),'the authorized workspace includes the snoozed request')
   await call(`${path}/members`,'POST',{user:recipient.user.id,remove:true},ownerCookie)
   const removed=await attention(cookie)
   assert.equal(removed.items.some(item=>item.conversation===channel.id),false)
   assert.equal(removed.heldItems.some(item=>item.conversation===channel.id),false)
   assert.equal(removed.nextWakeAt,null)
+  assert.ok(!(await snapshot()).includes(newlyAccepted.id),'the workspace signature must not expose a revoked request ID')
   await triage(revised,cookie,'done',undefined,404)
   await call(`${path}/outcomes`,'GET',undefined,cookie,403)
  }finally{await app.close()}
+}
+
+async function loadWorkspaceId(){
+ const {readdir,readFile}=await import('node:fs/promises')
+ for(const name of await readdir('dist/server/assets')){
+  if(!name.startsWith('loaders-')||!name.endsWith('.js'))continue
+  const source=await readFile(resolve('dist/server/assets',name),'utf8')
+  const match=source.match(/id: "([a-f0-9]{64})",\s*name: "loadWorkspace"/)
+  if(match)return match[1]
+ }
+ assert.fail('the emitted workspace loader must exist')
 }
 
 async function verifyRequestCards({origin,ownerCookie,cookie,midnight,waiting,accepted}){
@@ -94,6 +124,9 @@ async function verifyRequestCards({origin,ownerCookie,cookie,midnight,waiting,ac
   await expect(acceptedCard.getByText(/Report done if the work is finished/)).toBeVisible()
   await expect(acceptedCard.getByRole('button',{name:'Report done',exact:true})).toBeVisible()
   await acceptedCard.getByRole('link',{name:'Open request',exact:true}).click()
-  await expect(page.locator(`#outcome-${accepted.id}`)).toBeFocused()
+  const request=page.locator(`#outcome-${accepted.id}`)
+  await expect(request).toBeFocused()
+  await request.getByRole('button',{name:'Report done',exact:true}).click()
+  await expect(request.getByText('Reported done',{exact:true})).toBeVisible()
  }finally{await browser.close()}
 }
