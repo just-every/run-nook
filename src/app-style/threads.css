@@ -14,6 +14,7 @@
 .nook-app .thread-inline-message { padding: var(--s2) 0; font-size: var(--fs-ui); }
 .nook-app .thread-inline-message p { margin: 4px 0; }
 .nook-app .thread-inline .composer { margin: var(--s3) 0 0; }
+.nook-app .thread-request-draft { padding: var(--s2) var(--s4); border-top: 1px solid var(--line); }
 @media(max-width:850px) { .nook-app .thread-inline { padding-left: var(--s2); } }
 
 .nook-app .thread-excerpt { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }

@@ -89,6 +89,8 @@ function Workspace({initial}:{initial:InitialWorkspace}) {
  useViewFocus(w.user.id,route,route.view!=='chat'||Boolean(w.data),w.privateSignal)
  useEffect(()=>{if(dialog&&w.user.mode==='guest'&&['new-message','new-channel'].includes(dialog.kind))setDialog(null)},[dialog,w.user.mode])
  useEffect(()=>{if(dialog&&['schedule','details','pins','bookmarks','notifications','edit','delete','outcome','revise'].includes(dialog.kind)&&route.conversation&&!c)setDialog(null)},[c,dialog,route.conversation])
+ const draftDialogCurrent=dialog?.kind!=='request-draft'||(route.view==='chat'&&c?.id===dialog.conversation&&route.thread===dialog.thread)
+ useEffect(()=>{if(!draftDialogCurrent)setDialog(null)},[draftDialogCurrent])
  // Teammate admission does not advance a conversation's live frontier. Fetch
  // the current authorized roster whenever a people picker opens.
  useEffect(()=>{if(dialog&&['new-message','new-channel','details'].includes(dialog.kind))void w.refresh()},[dialog?.kind,w.refresh])
@@ -145,6 +147,6 @@ function Workspace({initial}:{initial:InitialWorkspace}) {
     {route.view==='team'&&(canManage?<section className="page-content team-page"><div className="page-column">{teamPanel}<NotificationApps request={request} channels={w.conversations}/>{w.user.role==='owner'&&<><AiSettings request={request}/><ForwardPolicy/><IntegrationTokens request={request} channels={w.conversations}/></>}<ProfileFieldSettings revision={w.revision} privateSignal={w.privateSignal} onSaved={()=>void w.refresh()}/></div></section>:<div className="empty-state"><p>Only owners and admins manage the team.</p><button className="soft-button" onClick={()=>nav('you')}>Back to You</button></div>)}
    </main><MobileTabs view={route.view} attentionCount={(w.attention.items.length+(w.attention.reminders?.items.length??0)+(w.attention.personalReminders?.length??0))} onNavigate={nav}/>
   </div>
-  {dialog&&((canCreate&&['new-message','new-channel'].includes(dialog.kind))||(dialog.kind==='edit'&&w.conversations.some(item=>item.id===dialog.message.conversation))||Boolean(c&&w.data))&&<Dialogs key={w.accessEpoch+':'+dialog.kind+':'+c?.id} privateSignal={w.privateSignal} revision={w.revision} onOpen={(id,focus,thread)=>void open(id,focus,thread)} onError={w.onError} dialog={dialog} close={()=>setDialog(null)} user={w.user} users={w.users} conversation={c} data={w.data} mutate={w.mutate} refresh={w.refresh} onLeft={()=>{w.clearPrivate();navigate({view:'channels',conversation:null,thread:null,focus:null,panel:null,before:null,threadBefore:null});setDialog(null)}} onCreated={select}/>}
+  {dialog&&draftDialogCurrent&&((canCreate&&['new-message','new-channel'].includes(dialog.kind))||(dialog.kind==='edit'&&w.conversations.some(item=>item.id===dialog.message.conversation))||Boolean(c&&w.data))&&<Dialogs key={w.accessEpoch+':'+dialog.kind+':'+c?.id} privateSignal={w.privateSignal} revision={w.revision} onOpen={(id,focus,thread)=>void open(id,focus,thread)} onError={w.onError} dialog={dialog} close={()=>setDialog(null)} user={w.user} users={w.users} conversation={c} data={w.data} mutate={w.mutate} refresh={w.refresh} onLeft={()=>{w.clearPrivate();navigate({view:'channels',conversation:null,thread:null,focus:null,panel:null,before:null,threadBefore:null});setDialog(null)}} onCreated={select}/>}
  </div></TeamBindings.Provider></AiAvailability>
 }

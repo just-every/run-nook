@@ -21,6 +21,7 @@ import {mixedWindow} from '../../imports/window'
 import {mixedHistory,mixedSearch} from '../../imports/history'
 import {threadPreferences,threads,threadWindowRead,threadReadCount} from './threads'
 import {historicalMessage,importedSelect,publishedImport} from '../../imports/projection'
+import {threadRequestDraft} from './request-draft'
 export const attachmentColumns='id,conversation,author,message,name,mime,size,sha256,expires,state,created'
 // Counts cover the whole authorized thread, independently of the current page.
 // Native routing intent is projected separately so bodies and retry payloads
@@ -42,7 +43,11 @@ async function messageMetadata(c:Context,conversation:string,items:any[]){
  return forwardProjection(c,items.map(m=>({...m,...metadata.get(m.id),reactions:reactions[m.id]??[]})),conversation)
 }
 export async function message(c:Context,id:string){const m=await c.one(`SELECT m.*,EXISTS(SELECT 1 FROM nook_notification_apps app WHERE app.id=m.author) AS app,CASE WHEN m.retained_body=1 THEN 'Former member' ELSE a.name END AS authorName FROM nook_message_history m JOIN nook_actor_history a ON a.id=m.author WHERE m.id=? AND (EXISTS(SELECT 1 FROM nook_members WHERE conversation=m.conversation AND user=?) OR EXISTS(SELECT 1 FROM nook_notification_apps app WHERE app.id=? AND app.conversation=m.conversation))`,[id,c.uid,c.uid]);if(!m){const source=await c.one(`${importedSelect} WHERE r.id=? AND EXISTS(SELECT 1 FROM nook_members WHERE conversation=r.conversation AND user=?)`,[id,c.uid]);if(!source)fail(404,'Message unavailable');await c.check(source.conversation);return historicalMessage(c,source)}await c.check(m.conversation);const {payload,body_lower,ordinal,author_ordinal,...publicMessage}=m;return (await forwardProjection(c,[{...publicMessage,...(m.retained_body?{immutable:true,retainedSource:'native'}:{}),attachments:await c.rows(`SELECT ${attachmentColumns} FROM nook_attachment_history WHERE message=? ORDER BY position LIMIT 5`,[id],m.conversation)}],m.conversation))[0]}
-export const outcomeSelect=`SELECT o.*,COALESCE((SELECT agent_name||' for '||sponsor_name FROM nook_agent_activity e WHERE e.resource=o.id AND e.version=o.version ORDER BY at DESC LIMIT 1),a.name) AS authorName,CASE WHEN EXISTS(SELECT 1 FROM nook_erased_assignees e WHERE e.outcome=o.id) THEN 'Erased member' ELSE b.name END AS assigneeName,CASE WHEN o.source IS NULL THEN CASE WHEN o.source_version IS NULL THEN 'none' ELSE 'deleted' END WHEN m.version=o.source_version THEN 'current' ELSE 'changed' END AS sourceState FROM nook_outcome_history o LEFT JOIN nook_actor_history a ON a.id=o.author LEFT JOIN nook_actor_history b ON b.id=o.assignee LEFT JOIN nook_messages m ON m.id=o.source`
+export const outcomeSelect=`SELECT o.*,COALESCE((SELECT agent_name||' for '||sponsor_name FROM nook_agent_activity e WHERE e.resource=o.id AND e.version=o.version ORDER BY at DESC LIMIT 1),a.name) AS authorName,CASE WHEN EXISTS(SELECT 1 FROM nook_erased_assignees e WHERE e.outcome=o.id) THEN 'Erased member' ELSE b.name END AS assigneeName,CASE WHEN o.source IS NULL THEN CASE WHEN o.source_version IS NULL THEN 'none' ELSE 'deleted' END WHEN m.version=o.source_version THEN 'current' ELSE 'changed' END AS sourceState,
+  CASE WHEN o.agreement_version IS NOT NULL THEN COALESCE(r.parent,m.parent,m.id) END AS evidenceThread,
+  CASE WHEN o.agreement_version IS NULL THEN 'none' WHEN r.id IS NULL THEN 'deleted' WHEN r.version=o.agreement_version THEN 'current' ELSE 'changed' END AS agreementState
+ FROM nook_outcome_history o LEFT JOIN nook_actor_history a ON a.id=o.author LEFT JOIN nook_actor_history b ON b.id=o.assignee LEFT JOIN nook_messages m ON m.id=o.source
+ LEFT JOIN nook_messages r ON r.id=o.agreement AND r.conversation=o.conversation AND r.deleted=0`
 export async function outcome(c:Context,id:string){const o=await c.one(`${outcomeSelect} WHERE o.id=? AND EXISTS(SELECT 1 FROM nook_members WHERE conversation=o.conversation AND user=?)`,[id,c.uid]);if(!o)fail(404,'Outcome unavailable');await c.check(o.conversation);return o}
 export async function read(c:Context,action:string,id='',input:Record<string,any>={}){
  if(action==='latestEditable')return latestEditable(c,id,input.thread,async mid=>{const m=await message(c,mid);return (await messageMetadata(c,m.conversation,[m]))[0]})
@@ -53,7 +58,12 @@ export async function read(c:Context,action:string,id='',input:Record<string,any
  if(action==='conversations')return c.rows(`SELECT c.id,c.name,c.kind,c.owner,c.seq,(SELECT section FROM nook_personal_conversations p WHERE p.user=m.user AND p.conversation=c.id) AS section,(SELECT position FROM nook_personal_conversations p WHERE p.user=m.user AND p.conversation=c.id) AS position,${channelColumns()},${canPost('c.id','m.user','NULL')} AS canPost,${canPost('c.id','m.user',"'thread'")} AS canReply,COALESCE(r.seq,0) AS readSeq,CASE WHEN ${threadBadgeChoice('m.user')}='mentions' THEN (SELECT COUNT(*) FROM nook_message_history counted WHERE counted.conversation=c.id AND counted.sequence>COALESCE(r.seq,0) AND counted.author<>m.user AND counted.deleted=0 AND ${countedMessage('m.user','counted')} AND NOT (${threadSeen('m.user','counted')})) ELSE c.message_count-COALESCE(r.total,0)-COALESCE(a.total,0)+COALESCE(r.own,0)-(${threadReadCount('m.user','c.id','COALESCE(r.seq,0)')}) END AS unread FROM nook_members m JOIN nook_conversations c ON c.id=m.conversation LEFT JOIN nook_reads r ON r.conversation=c.id AND r.user=m.user LEFT JOIN nook_author_counts a ON a.conversation=c.id AND a.user=m.user WHERE m.user=? AND ${allowedGrant('m.user','m.conversation')} AND NOT EXISTS(SELECT 1 FROM nook_import_channels ch JOIN nook_imports j ON j.id=ch.job WHERE ch.conversation=c.id AND (j.state<>'complete' OR NOT (${publishedImport}))) ORDER BY c.id`,[c.uid]).then(rows=>rows.map(row=>({...row,archived:!!row.archived})))
  if(action==='historyWindow'){
   const window=await mixedWindow(c,id,input),messages=await messageMetadata(c,id,[...window.items,...(window.root?[window.root]:[])])
-  return {...window,...await threadWindowRead(c,id,window),items:messages.slice(0,window.items.length),root:window.root?messages.at(-1):null}
+  const root=window.root?messages.at(-1):null
+  const [readState,proposal]=await Promise.all([
+   threadWindowRead(c,id,window),
+   input.thread&&root&&!root.deleted&&!root.immutable&&root.replyCount?threadRequestDraft(c,id,root.id):null,
+  ])
+  return {...window,...readState,items:messages.slice(0,window.items.length),root,requestDraft:proposal?.draft??null}
  }
  if(action==='conversationNotify')return readConversationNotify(c,id)
  if(action==='conversationNotifyExceptions')return conversationNotifyExceptions(c)

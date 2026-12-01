@@ -5,6 +5,7 @@ import {OutcomeHistory} from './OutcomeHistory'
 import {dueDate} from './day'
 import {IconMore} from './icons'
 import {useDismiss} from './useDismiss'
+import {requestEvidenceHref} from '../family/team-chat/request-draft'
 export const outcomeStatus=(o:Outcome)=>({'proposed':'Awaiting agreement','accepted':'Accepted','reported-complete':'Reported done','recorded':'Decision recorded','cancelled':'Cancelled'}[o.status]||o.status)
 // A decision or request as a sentence, a status line, one meta line and only the actions that are yours.
 // Secondary verbs remain visible; `children` are extra actions placed in the same row.
@@ -24,6 +25,11 @@ export function OutcomeCard({outcome:o,user,onAction,onDiscuss,onRevise,compact=
   <span className={'status status-'+o.status}>{outcomeStatus(o)}</span><h3>{o.body}</h3>
   <p className="outcome-meta">{meta}</p>
   {(o.sourceState==='changed'||o.sourceState==='deleted')&&<p className="source-warning">The original message was {o.sourceState}. Review this {o.kind==='decision'?'decision':'request'}.</p>}
+  {o.evidenceThread&&<p className="request-evidence">
+   {o.source&&<a href={requestEvidenceHref(o.conversation,o.evidenceThread,o.source)}>Original ask</a>}
+   {o.agreement&&o.agreementState!=='deleted'&&<a href={requestEvidenceHref(o.conversation,o.evidenceThread,o.agreement)}>Agreement reply</a>}
+  </p>}
+  {(o.agreementState==='changed'||o.agreementState==='deleted')&&<p className="source-warning">The agreement reply was {o.agreementState}. Review this request.</p>}
   <div className="card-actions">
    {o.assignee===user.id&&o.status==='proposed'&&<button className="send" disabled={busy} onClick={()=>void run('accept')}>{busy?'Saving…':'Accept'}</button>}
    {o.assignee===user.id&&o.status==='accepted'&&<button className="send" disabled={busy} onClick={()=>void run('complete')}>{busy?'Saving…':'Report done'}</button>}

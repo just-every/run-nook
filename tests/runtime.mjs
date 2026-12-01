@@ -93,6 +93,10 @@ try {
  await request('/api/me',{status:401})
  assert.equal((await sql('SELECT count(*) AS n FROM workspace'))[0].n,beforeDenied,'denied empty-workspace read does not initialize state')
  const owner=await registered('NativeOwner'),member=await registered('NativeMember'),outsider=await registered('NativeOutsider'),expired=await registered('ExpiredControl'),revoked=await registered('RevokedControl')
+ if(!withoutBrowser&&['all','core','core-browser','threads'].includes(suite))await check('NOOK-055 cited request drafts and assignee acceptance at 1440 and 390',async()=>{
+  await import('./request-drafts-browser.mjs').then(m=>m.requestDraftsBrowser({origin,owner,member,outsider,registered,request}))
+  await validateArchive()
+ })
  const c=(await request('/api/conversations',{method:'POST',cookie:owner.cookie,body:{name:'PrivateSessionMatrixMarker',kind:'private',participants:[member.user.id]}})).data
  await sql(`UPDATE oa_sessions SET expires_at=0 WHERE operator_id='${expired.user.id}'`)
  await request('/api/logout',{method:'POST',cookie:revoked.cookie,body:{}})

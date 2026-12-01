@@ -25,6 +25,10 @@ export function ConversationView({users,conversations,filesRevision,recapOpened,
  const keepLanding=route.landing?{landing:true}:{}
  const setShowOutcomes=(value:boolean)=>navigate({panel:value?'outcomes':null,...(!value?{focus:null}:{}),...keepLanding})
  const name=conversationName(c,user),roots=data.rootWindow.items.filter(m=>(!m.parent||m.channelBroadcast)&&!(m.deleted&&!m.parent&&!m.replyCount)),root=data.threadWindow?.root,replies=data.threadWindow?.items||[]
+ const [dismissedDraft,setDismissedDraft]=useState<string|null>(null)
+ const draft=data.threadWindow?.requestDraft
+ const draftKey=draft&&['nook:request-draft',user.id,c.id,draft.source,draft.sourceVersion,draft.agreement,draft.agreementVersion].join(':')
+ useEffect(()=>{if(draftKey&&sessionStorage.getItem(draftKey))setDismissedDraft(draftKey)},[draftKey])
  const activeLog=route.thread?threadLog:log
  const activeWindow=data.threadWindow||data.rootWindow
  const latestWindow=useRef(activeWindow);latestWindow.current=activeWindow
@@ -158,6 +162,12 @@ export function ConversationView({users,conversations,filesRevision,recapOpened,
      </div>
      {showLatestReplies&&<button className="jump-latest soft-button" onClick={()=>latest(true)}>Latest replies</button>}
     </div>
+    {draft&&draftKey&&dismissedDraft!==draftKey&&<div className="thread-request-draft">
+     <button className="soft-button" onClick={()=>openDialog({kind:'request-draft',draft,conversation:c.id,thread:root.id,dismiss:()=>{
+      sessionStorage.setItem(draftKey,'dismissed')
+      setDismissedDraft(draftKey)
+     }})}>Review request draft</button>
+    </div>}
     {!(c.archived||!!c.convertedTo)&&!root.deleted&&(!root.immutable||Boolean(root.provenance))&&<Composer onEditLast={message=>openDialog({kind:'edit',message})} onSchedule={(draft,onScheduled)=>openDialog({kind:'schedule',draft,onScheduled})} restricted={c.canReply===false||c.canReply===0} key={user.id+':'+c.id+':'+root.id} user={user} conversation={c.id} name={name} parent={root.id} members={data.members} privateSignal={privateSignal} viewCurrent={threadCurrent} beginWrite={beginWrite} sendMessage={sendMessage} onSent={sent} onError={onError}/>}
    </>:outcomesPanel}
   </aside>

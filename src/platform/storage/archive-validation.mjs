@@ -116,6 +116,14 @@ export async function validateNormalizedArchive({read,manifest,db,tables:stagedT
   check(string(o.id)&&participant(o.conversation,o.author)&&['decision','commitment'].includes(o.kind)&&typeof o.body==='string'&&integer(o.version,1)&&deadline(o.deadline)&&(o.source_version===null||integer(o.source_version,1)),'invalid_outcome');
   check(o.kind==='decision'?o.assignee===null&&['recorded','cancelled'].includes(o.status):(o.assigneeErased?o.assignee===null:participant(o.conversation,o.assignee))&&['proposed','accepted','reported-complete','cancelled'].includes(o.status),'invalid_outcome_status');
   if(o.source){const m=msg.get(o.source);check(m&&!m.deleted&&m.conversation===o.conversation&&integer(o.source_version,1)&&o.source_version<=m.version,'invalid_source_version')}
+  if(o.agreement_version!=null||o.agreement!=null){
+   check(o.kind==='commitment'&&integer(o.agreement_version,1),'invalid_agreement_version');
+   if(o.agreement!=null){
+    const reply=msg.get(o.agreement),ask=msg.get(o.source);
+    check(reply&&!reply.erased&&reply.conversation===o.conversation&&reply.parent&&o.agreement_version<=reply.version&&
+     (o.assigneeErased||reply.author===o.assignee)&&(!ask||(ask.parent??ask.id)===reply.parent&&ask.sequence<reply.sequence),'invalid_agreement_reply');
+   }
+  }
   const vs=(versions.get(o.id)??[]).sort((a,b)=>a.version-b.version);check(vs.length===o.version&&vs.every((v,i)=>v.version===i+1),'invalid_outcome_history');const last=vs.at(-1);check(last.body===o.body&&last.status===o.status&&last.deadline===o.deadline,'outcome_history_mismatch');
   for(let i=0;i<vs.length;i++){const v=vs[i],prior=vs[i-1];check((v.erasedAction?v.actor===null&&o.assigneeErased&&['accepted','reported-complete'].includes(v.status):actors.has(v.actor))&&typeof v.body==='string'&&deadline(v.deadline),'invalid_outcome_revision');if(['accepted','reported-complete'].includes(v.status))check(o.kind==='commitment'&&(v.erasedAction?o.assigneeErased:v.actor===o.assignee)&&prior?.status===(v.status==='accepted'?'proposed':'accepted')&&v.body===prior.body&&v.deadline===prior.deadline,'invalid_assignee_acceptance');else check(v.actor===o.author&&(o.kind==='decision'?['recorded','cancelled']:['proposed','cancelled']).includes(v.status),'invalid_author_revision');if(prior)check(!['cancelled','reported-complete'].includes(prior.status),'terminal_outcome_revised')}
  }
