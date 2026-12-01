@@ -532,6 +532,18 @@
       "name": "0108_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0109_invitation_requests.sql",
+      "sha256": "478b5da24344fad5d8036f5a139fe32838e26e91887f36cd2d2ab5ec98a1ca3b",
+      "sql": "CREATE TABLE nook_invitation_requests (\n id TEXT PRIMARY KEY,\n requested_by TEXT NOT NULL,\n email TEXT NOT NULL,\n name TEXT NOT NULL,\n state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','sending','approved','declined','cancelled')),\n plan TEXT UNIQUE,\n started_at INTEGER,\n CHECK((state IN ('sending','approved')) = (plan IS NOT NULL)),\n CHECK((plan IS NULL) = (started_at IS NULL))\n);\nCREATE INDEX nook_invitation_requests_requester ON nook_invitation_requests(requested_by);\nCREATE INDEX nook_invitation_requests_queue ON nook_invitation_requests(state);\nCREATE UNIQUE INDEX nook_invitation_requests_open ON nook_invitation_requests(requested_by,email)\n WHERE state IN ('pending','sending');\n\n-- If a reviewer disconnects, ordinary mailbox confirmation or cancellation\n-- still settles the in-flight request as part of the existing auth transaction.\nCREATE TRIGGER nook_invitation_request_settle AFTER UPDATE OF state ON nook_invite_plans\nWHEN NEW.state IN ('accepted','cancelled') BEGIN\n UPDATE nook_invitation_requests\n SET state=CASE NEW.state WHEN 'accepted' THEN 'approved' ELSE 'cancelled' END,\n  plan=CASE NEW.state WHEN 'accepted' THEN plan END,\n  started_at=CASE NEW.state WHEN 'accepted' THEN started_at END\n WHERE plan=NEW.id AND state='sending';\nEND;\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0110_invitation_request_cancellation.sql",
+      "sha256": "ed2c145f00567583e7aac492460a6f442549c4f24c288090c7b1bbba70957f7d",
+      "sql": "DROP TRIGGER nook_invitation_request_settle;\n\nCREATE TRIGGER nook_invitation_request_settle AFTER UPDATE OF state ON nook_invite_plans\nWHEN OLD.state='prepared' AND NEW.state IN ('accepted','cancelled') BEGIN\n UPDATE nook_invitation_requests\n SET state=CASE NEW.state WHEN 'accepted' THEN 'approved' ELSE 'cancelled' END,\n  plan=CASE NEW.state WHEN 'accepted' THEN plan END,\n  started_at=CASE NEW.state WHEN 'accepted' THEN started_at END\n WHERE plan=NEW.id AND (state='sending' OR (state='approved' AND NEW.state='cancelled'));\nEND;\n\n-- Reconcile approvals cancelled before this trigger covered their state.\nUPDATE nook_invitation_requests SET state='cancelled',plan=NULL,started_at=NULL\nWHERE state='approved' AND EXISTS(SELECT 1 FROM nook_invite_plans p WHERE p.id=plan AND p.state='cancelled');\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
