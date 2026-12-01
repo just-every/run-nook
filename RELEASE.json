@@ -2,7 +2,7 @@
   "version": "0.6.3",
   "previousVersion": "0.6.2",
   "date": "2026-12-01",
-  "publicReleaseNotes": "## 0.6.3 — 2026-12-01\n\nThe focused browser check keeps its built Worker, assets and generated Wrangler configuration available across test server restarts, including when another command rebuilds the same checkout.",
+  "publicReleaseNotes": "## 0.6.3 — 2026-12-01\n\nPins rer 0.2.160. The focused browser check keeps its built Worker, assets and generated Wrangler configuration available across test server restarts, including when another command rebuilds the same checkout.",
   "contractChanges": {},
   "proseChanges": {},
   "extensionPointChanges": [],

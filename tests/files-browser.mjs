@@ -64,18 +64,33 @@ export async function filesBrowser({origin,owner,member,destination,sql,setScann
       }finally{setScannerAvailable(true)}
      }
      const content=Buffer.alloc(8*1024*1024+17,65),filename='synthetic-nook-resume-'+width+'.zip';let dropped=false,firstParts=0;
+     const attachFile=name=>uploadPage.getByLabel('Attach file',{exact:true}).setInputFiles({name,mimeType:'application/zip',buffer:content});
+     const connected=()=>uploadPage.locator('.nook-app[data-live-connected="true"]').waitFor();
+     const retry=uploadPage.getByRole('button',{name:'Retry upload',exact:true});
      uploadPage.on('request',request=>{if(/\/api\/uploads\/[^/]+\/parts\/1$/.test(new URL(request.url()).pathname))firstParts++});
      await uploadPage.route('**/api/uploads/*/parts/2',async route=>{if(!dropped){dropped=true;await route.abort()}else await route.continue()});
-     const interrupted=uploadPage.waitForEvent('requestfailed',{predicate:request=>/\/api\/uploads\/[^/]+\/parts\/2$/.test(new URL(request.url()).pathname)});
-     await uploadPage.getByLabel('Attach file',{exact:true}).setInputFiles({name:filename,mimeType:'application/zip',buffer:content});
-     const failedPart=await interrupted;
-     await expect(uploadPage.getByRole('button',{name:'Retry upload',exact:true})).toBeEnabled();assert.equal(dropped,true);
+     async function interrupt(name){
+      dropped=false;
+      const [declared,failedPart]=await Promise.all([
+       uploadPage.waitForResponse(response=>response.url()===base+`/api/conversations/${room.id}/uploads`&&response.request().method()==='POST'),
+       uploadPage.waitForEvent('requestfailed',{predicate:request=>/\/api\/uploads\/[^/]+\/parts\/2$/.test(new URL(request.url()).pathname),timeout:60_000}),
+       attachFile(name),
+      ]);
+      assert.equal(declared.status(),200,'the upload was declared');
+      const {id}=await declared.json();
+      assert.equal(new URL(failedPart.url()).pathname,`/api/uploads/${id}/parts/2`);
+      assert.equal(dropped,true);
+      await expect(retry).toBeEnabled();
+      return id;
+     }
+     await uploadPage.goto(base+'/app?conversation='+room.id);
+     await connected();
+     const uploadId=await interrupt(filename);
      if(destination)await uploadPage.screenshot({path:resolve(destination,`upload-interrupted-${width}.png`),fullPage:true});
-     await uploadPage.reload();await uploadPage.getByLabel('Attach file',{exact:true}).setInputFiles({name:filename,mimeType:'application/zip',buffer:content});
-     const completionUrl=new URL('../complete',failedPart.url()).href;
+     await uploadPage.reload();await connected();await attachFile(filename);
      const [completed]=await Promise.all([
-      uploadPage.waitForResponse(response=>response.url()===completionUrl&&response.request().method()==='POST'),
-      uploadPage.getByRole('button',{name:'Retry upload',exact:true}).click(),
+      uploadPage.waitForResponse(response=>response.url()===base+`/api/uploads/${uploadId}/complete`&&response.request().method()==='POST'),
+      retry.click(),
      ]);
      assert.equal(completed.status(),200,'the interrupted upload completes after reload');
      await expect(uploadPage.locator('.staged-files')).toContainText(filename);assert.equal(firstParts,1,'reload resumes after the stored first part');
@@ -84,13 +99,10 @@ export async function filesBrowser({origin,owner,member,destination,sql,setScann
      await uploadPage.addScriptTag({content:await readFile(require.resolve('axe-core/axe.min.js'),'utf8')});
      const serious=await uploadPage.evaluate(async()=>(await axe.run()).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id));assert.deepEqual(serious,[]);
      if(destination)await uploadPage.screenshot({path:resolve(destination,`upload-resumed-${width}.png`),fullPage:true});
-     dropped=false;const expiredName='synthetic-nook-expired-'+width+'.zip';
-     const declared=uploadPage.waitForResponse(response=>new URL(response.url()).pathname==='/api/conversations/'+room.id+'/uploads'&&response.request().method()==='POST');
-     const expiredInterrupted=uploadPage.waitForEvent('requestfailed',{predicate:request=>/\/api\/uploads\/[^/]+\/parts\/2$/.test(new URL(request.url()).pathname)});
-     await uploadPage.getByLabel('Attach file',{exact:true}).setInputFiles({name:expiredName,mimeType:'application/zip',buffer:content});const expired=(await(await declared).json());await expiredInterrupted;await expect(uploadPage.getByRole('button',{name:'Retry upload',exact:true})).toBeEnabled();
-     await sql(`UPDATE nook_attachments SET expires=0 WHERE id='${expired.id}'`);await sql(`UPDATE nook_multipart_uploads SET expires=0 WHERE attachment='${expired.id}'`);
+     const expiredName='synthetic-nook-expired-'+width+'.zip',expiredId=await interrupt(expiredName);
+     await sql(`UPDATE nook_attachments SET expires=0 WHERE id='${expiredId}'`);await sql(`UPDATE nook_multipart_uploads SET expires=0 WHERE attachment='${expiredId}'`);
      const cleanup=await call('/api/conversations/'+room.id+'/attachments',{name:'synthetic-nook-expiry-cleanup.txt',mime:'text/plain',data:Buffer.from('cleanup').toString('base64'),intent:crypto.randomUUID()},member);
-     await uploadPage.reload();await uploadPage.getByLabel('Attach file',{exact:true}).setInputFiles({name:expiredName,mimeType:'application/zip',buffer:content});await uploadPage.getByRole('button',{name:'Retry upload',exact:true}).click();await expect(uploadPage.getByRole('alert')).toContainText('Upload expired');
+     await uploadPage.reload();await connected();await attachFile(expiredName);await retry.click();await expect(uploadPage.getByRole('alert')).toContainText('Upload expired');
      await uploadPage.addScriptTag({content:await readFile(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await uploadPage.evaluate(async()=>(await axe.run()).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id)),[]);
      if(destination)await uploadPage.screenshot({path:resolve(destination,`upload-expired-${width}.png`),fullPage:true});
      await uploadPage.getByRole('button',{name:'Discard upload',exact:true}).click();const removed=await context.request.patch(base+'/api/attachments/'+cleanup.id,{headers:{Origin:base},data:{delete:true}});assert.equal(removed.status(),200);
