@@ -466,6 +466,13 @@ synthetic workspaces, refuses to run over an existing `.seed`, `.dev.vars` or
 it creates labelled synthetic accounts on an explicit local origin, so never
 point it at a real workspace.
 
+Local and push Verify check the test budget before building. Run
+`node scripts/test-budget.mjs --count` after changing the suite and record the
+result in `test-budget.json`. The count covers Node test declarations, named
+Worker harness checks, and standalone README, pilot, notifications, and
+multi-workspace journeys. Browser widths and CI shards can exercise the same
+case more than once. Repeated names in the Worker harness count once per file.
+
 `node tests/part6.mjs --platform-root PATH` proves managed packaging, the signed
 owner claim, Lobby isolation and editor authority/source persistence against the
 platform's source compiler; it

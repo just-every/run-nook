@@ -38,6 +38,9 @@ export async function verifyCorpus({context,origin,channels,fixture,stamp,select
   assert.equal(byTimestamp.size,expected.length,'source timestamps remain distinct within a channel');
   for(const original of expected){
    const actual=byTimestamp.get(original.ts);assert.ok(actual,`${source.name}: ${original.ts} is reachable`);assert.equal(actual.body,original.text);assert.equal(actual.immutable,true);assert.equal(actual.author,null);assert.equal(actual.provenance.association,null);assert.ok(actual.sequence<0,'every historical position remains separate from native event positions');
+   // Broadcast provenance keeps the parent reference without copying its erasable text.
+   const sourceRecord=original.root?{...original,root:{ts:original.root.ts}}:original;
+   assert.deepEqual(actual.provenance.sourceRecord,sourceRecord,`${source.name}: ${original.ts} retains its source record`);
    assert.equal(actual.parent,original.thread_ts&&original.thread_ts!==original.ts?byTimestamp.get(original.thread_ts)?.id:null,'thread ancestry survives');
    const files=original.files??[],supplied=files.filter(file=>fixture.suppliedFiles.some(entry=>entry.path.endsWith(`/${file.id}/${file.name}`)));
    assert.equal(actual.attachments.length,supplied.length,'every supplied source file is bound');

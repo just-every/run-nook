@@ -609,7 +609,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "7d9a2aa446a2717f0e54cebdc925ad29f479434ff7429c21f3f4195e14a1825d",
+      "sha256": "8068592829a11ed1d536210da04493b9ec8f47c82e3e023180e8f10c2ea87084",
       "executable": false
     },
     ".gitignore": {
@@ -1629,7 +1629,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "db83c69a13214392a09f608f92b8dd39820801254ec284c9ce545a300da0d394",
+      "sha256": "f02a136d496fbb8f6f8ca9ec7375d93b9eaa89857916d080547224f9325df99a",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1637,7 +1637,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "dd71d47f74f42c769d3f043456829feed97691d1f6c049e91b408f3d8f09494b",
+      "sha256": "f545914011c204d10d4d5cf5152d0d35ce022258f43716b703733213760c98b0",
       "executable": false
     },
     "pnpm-lock.yaml": {
@@ -2662,6 +2662,10 @@
     },
     "scripts/storage/websocket.mjs": {
       "sha256": "e39f8181d245870c490c13c3603c41143470430442af9bdcfa7418cfac5b7702",
+      "executable": false
+    },
+    "scripts/test-budget.mjs": {
+      "sha256": "5bacf65d6b3a171635c20981d46248a38b07358db33cb9f23e5b9d441cf6267f",
       "executable": false
     },
     "scripts/workflow-proof.mjs": {
@@ -8056,6 +8060,10 @@
       "sha256": "22d48207514e3ae8ac5f2a62795ef64f37a4c677f22b46b9dcdc877c00bb7e3d",
       "executable": false
     },
+    "test-budget.json": {
+      "sha256": "b27781a0a55c19c3ace25be01ec56c5cd4249cb81c33883b37a50fb58c2de571",
+      "executable": false
+    },
     "tests/accessibility.mjs": {
       "sha256": "abb32a68f4b2ba1cbedb012fb392a4b46d61743039315e6d4b6d0877f441aaac",
       "executable": false
@@ -8193,7 +8201,7 @@
       "executable": false
     },
     "tests/docs-site.test.mjs": {
-      "sha256": "68ff63fa2f7c56f7442b58403fdc37296dbcdd0bea4858e0ae8419f16798527a",
+      "sha256": "b4457004a5f5506e34ce3af1a67a73a110249bbfdcb031d33a5e84047e9ee68e",
       "executable": false
     },
     "tests/erasure-browser-support.mjs": {
@@ -8389,11 +8397,11 @@
       "executable": false
     },
     "tests/notify-journey.mjs": {
-      "sha256": "a7cc6eaac1a5309ffbdb4bab159331b9265d16be758526ca756426330ccc93c3",
+      "sha256": "32fcd13b9da393d2ec9ce18d7930a3ec143c404abb9809d8c440025e0fd1d3e4",
       "executable": false
     },
     "tests/notify.test.mjs": {
-      "sha256": "fd7cbd39139be960dc3d3f4e58115e2c08c91fc464acf1a707914030ead7b314",
+      "sha256": "c995a7bee1dd9e352daa18508efb2ce4946f752b6b65d2ace307421b6db04cd3",
       "executable": false
     },
     "tests/notify/broadcast.mjs": {
@@ -8501,7 +8509,7 @@
       "executable": false
     },
     "tests/pilot/census.mjs": {
-      "sha256": "9691078fa4b5c59b0f65a2369789a4560c4feef5e9d0b31b78a9ad4101b28215",
+      "sha256": "3041c6fc6cf901231f78175c1f0f79b00acc14ab5ac9c3886ed1b4fa4de38ffc",
       "executable": false
     },
     "tests/pilot/cleanup.mjs": {
@@ -8681,7 +8689,7 @@
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "1f8848c5670a7e3b4468fd3c5c0192b06c776eef9cda696a724dfff7db567e7a",
+      "sha256": "3919b33737d4290f5093c86a8a17d31f884ce7ee82e2f28d8cc11ed3c8933efd",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {
@@ -8721,7 +8729,7 @@
       "executable": false
     },
     "tests/slack-files.test.mjs": {
-      "sha256": "d4ae22ab65f148ef8b2317d5881ee0eb35084c546a8c7b4c88c774671d6e0222",
+      "sha256": "d6c3cf6c0c72910260f501a846312e041242e0d79e833ffdb207d39d87785432",
       "executable": false
     },
     "tests/slack-import-browser.mjs": {
@@ -8732,12 +8740,8 @@
       "sha256": "669330b47e5bb75a20ade0f44affedabb3cac359b5afdab396d893a8eeda0aa2",
       "executable": false
     },
-    "tests/slack-import-realistic.test.mjs": {
-      "sha256": "7d37138bd4966ea986d7479257fe80294d0f6364f7f652e9e16f94f59ad2bb32",
-      "executable": false
-    },
     "tests/slack-import.test.mjs": {
-      "sha256": "fa138dc8de1bb100eae0df5fb76843bcc37c2867b8182f7b7b271ff20c1a8fdf",
+      "sha256": "6163610de6d1fb9057f94888d91feb7e462b6e80785452a9bbb7df1f5a7cf4ab",
       "executable": false
     },
     "tests/slack-import/archive-roundtrip.mjs": {
