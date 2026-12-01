@@ -8393,7 +8393,7 @@
       "executable": false
     },
     "tests/notification-apps.mjs": {
-      "sha256": "20e9e6e50e7eb41b310cb2732af7bbc075f87c08c556e938527f1c47373f20f1",
+      "sha256": "c608d23505381ff3542c1e4793b53322239071f4f26d8fa70d3616367dc73447",
       "executable": false
     },
     "tests/notification-extension.mjs": {
@@ -8601,7 +8601,7 @@
       "executable": false
     },
     "tests/push/fixture.mjs": {
-      "sha256": "404cf1ff7031f562083f5c87b253111bd1755030db3cffa95751aa9ffaa60938",
+      "sha256": "e8290fc0e2b75439f79be36e5f539e41af655fa9ca50a9d94b64dba45aac4dda",
       "executable": false
     },
     "tests/push/journey.mjs": {
