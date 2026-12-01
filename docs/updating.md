@@ -12,10 +12,10 @@ curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-nook
 
 Already have Node 22 or later? `npx -y @runeditrun/rer dev just-every/run-nook` does the same.
 
-Or clone the fixed **0.4.0 release** instead (the line above installs `rer` if you do not have it yet):
+Or clone a published release instead (replace the tag below with the release you want):
 
 ```sh
-git clone --branch v0.4.0 https://github.com/just-every/run-nook.git run-nook && cd run-nook
+git clone --branch v0.6.2 https://github.com/just-every/run-nook.git run-nook && cd run-nook
 rer dev
 ```
 
@@ -35,6 +35,50 @@ rer dev
 To restore an archive you exported earlier, restore it into a checkout of the release it was exported from (that release tag's own clone), then run the update steps above. A fresh clone of newer `main` refuses an older archive with `schema_mismatch` ([Backups and export](backups.md) has the steps).
 
 Setup applies pending migrations and keeps your owner, conversations, files and other local data. If setup is needed after an update, `rer dev` stops and tells you to run `rer setup`. `--ff-only` refuses rather than merging when your checkout has its own commits. Private settings, `.rer/` and `exports/` are not tracked and stay as they are.
+
+## Upgrade a company adaptation
+
+Keep company-owned files together (for example under `examples/`) and track your
+adaptation in Git. Keep the exact source commit with each backup. For an adapted
+installation, the matching upstream tag alone may omit company code or migrations.
+
+Rehearse the merge in a separate worktree from the company branch. This example
+assumes `origin` is your company's fork and applies the reviewed `v0.6.2` release.
+If `origin` already points to the seed, use it in place of `upstream`.
+
+```sh
+git remote add upstream https://github.com/just-every/run-nook.git
+git fetch upstream tag v0.6.2
+git worktree add -b trial/v0.6.2 ../nook-upgrade HEAD
+cd ../nook-upgrade
+git merge --no-commit --no-ff v0.6.2
+```
+
+Inspect `git status` and the staged diff. Company files that the release did not
+touch usually merge automatically. Reconcile edits to shared source by checking
+each side's intent. Keep every applied migration byte-for-byte. If both sides
+introduce different migrations with the same number, rehearse both an upgrade
+from populated company state and a fresh install before advancing. Coordinate a
+compatible migration history before proceeding. Renumbering an already-applied
+file can replay it against live data.
+
+Resolve `CONTRACT.md` first if it conflicts, then regenerate its views using
+the commands in [AGENTS.md](../AGENTS.md#contract-regeneration). Regenerate
+`sources.lock.json` after resolving source and migrations. For each generated
+file in conflict, take one side as a starting point, run its generator, then
+stage the new output. Check the pinned runtime and dependencies from the merged
+tree with `rer install`, `pnpm test:base` and `pnpm integration:check`. Run the
+company's focused checks and `rer verify` before committing the trial merge.
+Use `git merge --abort` in the trial worktree if you need to start again.
+
+For a data rehearsal, use a separate empty checkout at the backup's exact
+source revision. [Restore the backup](backups.md#export-and-import) there, then
+fast-forward that checkout to your reviewed merge and run `rer setup` and
+`rer dev`. Check the company workflow and a teammate's allowed and denied
+access. For the real update, stop the app, take a fresh backup, fast-forward
+the company branch to the reviewed merge, then run setup and start the app.
+If you need to roll back after applying new migrations, restore the pre-update
+backup into a fresh checkout of its original revision.
 
 ## RER Managed hosting
 

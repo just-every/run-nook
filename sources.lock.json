@@ -781,7 +781,7 @@
       "executable": false
     },
     "docs/updating.md": {
-      "sha256": "171697bd366897ea08bb9ec99f2db02acc04147feb066dff1f63741f2df4f5b7",
+      "sha256": "69f6bb3e5db7aede7c153f2fe5df6ed83f809fe8f895816a4b3448ad68c33f6a",
       "executable": false
     },
     "docs/verify.md": {
@@ -1701,7 +1701,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "d19b3e9b59857779b889f81f8bd516fe0b4373cf9480a56f5b96ddaf858854b8",
+      "sha256": "460c94cef5d0cb08a1bb861e90f957bdc5b219396ba6523ebf0fe6545ef378a5",
       "executable": false
     },
     "release-history/0.4.0.json": {

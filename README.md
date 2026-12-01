@@ -64,11 +64,11 @@ export PATH="$HOME/.local/bin:$PATH"
 To start it again later, run the same line from the same folder,
 or `cd run-nook && rer dev`.
 
-To run the **0.6.3 release** instead, clone it in place of the line above,
-then run `rer dev` from the cloned folder:
+For a published tag instead of current source, clone the tag (for example
+`v0.6.2`), then run `rer dev` from the cloned folder:
 
 ```sh
-git clone --branch v0.6.3 https://github.com/just-every/run-nook.git run-nook && cd run-nook
+git clone --branch v0.6.2 https://github.com/just-every/run-nook.git run-nook && cd run-nook
 ```
 
 The release tag checks out a fixed version. The `git pull --ff-only` update
@@ -216,7 +216,8 @@ runs the Base release checks, including the publication scan.
 
 ## Update a local Nook
 
-Run these from your existing checkout:
+Run these from an existing checkout of unmodified `main`. If you have company
+commits, follow [Upgrade a company adaptation](docs/updating.md#upgrade-a-company-adaptation).
 
 ```sh
 rer dev --stop
