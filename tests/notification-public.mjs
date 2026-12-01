@@ -30,7 +30,7 @@ export async function publicAppJourney(){
   await call('/auth/invite','POST',{email,displayName:'App installer',role:'admin'},ownerCookie,202);
   const installer=await app.signIn(email);
   const approve=async(name,cookie=installer.cookie,extras={})=>(await call('/api/notification-apps','POST',{name,channels:[room.id],messageReads:true,interactivity:true,signingSecret:secret,...extras},cookie)).approvals[0];
-  const replaced=await approve('Review helper'),grant=await approve('Review helper');
+  const replaced=await approve('Review helper'),grant=await approve('Review helper',installer.cookie,{channelManagement:true});
   assert.deepEqual(await read(replaced,room.id),{ok:false,error:'invalid_auth'});
   const plain=(await call('/api/notification-apps','POST',{name:'Notifications only',channels:[room.id]},ownerCookie)).approvals[0];
   assert.deepEqual(await read(plain,room.id),{ok:false,error:'missing_scope',needed:'channels:history',provided:''});
@@ -88,6 +88,27 @@ export async function publicAppJourney(){
   // Erased source messages cannot be exposed or recreated by a signed replay.
   await call('/api/erasures','POST',{kind:'message',target:delivered.id,confirmation:'ERASE'},ownerCookie);
   assert.ok(!(await read(grant,room.id)).messages.some(m=>m.ts===delivered.id));await refused(signed(grant,'events',event),409);
+  // Export a live management grant, its resulting channel and both kinds of retired approval.
+  const manage=async(worker,method,body)=>{
+   const response=await worker.raw('/api/slack/conversations.'+method,'POST',body,'',{authorization:'Bearer '+grant.token});
+   assert.equal(response.status,200);
+   return response.json();
+  };
+  const created=await manage(app,'create',{name:'Release checklist'});
+  assert.equal(created.ok,true);
+  const channel=created.channel.id;
+  assert.equal((await manage(app,'invite',{channel,users:app.owner.id})).ok,true);
+  const topic=await manage(app,'setTopic',{channel,version:created.channel.version,topic:'Launch date'});
+  assert.equal(topic.ok,true);
+  const purpose=await manage(app,'setPurpose',{channel,version:topic.channel.version,purpose:'Coordinate the release'});
+  assert.equal(purpose.ok,true);
+  assert.equal((await manage(app,'archive',{channel,version:purpose.channel.version})).ok,true);
+  const removed=await approve('Withdrawn helper');
+  await call('/api/notification-apps/'+removed.id+'/remove','POST',{},ownerCookie);
+  const approvals=async database=>(await database.prepare('SELECT * FROM nook_notification_apps ORDER BY id').all()).results;
+  const expected=(await approvals(db)).map(row=>({...row,state:row.state==='active'?'reissue':row.state}));
+  assert.ok(expected.some(row=>row.id===replaced.id&&row.state==='revoked'&&row.ended!==null));
+  assert.ok(expected.some(row=>row.id===removed.id&&row.state==='removed'&&row.ended!==null));
   // Backup carries no capability secret or replay credential and restores no authority.
   const policy=await productPolicy(db),service=await createPortability({db,buckets:{FILES:await app.mf.getR2Bucket('FILES')},policy}),exportId=await service.exports.create(),archive=[];
   try{while((await service.exports.advance(exportId,{maxParts:16})).phase==='building'){}for await(const record of readArchive(await service.exports.download(exportId)))archive.push(record)}finally{await service.exports.abort(exportId)}
@@ -97,6 +118,21 @@ export async function publicAppJourney(){
   for(const record of archive)if(record.kind==='part')await importer.imports.uploadPart(importId,record.index,record);
   await importer.imports.finalize(importId,{contentHash:archive.at(-1).contentHash,archiveHash:archive.at(-1).archiveHash});
   assert.equal((await restored.db.prepare('SELECT count(*) AS n FROM nook_notification_capabilities').first()).n,0);assert.equal((await restored.db.prepare('SELECT count(*) AS n FROM nook_notification_secrets').first()).n,0);
+  assert.deepEqual(await approvals(restored.db),expected);
+  assert.equal((await restored.db.prepare('SELECT count(*) AS n FROM nook_notification_managed_channels').first()).n,0);
+  for(const query of [
+   'SELECT * FROM nook_conversations WHERE id=?',
+   'SELECT * FROM nook_members WHERE conversation=? ORDER BY user',
+   'SELECT * FROM nook_channel_settings WHERE conversation=?',
+   'SELECT * FROM nook_channel_descriptions WHERE conversation=?',
+   'SELECT * FROM nook_channel_actions WHERE conversation=? ORDER BY sequence',
+   'SELECT * FROM nook_audit WHERE scope=? ORDER BY id',
+  ]){
+   const source=(await db.prepare(query).bind(channel).all()).results;
+   assert.ok(source.length,query);
+   assert.deepEqual((await restored.db.prepare(query).bind(channel).all()).results,source);
+  }
+  assert.deepEqual(await manage(restored,'create',{name:'Old approval'}),{ok:false,error:'invalid_auth'});
   const restoredRead=await fetch(restored.origin+'/api/slack/conversations.history?'+new URLSearchParams({channel:room.id}),{headers:{authorization:'Bearer '+grant.token}});assert.deepEqual(await restoredRead.json(),{ok:false,error:'invalid_auth'});
   await call('/api/notification-apps/'+grant.id+'/revoke','POST',{},ownerCookie);
   assert.deepEqual(await read(grant,room.id),{ok:false,error:'invalid_auth'});await refused(signed(grant,'events',{...event,event_id:'synthetic-nook-92'}),404);await refused(signed(grant,'interactivity',{...shortcut,text:'Revoked shortcut.'}),404);

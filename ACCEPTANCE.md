@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 2 | 87 | 51 | 140 |
+| Core | 1 | 88 | 51 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 2 | 104 | 53 | 159 |
+| Full target | 1 | 105 | 53 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -512,17 +512,17 @@ Core · target · **missing** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGE
 
 #### NOOK-100 — App channel management
 
-Core · target · **done** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGENT-007, BASE-AGENT-008 · Rules D-1
+Core · target · **partial** · From NOOK-025 · Cites BASE-AGENT-005, BASE-AGENT-007, BASE-AGENT-008 · Rules D-1
 
 **Requirement.** Channel management: creating, inviting into, renaming, setting topic/purpose and archiving channels requires the app's install-time channel-management scope, follows the org's channel-creation policy (NOOK-060), invites only people the org permits, and every use is audited with the app identity and the installing person. Outgoing actions bind actor, conversation, destination and consent; rotated/revoked grants stop new work and untrusted links cannot cause arbitrary fetch/SSRF. Apps inherit NOOK-066's posting fence and NOOK-065's broadcast policy atomically as membership (a refused write commits nothing), and no app may register a built-in command name or reorder built-ins (NOOK-092).
 
 **Acceptance.**
 1. An app without the channel-management scope cannot create a channel.
-2. An explicitly approved app creates a channel, invites an eligible member, updates its name, topic and purpose, and archives it. The team routes show the resulting state, and the audit identifies the app and installer for every change.
-3. The app cannot change channels outside its approval, invite ineligible people, or bypass the installer's current authority or workspace policy. Rotated and revoked tokens make no changes.
+2. An explicitly approved app creates a channel, invites an eligible member, reads its current version, updates its name, topic and purpose, and archives it. The team routes show the resulting state, and the audit identifies the app and installer for every change.
+3. The app cannot change channels outside its approval, invite ineligible people, or bypass the installer's current authority or workspace policy. Rotated and revoked tokens make no changes. Archiving the original approval channel pauses management writes, including writes to channels created by the app.
 
-**Evidence.** `tests/notification-channel-management.mjs` — “NOOK-100 app-managed channels follow team policy and audit the app and installer”; `tests/integration-tokens-browser.mjs` — “notificationAppsBrowser”
-**Gap.** None.
+**Evidence.** `tests/notification-channel-management.mjs` — “NOOK-100 app-managed channels follow team policy and audit the app and installer”; `tests/integration-tokens-browser.mjs` — “notificationAppsBrowser”; `tests/notification-public.mjs` — “publicAppJourney”
+**Gap.** The channel lifecycle is implemented. App broadcast permissions under NOOK-065 and registration of app commands alongside built-ins under NOOK-092 remain unproved.
 
 #### NOOK-026 — Workflow builder and durable scheduled work
 

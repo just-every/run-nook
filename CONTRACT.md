@@ -459,8 +459,8 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 **Acceptance.**
 1. An app without the channel-management scope cannot create a channel.
-2. An explicitly approved app creates a channel, invites an eligible member, updates its name, topic and purpose, and archives it. The team routes show the resulting state, and the audit identifies the app and installer for every change.
-3. The app cannot change channels outside its approval, invite ineligible people, or bypass the installer's current authority or workspace policy. Rotated and revoked tokens make no changes.
+2. An explicitly approved app creates a channel, invites an eligible member, reads its current version, updates its name, topic and purpose, and archives it. The team routes show the resulting state, and the audit identifies the app and installer for every change.
+3. The app cannot change channels outside its approval, invite ineligible people, or bypass the installer's current authority or workspace policy. Rotated and revoked tokens make no changes. Archiving the original approval channel pauses management writes, including writes to channels created by the app.
 
 #### NOOK-026 — Workflow builder and durable scheduled work
 
@@ -2078,8 +2078,8 @@ Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 0 | 17 | 0 | 17 |
-| Target and push further | 2 | 87 | 53 | 142 |
-| All | 2 | 104 | 53 | 159 |
+| Target and push further | 1 | 88 | 53 | 142 |
+| All | 1 | 105 | 53 | 159 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -2123,7 +2123,7 @@ Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290
 | `NOOK-024` | Asynchronous clips, transcripts and call artifacts | target | partial | `tests/notification-apps.mjs`; `tests/integration-tokens-browser.mjs`; `evidence/clips/` | “Retention, export, hold and erasure follow NOOK-038/NOOK-047/OPS inheritance, and deleting a source invokes them.” The positive hold half awaits NOOK-038; no hold state exists and erasure proceeds. Real phone-device capture not run. |
 | `NOOK-025` | App platform and scoped event delivery | target | missing |  | No implementing source/test; acceptance journey above is pending. NOOK-090 now proves signed inbound event requests, installer-authorized button and shortcut posts, and current-installer app-token message reads within explicit channel approvals; this does not complete the wider app platform. |
 | `NOOK-099` | App direct messages and home | target | missing |  | No implementing source/test; acceptance journey above is pending. |
-| `NOOK-100` | App channel management | target | done | `tests/notification-channel-management.mjs` — “NOOK-100 app-managed channels follow team policy and audit the app and installer”; `tests/integration-tokens-browser.mjs` — “notificationAppsBrowser” | |
+| `NOOK-100` | App channel management | target | partial | `tests/notification-channel-management.mjs` — “NOOK-100 app-managed channels follow team policy and audit the app and installer”; `tests/integration-tokens-browser.mjs` — “notificationAppsBrowser”; `tests/notification-public.mjs` — “publicAppJourney” | The channel lifecycle is implemented. App broadcast permissions under NOOK-065 and registration of app commands alongside built-ins under NOOK-092 remain unproved. |
 | `NOOK-026` | Workflow builder and durable scheduled work | target | missing |  | No implementing source/test; acceptance journey above is pending. |
 | `NOOK-027` | Engineering and project integrations | target | missing |  | No implementing source/test; acceptance journey above is pending. |
 | `NOOK-028` | Support, sales and operational signals | target | missing |  | No implementing source/test; acceptance journey above is pending. |

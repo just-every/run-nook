@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {installation} from './push/fixture.mjs';
 
+const snapshot=db=>db.prepare(`SELECT (SELECT count(*) FROM nook_conversations) AS channels,
+  (SELECT total(version) FROM nook_conversations) AS versions,(SELECT count(*) FROM nook_members) AS members,
+  (SELECT count(*) FROM nook_events) AS events,(SELECT count(*) FROM nook_audit) AS audit,
+  (SELECT count(*) FROM nook_notification_managed_channels) AS grants`).first();
+
 test('NOOK-100 app-managed channels follow team policy and audit the app and installer',{timeout:90_000},async()=>{
  const app=await installation(()=>new Response(null,{status:202}));
  const {call,ownerCookie,owner,db}=app;
@@ -12,14 +17,10 @@ test('NOOK-100 app-managed channels follow team policy and audit the app and ins
   assert.equal(response.status,200,method);
   return response.json();
  };
- const snapshot=()=>db.prepare(`SELECT (SELECT count(*) FROM nook_conversations) AS channels,
-  (SELECT total(version) FROM nook_conversations) AS versions,(SELECT count(*) FROM nook_members) AS members,
-  (SELECT count(*) FROM nook_events) AS events,(SELECT count(*) FROM nook_audit) AS audit,
-  (SELECT count(*) FROM nook_notification_managed_channels) AS grants`).first();
  const refuse=async(approval,method,body,error)=>{
-  const before=await snapshot(),response=await request(approval,method,body);
+  const before=await snapshot(db),response=await request(approval,method,body);
   assert.equal(response.ok,false,method);assert.equal(response.error,error,method);
-  assert.deepEqual(await snapshot(),before,'refusal changes no channels, versions, memberships, events, audits or grants');
+  assert.deepEqual(await snapshot(db),before,'refusal changes no channels, versions, memberships, events, audits or grants');
   return response;
  };
  try{
@@ -108,4 +109,28 @@ test('NOOK-100 app-managed channels follow team policy and audit the app and ins
   await refuse(replacement,'rename',{channel:open.channel.id,name:'Revoked rename',version:open.channel.version},'invalid_auth');
   assert.equal((await details(member.cookie)).name,'Launch review');
  }finally{await app.close()}
+});
+
+test('NOOK-100 channel credentials, channels and invited identities belong to one installation',{timeout:90_000},async t=>{
+ const workspace=async()=>{
+  const worker=await installation(()=>assert.fail('Channel management makes no outbound call'));
+  t.after(()=>worker.close());
+  const room=await worker.call('/api/conversations','POST',{name:'Company news',kind:'private'},worker.ownerCookie);
+  const {approvals}=await worker.call('/api/notification-apps','POST',{name:'Coordinator',channels:[room.id],channelManagement:true},worker.ownerCookie);
+  return {worker,room,approval:approvals[0]};
+ };
+ const first=await workspace(),second=await workspace();
+ for(const [local,foreign] of [[first,second],[second,first]]){
+  const before=await snapshot(local.worker.db);
+  for(const [approval,method,input,error] of [
+   [foreign.approval,'create',{name:'Company news'},'invalid_auth'],
+   [local.approval,'info',{channel:foreign.room.id},'channel_not_found'],
+   [local.approval,'invite',{channel:local.room.id,users:foreign.worker.owner.id},'restricted_action'],
+  ]){
+   const response=await local.worker.raw('/api/slack/conversations.'+method,'POST',input,'',{authorization:'Bearer '+approval.token});
+   assert.equal(response.status,200);
+   assert.deepEqual(await response.json(),{ok:false,error});
+  }
+  assert.deepEqual(await snapshot(local.worker.db),before);
+ }
 });

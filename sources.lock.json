@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "3e90ed89e174d9a14723b679b231e3fab53d0ca1756eeafbc895e8ea61bdfc1a",
+      "sha256": "f27b5f205521dc3c2d36128cad3feb2b7b209719812665a22af61680edc665d7",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "0a2f97e3f0f71c2a5a380a0ac4aa9dda3083ce06804c9f81b44d4de7349f8fca",
+      "sha256": "3c8e308056188a004faa33387362a3c0e5e417ff817b94a5b5153ab541466d8b",
       "executable": false
     },
     "DEMO.md": {
@@ -749,7 +749,7 @@
       "executable": false
     },
     "docs/integration-tokens.md": {
-      "sha256": "dd3762df9f39516d2138bc3cab175210a9346923d9729a572cb20b4d492fd864",
+      "sha256": "2f3e91b0caa5ca3c016b484849b2f2fa7d347024ed24ad32b11165b69e664bf9",
       "executable": false
     },
     "docs/mattermost-import.md": {
@@ -6977,7 +6977,7 @@
       "executable": false
     },
     "src/notification-apps/archive.mjs": {
-      "sha256": "d1286e4d21561e9a00b2070f6bcb45a1f1c46623d0f518a144732e89af7f57b5",
+      "sha256": "5a800b45b69ad147357423c8d2952235b42aece784de4f0fbd4b78247c06ec15",
       "executable": false
     },
     "src/notification-apps/body.ts": {
@@ -7249,7 +7249,7 @@
       "executable": false
     },
     "src/platform/storage/portability.mjs": {
-      "sha256": "aa976fd66e1e5d1dffe5a157382348e3d580b7917ef6edcb2b3783344a936d4d",
+      "sha256": "05fa7a367f1efd7c61f6a079d2e345ae89edf5d37e28c1411fab847d38535628",
       "executable": false
     },
     "src/platform/storage/read.ts": {
@@ -8389,7 +8389,7 @@
       "executable": false
     },
     "tests/notification-channel-management.mjs": {
-      "sha256": "2b8558fc330ed1e7f1932c4fa76b64d1e1ef57cecf80b99cb2b62dde262baf84",
+      "sha256": "19d05beb3df59d97c8ad7245ac73d26997d05abc113d34bf13d8c5514e6e9096",
       "executable": false
     },
     "tests/notification-extension.mjs": {
@@ -8397,7 +8397,7 @@
       "executable": false
     },
     "tests/notification-public.mjs": {
-      "sha256": "bb848f390cb8d99dfefc7c3649805d74544d0ca5b633ba2e4da7e89f6cccf72b",
+      "sha256": "3fdc537a950bd7e12f0dac8ee46248981811da540c566752368cbcf1bf8ac036",
       "executable": false
     },
     "tests/notification-webhooks.mjs": {
