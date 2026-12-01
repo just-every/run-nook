@@ -1629,7 +1629,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "1e76a0d8d8955367f2aeedf64e1982dae33e1d4c216d2e2a2c5cac5008fce306",
+      "sha256": "f02a136d496fbb8f6f8ca9ec7375d93b9eaa89857916d080547224f9325df99a",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1637,7 +1637,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "dd71d47f74f42c769d3f043456829feed97691d1f6c049e91b408f3d8f09494b",
+      "sha256": "f545914011c204d10d4d5cf5152d0d35ce022258f43716b703733213760c98b0",
       "executable": false
     },
     "pnpm-lock.yaml": {
@@ -2665,7 +2665,7 @@
       "executable": false
     },
     "scripts/test-budget.mjs": {
-      "sha256": "360220b26b0935044c4aee0658e21da840aa934c09a0d20f8c846488d21dd226",
+      "sha256": "5bacf65d6b3a171635c20981d46248a38b07358db33cb9f23e5b9d441cf6267f",
       "executable": false
     },
     "scripts/workflow-proof.mjs": {
@@ -8201,7 +8201,7 @@
       "executable": false
     },
     "tests/docs-site.test.mjs": {
-      "sha256": "0f075ed74c0efdcd27f4c03648bbbd76d07a2f364d27a1e2b2c98d6ae9c28b05",
+      "sha256": "b4457004a5f5506e34ce3af1a67a73a110249bbfdcb031d33a5e84047e9ee68e",
       "executable": false
     },
     "tests/erasure-browser-support.mjs": {
@@ -8397,7 +8397,7 @@
       "executable": false
     },
     "tests/notify-journey.mjs": {
-      "sha256": "a7cc6eaac1a5309ffbdb4bab159331b9265d16be758526ca756426330ccc93c3",
+      "sha256": "32fcd13b9da393d2ec9ce18d7930a3ec143c404abb9809d8c440025e0fd1d3e4",
       "executable": false
     },
     "tests/notify.test.mjs": {
@@ -8509,7 +8509,7 @@
       "executable": false
     },
     "tests/pilot/census.mjs": {
-      "sha256": "9691078fa4b5c59b0f65a2369789a4560c4feef5e9d0b31b78a9ad4101b28215",
+      "sha256": "3041c6fc6cf901231f78175c1f0f79b00acc14ab5ac9c3886ed1b4fa4de38ffc",
       "executable": false
     },
     "tests/pilot/cleanup.mjs": {
@@ -8689,7 +8689,7 @@
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "1f8848c5670a7e3b4468fd3c5c0192b06c776eef9cda696a724dfff7db567e7a",
+      "sha256": "3919b33737d4290f5093c86a8a17d31f884ce7ee82e2f28d8cc11ed3c8933efd",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {

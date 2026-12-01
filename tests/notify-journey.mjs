@@ -139,12 +139,23 @@ try{
  await expectNone(casey.email,inactive,'nothing is sent to a deactivated member');
 
  step('turn these off without a session');
+ const queuedRoom=await room('Pending before unsubscribe',rowan);
+ await rowan.patch('/api/settings',{dndUntil:Date.now()+3600_000});
+ const queuedMail=await say(sam,queuedRoom,'Queued before account opt-out',{mentions:[rowan.user.id]});
+ assert.equal((await installation.read("SELECT state FROM nook_notify_queue WHERE channel='email' AND message=?",queuedMail.id))[0]?.state,'pending');
  const link=new URL(mail.text.match(/Turn these emails off: (\S+)/)[1]);assert.equal(link.origin,installation.origin);
  const landing=await fetch(link);assert.equal(landing.status,200);assert.match(await landing.text(),/Turn off these emails/);
  assert.equal((await rowan.get('/api/notify')).mentions,true,'opening the link alone changes nothing');
  const off=await fetch(installation.origin+'/notify/off',{method:'POST',headers:{Origin:installation.origin,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({t:link.searchParams.get('t')})});
  assert.equal(off.status,200);assert.deepEqual(await rowan.get('/api/notify').then(s=>[s.mentions,s.urgent,s.urgentQuiet]),[false,false,false]);
- const after=await room('After turning off',rowan);await say(sam,after,'Still there?',{mentions:[rowan.user.id]});await expectNone(rowan.email,after,'the next event sends nothing');
+ const [cancelled]=await installation.read("SELECT state,error FROM nook_notify_queue WHERE channel='email' AND message=?",queuedMail.id);
+ assert.deepEqual([cancelled?.state,cancelled?.error],['cancelled','turned-off']);
+ await rowan.patch('/api/settings',{dndUntil:null});
+ const after=await room('After turning off',rowan);await say(sam,after,'Still there?',{mentions:[rowan.user.id]});
+ await Promise.all([
+  expectNone(rowan.email,queuedRoom,'unsubscribing cancels the held email'),
+  expectNone(rowan.email,after,'the next event sends nothing'),
+ ]);
 
  step('no message text or file names in any email');
  const all=installation.messages().filter(m=>m.text.includes('/notify/off?t='));assert.ok(all.length>=7);

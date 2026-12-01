@@ -24,6 +24,7 @@ function countCases(path, source) {
   }
 
   let count = 0;
+  const journeyNames = new Set();
   function visit(node, context) {
     if (ts.isCallExpression(node)) {
       const {expression, arguments: args} = node;
@@ -32,10 +33,13 @@ function countCases(path, source) {
       const variant = method && runners.has(expression.expression.text) && ['skip', 'only', 'todo'].includes(expression.name.text);
       const subtest = method && expression.expression.text === context && expression.name.text === 'test';
       // Nook's emitted-worker harness runs and reports each named check.
-      const journeyCheck = ts.isIdentifier(expression) && expression.text === 'check'
-        && args.length === 2 && (ts.isArrowFunction(args[1]) || ts.isFunctionExpression(args[1]));
-      if (runner || variant || subtest || journeyCheck) count++;
+      if (ts.isIdentifier(expression) && expression.text === 'check' && args.length === 2
+        && (ts.isArrowFunction(args[1]) || ts.isFunctionExpression(args[1]))) {
+        if (ts.isStringLiteralLike(args[0])) journeyNames.add(args[0].text);
+        else count++;
+      }
       if (runner || variant || subtest) {
+        count++;
         const callback = args.findLast(arg => ts.isArrowFunction(arg) || ts.isFunctionExpression(arg));
         const parameter = callback?.parameters[0]?.name;
         ts.forEachChild(node, child => visit(child, child === callback && parameter && ts.isIdentifier(parameter) ? parameter.text : context));
@@ -45,7 +49,7 @@ function countCases(path, source) {
     ts.forEachChild(node, child => visit(child, context));
   }
   visit(file);
-  return count;
+  return count + journeyNames.size;
 }
 
 const files = readdirSync(tests, {recursive: true}).filter(path => path.endsWith('.mjs'));
