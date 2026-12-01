@@ -70,7 +70,7 @@ export function inspectTeamsExport(bytes, localUsers = []) {
     const namespace = document.tenantId.toLowerCase();
     const channels = [], omissions = [], people = new Map(), seenChannels = new Set();
     omitFields(document, ['tenantId', 'channels'], reason => omissions.push({ kind: 'export', key: namespace, reason }), 'export');
-    const person = (raw, kind, tenant = namespace) => {
+    const person = (raw, kind, tenant = namespace, omit) => {
         const graph = raw ?? { id: 'unknown', displayName: 'Unknown Teams author' };
         check(graphId(graph.id), 'invalid Graph identity');
         const id = sourceActorId(tenant, kind, graph.id);
@@ -80,6 +80,7 @@ export function inspectTeamsExport(bytes, localUsers = []) {
         if (existing) {
             if (existing.name === graph.id && name) existing.name = name;
             if (!existing.profile.email && email) existing.profile.email = email;
+            else if (email && existing.profile.email !== email) omit('Conflicting Graph email omitted; first supplied address retained');
         } else people.set(id, { id, name: name ?? graph.id, profile: { email },
             nookSource: 'teams', microsoftTeams: { id: graph.id, tenantId: tenant, kind }, ...(kind === 'application' ? { is_app_user: true } : {}) });
         return id;
@@ -117,12 +118,18 @@ export function inspectTeamsExport(bytes, localUsers = []) {
         omitFields(channel, ['id', 'teamId', 'tenantId', 'displayName', 'membershipType', 'audience', 'messages'], omitMetadata, 'channel');
         omitFields(channel.audience, ['complete', 'members'], omitMetadata, 'audience');
         omitFields(page, ['value'], omitMetadata, 'message collection');
-        for (const member of roster) {
+        const members = roster.map(member => {
             const key = sourceActorId(namespace, 'user', member.userId);
+            const omit = reason => omissions.push({ kind: 'member', key, reason });
             omitFields(member, ['userId', 'displayName', 'tenantId', 'email'],
-                reason => omissions.push({ kind: 'member', key, reason }), 'member');
-        }
-        const members = roster.map(member => person({ ...member, id: member.userId }, 'user')).sort();
+                omit, 'member');
+            const actor = person({ ...member, id: member.userId }, 'user', namespace, omit);
+            if (member.displayName != null && displayName(member.displayName) !== people.get(actor).name)
+                omit('Graph member display name omitted; a different name was retained');
+            if (member.email != null && !text(member.email, 400))
+                omit('Invalid Graph member email omitted');
+            return actor;
+        }).sort();
         const messages = [], seenMessages = new Set();
         function add(message, root = null) {
             check(object(message) && graphId(message.id) && (message.replyToId ?? null) === (root?.sourceRecord.microsoftTeams.id ?? null),
@@ -150,15 +157,15 @@ export function inspectTeamsExport(bytes, localUsers = []) {
             const userKind = identityType == null || ['aadUser', 'onPremiseAadUser'].includes(identityType) ? 'user' : 'external-user';
             const author = graphId(user?.id) ? user : graphId(application?.id) ? application : null;
             const fromUser = !!author && author === user;
-            const actor = fromUser ? person(author, userKind, tenant.toLowerCase())
-                : author ? person(author, 'application') : person(null, 'unknown');
+            const actor = fromUser ? person(author, userKind, tenant.toLowerCase(), omit)
+                : author ? person(author, 'application', namespace, omit) : person(null, 'unknown', namespace, omit);
             if (!author) omit('Graph author identity missing or unsupported');
             const authorName = displayName(author?.displayName);
             if (author) omitFields(author, ['id', ...(authorName === null ? [] : ['displayName']), ...(fromUser ? ['tenantId'] : []),
                 ...(fromUser && userKind === 'user' && tenant.toLowerCase() === namespace && text(author.email, 400) ? ['email'] : [])], omit, 'author identity');
             if (object(message.from)) omitFields(message.from, fromUser ? ['user'] : author ? ['application'] : [], omit, 'sender');
             if (object(identity)) omitFields(identity, ['teamId', 'channelId'], omit, 'channel identity');
-            if (deleted !== null && message.body?.content) omit('Deleted Graph message body omitted');
+            if (deleted !== null && message.body != null) omit('Deleted Graph message body omitted');
             const body = deleted !== null ? '' : messageBody(message.body, omit);
             const unsupportedCollections = ['attachments', 'hostedContents', 'mentions', 'reactions', 'messageHistory'];
             for (const field of unsupportedCollections) {

@@ -68,6 +68,14 @@ export async function teamsJourney({ origin, owner, member, outsider, sql, resta
         const limitedInspection = await door.inspect(JSON.stringify(limited));
         assert.ok(!limitedInspection.channels.some(channel => channel.name === primary));
         assert.ok(limitedInspection.omissions.some(item => item.detail === primary + ' — historical audience unknown'));
+        const conflicting = JSON.parse(fixture);
+        conflicting.channels[0].audience.members[0].email = 'roster@example.test';
+        conflicting.channels[0].messages.value[0].from.user.email = 'historic@example.test';
+        conflicting.channels[0].messages.value[1].body = { contentType: 'text', content: '', locale: 'en-US' };
+        const conflictingInspection = await door.inspect(JSON.stringify(conflicting));
+        assert.equal(conflictingInspection.actors.find(actor => actor.graphId === 'graph-ari').email, 'roster@example.test');
+        assert.ok(conflictingInspection.omissions.some(item => item.reason === 'Conflicting Graph email omitted; first supplied address retained'));
+        assert.ok(conflictingInspection.omissions.some(item => item.reason === 'Deleted Graph message body omitted'));
         const source = await door.inspect(fixture);
         assert.deepEqual(source.channels.map(c => c.name), [primary, 'Teams member-only history']);
         assert.deepEqual(source.omissions.filter(item => item.kind === 'channel').map(item => item.reason),

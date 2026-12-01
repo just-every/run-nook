@@ -7062,7 +7062,7 @@
       "executable": false
     },
     "src/imports/teams.mjs": {
-      "sha256": "683066ebcc6ed442652d46040c49acab064faf041bd11dae2d609210c59ec8f9",
+      "sha256": "ed3697e50c1f488397e246bea4c3999f684c067a64d38c7bd0f88e45308adf63",
       "executable": false
     },
     "src/imports/timestamps.d.mts": {
@@ -7130,7 +7130,7 @@
       "executable": false
     },
     "src/link-previews/route.server.ts": {
-      "sha256": "41dc268404f7b5bcc1b3b591d4867d75e8181ad32605bf74298893f97dce9d86",
+      "sha256": "897edc257ade8b6c6083199b2a5ca1e47679c7f5a0ce52a89b8ee133792bcb81",
       "executable": false
     },
     "src/loaders.ts": {
@@ -8642,7 +8642,7 @@
       "executable": false
     },
     "tests/link-previews-journey.mjs": {
-      "sha256": "9a46e3ddd4eec4329e65a002bd9475d51180f4e13f9a3e4ec5652a58fb656686",
+      "sha256": "5ea1ef124f336bf89860513f169be44022688ec8c712a737df85793aae11f2e7",
       "executable": false
     },
     "tests/link-previews/socket-fixture.mjs": {
@@ -9214,7 +9214,7 @@
       "executable": false
     },
     "tests/teams-import.mjs": {
-      "sha256": "f648d1d051f4be3a96b831f83e436783866f31783054d19f3e7300b28dfb363b",
+      "sha256": "59ddbcef257cf61a06ac07219afd5dcbd5a46f48f28689e8af864fa36b06f487",
       "executable": false
     },
     "tests/thread-delivery.mjs": {

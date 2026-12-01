@@ -125,6 +125,12 @@ test('NOOK-068 previews a pasted public article, blocks private destinations on 
   const post = body => call(messages,'POST',{body,intent:crypto.randomUUID()},author.cookie)
   const read = (id,cookie=reader.cookie,status=200) => call(path(id),'GET',undefined,cookie,status)
   const dismiss = (id,version,cookie,status=200) => call(path(id),'DELETE',{version},cookie,status)
+  // The MCP journey proves that an agent send writes this attribution atomically.
+  const agentMessage = await post('https://'+articleHost+'/article?edition=1440')
+  await db.prepare('INSERT INTO nook_agent_activity(operation,agent,agent_name,sponsor,sponsor_name,approvers,resource,version,at) VALUES(?,?,?,?,?,?,?,?,?)')
+   .bind(crypto.randomUUID(),crypto.randomUUID(),'Fixture clerk',author.user.id,'Fixture sponsor','[]',agentMessage.id,1,agentMessage.created).run()
+  assert.equal((await read(agentMessage.id)).preview,null)
+  assert.equal(network.lookups.length,0,'agent-authored links cannot start a preview lookup')
   for (const link of ['https://127.0.0.1','https://10.0.0.5','http://169.254.169.254',
    '<https://[::ffff:127.0.0.1]>','<https://[fd00::1]>','<https://[fe80::1]>','https://'+privateHost,'https://user:pass@'+articleHost,
    'https://'+articleHost+':8443','`https://'+articleHost+'`','![Image](https://'+articleHost+')']) {
