@@ -1,4 +1,6 @@
 import {createAgentDoor,type Trust} from '../base/modules/agent-door/index.ts'
+import {verifyJws} from '../base/modules/agent-door/credentials.ts'
+import {error} from '../base/modules/agent-door/errors.ts'
 import {authBindings} from '../platform/operator-auth.server'
 import type {StorageBindings} from '../platform/storage/context'
 import {nativePeople} from './people.server'
@@ -21,5 +23,20 @@ function trust(env:StorageBindings):Trust|null{
 }
 export function nookAgentDoor(bindings:StorageBindings){
  const env={...bindings,...authBindings(bindings)}
- return createAgentDoor({seed:'nook',name:'Nook',specialist:'conversation-clerk',db:env.DB,origin:env.AUTH_ORIGIN,trust:trust(env),capabilities,people:nativePeople(env),tools:nookTools(env),resources:nookResources(env),notTools})
+ const pairing=trust(env)
+ const door=createAgentDoor({seed:'nook',name:'Nook',specialist:'conversation-clerk',db:env.DB,origin:env.AUTH_ORIGIN,trust:pairing,capabilities,people:nativePeople(env),tools:nookTools(env),resources:nookResources(env),notTools})
+ return {...door,async handle(request:Request){
+  if(pairing&&request.method==='POST'&&new URL(request.url).pathname==='/api/rer/agent-policy'){
+   const body=await request.clone().json().catch(()=>null) as {policy?:unknown}|null
+   if(typeof body?.policy==='string'){
+    const envelope=await verifyJws(body.policy,'rer-agent-policy+jwt',pairing.publicKeys)
+    if(envelope?.iss===pairing.issuer&&envelope.aud===pairing.appOrigin&&envelope.sub===pairing.installationId&&typeof envelope.business==='string'){
+     // Business settings establish the installation's company independently of its agent policy.
+     const binding=await bindings.DB.prepare("SELECT json_extract(document,'$.business') AS business FROM bs_settings WHERE singleton=1 AND stopped=0").first<{business:string|null}>()
+     if(binding?.business!==envelope.business)return error('policy_stale',409)
+    }
+   }
+  }
+  return door.handle(request)
+ }}
 }

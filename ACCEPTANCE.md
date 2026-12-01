@@ -2193,8 +2193,8 @@ Agent surface · target · **partial** · From new · Cites BASE-AGENT-002, BASE
 2. A message post, note revision, forward and reminder use the same Nook action as their corresponding screen.
 3. A notification-app token never becomes sponsor-bound agent authority.
 
-**Evidence.** `src/agent-door/registry.server.ts`; `agent-surface.json`; `tests/agent-native-journey.mjs`; `tests/agent-resource-evidence.mjs`; production-door conformance 1748/1748 on rer 0.2.153
-**Gap.** Agent channel posts and thread replies use the native send action. MCP evidence covers a company approval gate, one visibly attributed reply after retry and refusal after membership removal. Forwards, reminders and other native verbs still need adapters.
+**Evidence.** `src/agent-door/registry.server.ts`; `agent-surface.json`; `tests/agent-native-journey.mjs`; `tests/agent-resource-evidence.mjs`
+**Gap.** Agent channel posts and thread replies use the native send action. MCP evidence covers company-bound approval, one visibly attributed reply after retry, stale revisions and refusal after membership removal. Forwards, reminders and other native verbs still need adapters.
 
 #### SURFACE-002 — Exposure and sensitive-data classification
 

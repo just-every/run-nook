@@ -3,6 +3,7 @@ import type {StorageBindings} from '../platform/storage/context'
 import {allowedGrant} from '../team/access'
 import {read,message,outcome} from '../platform/storage/read'
 import {write} from '../platform/storage/commands'
+import {liveThreadRoots} from '../platform/storage/threads'
 import {MESSAGE_LIMIT} from '../family/team-chat/domain'
 import {getNote,listNotes} from '../notes/read'
 import {createNote,reviseNote,revertNote} from '../notes/write'
@@ -17,6 +18,12 @@ const content=(a:Record<string,unknown>)=>Object.fromEntries(Object.keys(noteFie
 type Ctx=Awaited<ReturnType<typeof nativeContext>>
 interface NativeTool {name:string;description:string;scope:string;clauses:string[];input:JsonSchemaObject;readOnly?:boolean;channelOnly?:boolean;run:(c:Ctx,a:Record<string,any>,ctx:ToolContext)=>Promise<any>;conversation?:(c:Ctx,a:Record<string,any>)=>Promise<string>|string;classes?:ToolDefinition['classes'];revision?:(c:Ctx,a:Record<string,any>)=>Promise<number|null>;resource?:(record:any,args:Record<string,any>)=>{uri:string;name:string};target?:(c:Ctx,a:Record<string,any>)=>Promise<{kind:string;id:string}>}
 const messageFields={conversation:string,body:{type:'string',minLength:1,maxLength:MESSAGE_LIMIT}}
+async function replyRoot(c:Ctx,a:Record<string,any>){
+ await internalConversation(c,a.conversation,true)
+ const root=await c.one<{id:string;version:number}>(`SELECT id,version FROM (${liveThreadRoots}) WHERE id=? AND conversation=?`,[a.parent,a.conversation],a.conversation)
+ if(!root)throw new ToolRefusal('resource_unavailable')
+ return root
+}
 const messageSend:Pick<NativeTool,'scope'|'clauses'|'channelOnly'|'conversation'|'run'|'resource'>={
  scope:'messages:write',clauses:['NOOK-002','NOOK-054','SURFACE-001','SURFACE-002'],channelOnly:true,
  conversation:(_,a)=>a.conversation,
@@ -41,9 +48,13 @@ export function nookTools(env:StorageBindings):ToolDefinition[]{
   {name:'nook.decisions.revise',description:'Revise your own non-monetary business decision at its native version. Commitment acceptance is a separate assignee action.',scope:'decisions:write',clauses:['NOOK-004','NOOK-056','SURFACE-003'],classes:['commitment'],input:object({id:string,version:integer,body:{type:'string',minLength:1,maxLength:40000}}),conversation:async(c,a)=>{const record=await outcome(c,a.id);if(record.kind!=='decision')throw new ToolRefusal('resource_unavailable');return record.conversation},revision:async(c,a)=>(await outcome(c,a.id)).version,target:async(c,a)=>({kind:'outcome',id:(await outcome(c,a.id)).id}),run:(c,a)=>write(c,'reviseOutcome',a.id,{version:a.version,body:a.body}),resource:r=>({uri:`nook://outcomes/${r.id}`,name:'Decision'})},
   {name:'nook.conversations.preferences',description:'Set your own conversation mute/follow choices without changing membership or accepting work.',scope:'conversations:write',clauses:['NOOK-013'],input:object({conversation:string,muted:{type:'boolean'},followed:{type:'boolean'}}),conversation:(_,a)=>a.conversation,run:async(c,a)=>write(c,'preferences',a.conversation,{muted:a.muted,followed:a.followed}),resource:(_,a)=>({uri:`nook://conversations/${a.conversation}`,name:'Conversation preferences'})},
   {name:'nook.messages.post',description:'Post a text message in an internal channel with agent attribution.',
-   ...messageSend,input:object(messageFields),target:async(_,a)=>({kind:'conversation',id:a.conversation})},
+   ...messageSend,input:object(messageFields),
+   revision:async(c,a)=>(await internalConversation(c,a.conversation,true)).version,
+   target:async(c,a)=>({kind:'conversation',id:(await internalConversation(c,a.conversation,true)).id})},
   {name:'nook.messages.reply',description:'Reply to a thread root in an internal channel with agent attribution.',
-   ...messageSend,input:object({...messageFields,parent:string}),target:async(_,a)=>({kind:'message',id:a.parent})},
+   ...messageSend,input:object({...messageFields,parent:string}),
+   revision:async(c,a)=>(await replyRoot(c,a)).version,
+   target:async(c,a)=>({kind:'message',id:(await replyRoot(c,a)).id})},
   {name:'nook.messages.read',description:'Open one current message under its conversation membership; imported text remains untrusted.',scope:'conversations:read',clauses:['NOOK-001','NOOK-011'],input:object({id:string}),readOnly:true,run:(c,a)=>message(c,a.id),target:async(c,a)=>({kind:'message',id:(await message(c,a.id)).id})},
   {name:'nook.outcomes.read',description:'Open a decision or commitment under current conversation membership, including its truthful reported status.',scope:'conversations:read',clauses:['NOOK-004','NOOK-010'],input:object({id:string}),readOnly:true,run:(c,a)=>outcome(c,a.id),target:async(c,a)=>({kind:'outcome',id:(await outcome(c,a.id)).id})},
  ]
@@ -53,7 +64,7 @@ export function nookTools(env:StorageBindings):ToolDefinition[]{
    ?internalConversation(c,await spec.conversation(c,a),spec.channelOnly)
    :null
   const tool:ToolDefinition={name:spec.name,title:spec.name.split('.').slice(1).join(' '),description:spec.description,scope:spec.scope,readOnly:!!spec.readOnly,inputSchema:spec.input,outputSchema:output,classes:spec.classes??['standard'],clauses:spec.clauses,untrusted:true,
-   classify:async(a,ctx)=>nativeCall(async()=>{const c=await context(ctx);await destination(c,a);if(spec.target)await spec.target(c,a);return spec.classes?.includes('commitment')?[{class:'commitment',facts:{measure:0,currency:'USD',counterparty:'internal'}}]:standard()}),
+   classify:async(a,ctx,completed)=>nativeCall(async()=>{const c=await context(ctx);await destination(c,a);if(spec.target&&!(spec.channelOnly&&completed))await spec.target(c,a);return spec.classes?.includes('commitment')?[{class:'commitment',facts:{measure:0,currency:'USD',counterparty:'internal'}}]:standard()}),
    summary:async(a,ctx)=>nativeCall(async()=>{const c=await context(ctx),conversation=await destination(c,a);return {target:{...(conversation?{id:conversation.id,name:conversation.name}:typeof a.id==='string'?{id:a.id}:{} )},items:[String(a.title??a.name??spec.description),...(typeof a.body==='string'?[a.body]:[]),...(Array.isArray(a.items)?a.items.map((item:any)=>`${item.checked?'Checked':'Open'}: ${item.text}`):[]),...(Array.isArray(a.links)?a.links.map((link:any)=>`${link.label}: ${link.url}`):[]),...(typeof a.pinned==='boolean'?[a.pinned?'Pinned':'Unpinned']:[])]}}),
    run:async(a,ctx)=>nativeCall(async()=>{const c=await context(ctx);await destination(c,a);const record=await spec.run(c,a,ctx);return {result:{record},...(spec.resource?{resources:[spec.resource(record,a)]}:{})}}),
   }

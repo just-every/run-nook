@@ -59,13 +59,17 @@ test('an owner can export a hosted workspace and restore messages, files, search
   let cookie=boot.headers.get('set-cookie').split(';')[0],c=await app.context(env,new Headers({Cookie:cookie,Host:new URL(origin).host}));const owner=c.uid;
   const channel=await app.write(c,'conversations','',{name:'Launch plans',kind:'channel'}),bytes=Buffer.from('Room booking and launch checklist\n'),file=await app.upload(c,channel.id,{name:'launch-notes.txt',mime:'text/plain',bytes,intent:'exit-file'});
   const message=await app.write(c,'messages',channel.id,{body:'The launch room is booked. Checklist attached.',attachments:[file.id],intent:'exit-message'});
-  await app.write(c,'messages',channel.id,{body:'Meet in the launch room at ten.',parent:message.id,intent:'exit-thread'});
+  const reply=await app.write(c,'messages',channel.id,{body:'Meet in the launch room at ten.',parent:message.id,intent:'exit-thread'});
+  // The MCP journey proves the send writes this row. This fixture isolates archive preservation.
+  const attribution={operation:crypto.randomUUID(),agent:crypto.randomUUID(),agent_name:'Launch clerk',sponsor:owner,sponsor_name:'Morgan',approvers:JSON.stringify([{id:owner,name:'Morgan'}]),resource:reply.id,version:1,at:reply.created};
+  await env.DB.prepare('INSERT INTO nook_agent_activity(operation,agent,agent_name,sponsor,sponsor_name,approvers,resource,version,at) VALUES(?,?,?,?,?,?,?,?,?)').bind(...Object.values(attribution)).run();
   const reminderDefinition={phrase:'me tomorrow at 9am to verify the room booking',zone:'America/New_York'};const reminderPreview=await app.reminderPreview(c,reminderDefinition);const reminder=await app.createReminder(c,{...reminderDefinition,confirmedDue:reminderPreview.due,intent:'exit-personal-reminder'});
   const scheduleFile=await app.upload(c,channel.id,{name:'weekly-prompt.txt',mime:'text/plain',bytes,intent:'exit-scheduled-file'});
   const scheduleTime=new Date(Date.now()+7200000).toISOString().slice(0,16);
   const schedule=await app.createSchedule(c,channel.id,{body:'Send the weekly room-booking prompt after review.',attachments:[scheduleFile.id],localAt:scheduleTime,zone:'UTC',recurrence:'weekly',endDate:new Date(Date.now()+21*86400000).toISOString().slice(0,10),intent:'export-schedule'});
   const snapshot=async()=>({messages:await app.read(c,'messages',channel.id),search:await app.read(c,'search','',{q:'room'}),replay:await app.read(c,'replay',channel.id,{after:0}),file:Buffer.from(await new Response((await app.download(c,file.id)).body).arrayBuffer())});
   const before=await snapshot();assert.ok(before.search.items.length);assert.deepEqual(before.file,bytes);
+  assert.equal(before.messages.find(item=>item.id===reply.id)?.authorName,'Launch clerk for Morgan');
   assert.equal((await fetch(origin+'/api/portability/exports',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,401);
   const sessionFile=join(directory,'owner.session'),archive=join(directory,'workspace.rer');await writeFile(sessionFile,cookie,{mode:0o600});
   const exported=await remoteExport({root:source,path:archive,origin,sessionFile,store:{report:message=>assert.fail(message)}});
@@ -84,6 +88,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
   const token=opaqueToken(),now=Date.now();await env.DB.prepare('INSERT INTO oa_owner_signins VALUES(?,?,?,?,?,?,NULL)').bind(crypto.randomUUID(),await ownerSigninDigest(token),owner,1,now,now+60_000).run();
   const confirmed=await app.authRoute(env,authRequest('/auth/owner-signin',{token}));assert.equal(confirmed.status,303);cookie=confirmed.headers.get('set-cookie').split(';')[0];c=await app.context(env,new Headers({Cookie:cookie,Host:new URL(origin).host}));
   assert.deepEqual(await snapshot(),before);
+  assert.deepEqual(await env.DB.prepare('SELECT * FROM nook_agent_activity WHERE resource=?').bind(reply.id).first(),attribution);
   const restoredSchedule=await env.DB.prepare('SELECT state,reason,payload FROM nook_schedules WHERE id=?').bind(schedule.id).first();
   const restoredReminder=await env.DB.prepare('SELECT state,text FROM nook_reminders WHERE id=?').bind(reminder.id).first();assert.equal(restoredReminder.state,'paused');assert.equal(restoredReminder.text,'verify the room booking');
   assert.equal(restoredSchedule.state,'paused');assert.match(restoredSchedule.reason,/review/i);assert.equal(JSON.parse(restoredSchedule.payload).body,'Send the weekly room-booking prompt after review.');
