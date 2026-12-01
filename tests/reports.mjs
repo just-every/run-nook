@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {signIn} from './auth-support.mjs'
 export async function reportsJourney(h){
- const {post,get,request,owner,member,registered,sql,check}=h
+ const {post,get,request,owner,registered,sql,check}=h
  let fixture
  await check('Administration and commitments reports keep current authority, anonymous private totals, exact CSV and isolated source failures',async()=>{
   const admin=await registered('synthetic-nook-901'),plain=await registered('synthetic-nook-902'),guest=await registered('synthetic-nook-903'),guest2=await registered('synthetic-nook-904')
@@ -10,6 +10,7 @@ export async function reportsJourney(h){
   for(const actor of [guest,guest2]){await sql(`UPDATE nook_access SET mode='guest' WHERE user='${actor.user.id}'`);await sql(`INSERT INTO nook_guest_grants SELECT user,conversation FROM nook_members WHERE user='${actor.user.id}'`)}
   await sql(`WITH RECURSIVE n(value) AS (VALUES(1) UNION ALL SELECT value+1 FROM n WHERE value<35) INSERT INTO oa_operators(id,email,display_name,role,status,version,created_at) SELECT 'synthetic-nook-report-'||value,'synthetic-nook-report-'||value||'@example.test','Synthetic Nook '||value,'member','active',1,${Date.now()} FROM n`)
   await sql("INSERT INTO nook_access(user,mode,active,generation) SELECT id,'member',1,1 FROM oa_operators WHERE id LIKE 'synthetic-nook-report-%'")
+  const member=await registered('synthetic-nook-905')
   const shared=(await post('/api/conversations',{name:'Report team room',kind:'channel',participants:[admin.user.id,member.user.id]})).data
   const privateRoom=(await post('/api/conversations',{name:'PRIVATE-REPORT-MANAGEMENT',kind:'private'})).data
   await post('/api/conversations',{name:'Synthetic report DM',kind:'dm',participants:[plain.user.id]},member.cookie)
@@ -94,8 +95,7 @@ export async function reportsJourney(h){
   assert.ok(!removedCsv.raw.includes(accepted.id)&&!removedCsv.raw.includes(source.id))
   await get(sourcePath,admin.cookie,404)
   await get('/api/outcomes/'+accepted.id+'/versions',admin.cookie,404)
-  await post(`/api/conversations/${shared.id}/members`,{user:admin.user.id})
-  fixture={admin,member,plain,shared,source,accepted}
+  fixture={admin,member,plain,shared,source,accepted,sourceHref:blockedRow.href}
  })
  return fixture
 }

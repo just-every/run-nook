@@ -8677,11 +8677,11 @@
       "executable": false
     },
     "tests/reports-browser.mjs": {
-      "sha256": "92da075d0c0c5519a14c19ec391bb1cfb5a2f5ef0b55b0deb0cab2389ece7e95",
+      "sha256": "dca609a8ac0287f26d2dbd49b2f788bf96f56833562a460d2e5a6323d3a235e7",
       "executable": false
     },
     "tests/reports.mjs": {
-      "sha256": "a100e8978c7113448a279173034d3349a1a43d0284be6db2a1564610c45322a2",
+      "sha256": "8edbf99749e38f5e07d94480ac8f22c1f4be97660004643e7401433e38533c02",
       "executable": false
     },
     "tests/runtime-portability.mjs": {

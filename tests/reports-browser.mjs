@@ -47,6 +47,12 @@ export async function reportsBrowser({origin,owner,fixture,destination=process.e
    await target.getByRole('link',{name:'Open source',exact:true}).click();await expect(page).toHaveURL(new RegExp('focus='+fixture.source.id));await expect(page.getByText('PRIVATE-MESSAGE-BODY-NEVER-IN-REPORT',{exact:true})).toBeVisible()
    const [adminName,...adminValue]=fixture.admin.cookie.split('=');await context.addCookies([{name:adminName,value:adminValue.join('='),url:base}]);await page.goto(base+'/reports');await expect(page.locator('[data-report-ready]')).toBeVisible()
    await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});await expect(page.getByLabel('Anonymous private summary')).toContainText('Conversations: 5');await expect(page.locator('main')).not.toContainText('PRIVATE-REPORT-MANAGEMENT');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(await page.evaluate(()=>window.__rerHydration?.count??0),0);assert.deepEqual(await page.evaluate(async()=>{const r=await window.axe.run(document.querySelector('main'));return r.violations.filter(v=>['serious','critical'].includes(v.impact))}),[]);await page.screenshot({path:resolve(destination,`reports-anonymous-${width}.png`),fullPage:true})
+   await page.getByRole('button',{name:'Commitments',exact:true}).click()
+   await expect(page.getByRole('heading',{name:'Commitments and decisions'})).toBeVisible()
+   await expect(page.getByText('=SUM(1,2)',{exact:true})).toHaveCount(0)
+   await page.goto(base+fixture.sourceHref)
+   await expect(page.getByRole('alert')).toContainText('This conversation is unavailable')
+   await expect(page.getByText(fixture.source.body,{exact:true})).toHaveCount(0)
    assert.deepEqual(errors,[])
   }finally{await context.close()}
  }}finally{await browser.close()}
