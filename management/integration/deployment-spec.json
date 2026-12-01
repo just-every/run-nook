@@ -532,6 +532,12 @@
       "name": "0108_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0109_member_authenticator.sql",
+      "sha256": "423f92260e90040cc8a6aaff91c4fa51076ca023263a0a69ac6cd0823f299eab",
+      "sql": "CREATE TABLE nook_member_factor_policy (\n id INTEGER PRIMARY KEY CHECK(id=1),\n enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),\n version INTEGER NOT NULL\n);\nINSERT INTO nook_member_factor_policy VALUES(1,0,1);\n\nCREATE TABLE oa_nook_totp (\n operator_id TEXT PRIMARY KEY REFERENCES oa_operators(id) ON DELETE CASCADE,\n sealed_key TEXT NOT NULL,\n last_step INTEGER NOT NULL\n);\n\nCREATE TABLE oa_nook_totp_sessions (\n session_id TEXT PRIMARY KEY REFERENCES oa_sessions(id) ON DELETE CASCADE,\n policy_version INTEGER NOT NULL\n);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
