@@ -15,7 +15,7 @@ import {liveThreadRoots} from './threads'
 // A feature that rides on one message (a poll) adds its own statements to the same fenced batch.
 export type MessageExtra={statements:(mid:string)=>D1PreparedStatement[]}
 export async function send(c:Context,id:string,input:Record<string,any>,extra?:MessageExtra){
- if(input.expectedAuthor!==undefined&&input.expectedAuthor!==c.uid)fail(403,'This message was queued under a different account')
+ if(input.expectedAuthor!==undefined&&input.expectedAuthor!==c.uid)fail(403,'This message belongs to a different signed-in account')
  if(input.confirmBroadcast!==undefined&&typeof input.confirmBroadcast!=='boolean')fail(400,'confirmBroadcast must be boolean')
  if(input.adminOverride!==undefined&&typeof input.adminOverride!=='boolean')fail(400,'adminOverride must be boolean')
  if(input.channelBroadcast!==undefined&&typeof input.channelBroadcast!=='boolean')fail(400,'channelBroadcast must be boolean');

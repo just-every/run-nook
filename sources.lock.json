@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "ede16cb088109d09347ab4cfb628ef39da6061d26c757a34431ce3a4b08059a9",
+      "sha256": "6554925e0843d828afe7d47681bf89fc15cb96324c6c499787b8a5c34356a372",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "ab5a74dd17b41e1baf86897d436b7de8fff377b183a05b7588d589ca85c866b5",
+      "sha256": "c1ca77775bf055444ed46cf3ce8d5cc5a55b6c9bcf812851d70e6544c871a23f",
       "executable": false
     },
     "DEMO.md": {
@@ -717,7 +717,7 @@
       "executable": false
     },
     "docs/conversations.md": {
-      "sha256": "b895d481cbbc73e4c7336c6326a7c472e172c328291ed346075b5321891ca333",
+      "sha256": "4ab0fd7c5384613ff06f6a1ff759440d385cba3d908b51ed74ac6a920d36d3da",
       "executable": false
     },
     "docs/decisions-and-commitments.md": {
@@ -785,7 +785,7 @@
       "executable": false
     },
     "docs/verify.md": {
-      "sha256": "8fa5151c5d4f0898a26536d7ee8390dec5e8acfbf5558afb1e4c9c5b62c6c5ae",
+      "sha256": "d477cf041bb03a94cfa52c085a3cd101fb6bc8f38e54779e3c345096035f8e91",
       "executable": false
     },
     "docs/your-team.md": {
@@ -5617,7 +5617,7 @@
       "executable": false
     },
     "src/chat/composition/message-outbox.ts": {
-      "sha256": "2e7d43d0d3f3aae4fb8b8e012189b7526627780c7447ac0557b9d786b2cceb60",
+      "sha256": "a69e92e574a55116805f0a465be8fb85a66c3ca8bbf36817bcf6de279c9d9af0",
       "executable": false
     },
     "src/chat/composition/SafeMarkdown.tsx": {
@@ -5625,7 +5625,7 @@
       "executable": false
     },
     "src/chat/composition/useCompositionDelivery.ts": {
-      "sha256": "563d122bc6fd4f60aa88b12c5d2b8922be1a07712452a6f5aaa4f17267fd898b",
+      "sha256": "6afd7001073d62fcfaa6780392788d19df029bc47b3988f186dabf9f44b0090b",
       "executable": false
     },
     "src/chat/composition/useFormatting.ts": {
@@ -5637,7 +5637,7 @@
       "executable": false
     },
     "src/chat/composition/useMessageOutbox.ts": {
-      "sha256": "595218fc0006d6b1d57c864555b87c67ea8be31d326ed9e8633befbeb1a9d860",
+      "sha256": "2d01a53c12c6d338418c7be6380c551711f8e9abc02bd08560cb7fc646ec75c7",
       "executable": false
     },
     "src/chat/conversation-files.css": {
@@ -7237,7 +7237,7 @@
       "executable": false
     },
     "src/platform/storage/messages.ts": {
-      "sha256": "18a19b9610e508cf0523b76559555e99bbfa36a85f63a6662b9a1515576b99cd",
+      "sha256": "531429617b482cfdeda96b782e82fbc84788107959a19be1858030f2d93c4643",
       "executable": false
     },
     "src/platform/storage/outcome-history.ts": {
@@ -8425,7 +8425,7 @@
       "executable": false
     },
     "tests/offline-outbox-browser.mjs": {
-      "sha256": "ba5bc6bd6cc670dc42b90a7d7b3655cf18e100389e5b67abba53879f14026514",
+      "sha256": "fb2da9a0a2ae6ea7310b2c45bcfcf413f9e39c35bca2d6d9e12fd4161239e9dd",
       "executable": false
     },
     "tests/operator-auth.test.mjs": {

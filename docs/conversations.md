@@ -16,7 +16,7 @@ Hover over a message, or tap it on a phone, to show its actions: add a reaction,
 
 The message box is a single line that grows as you write. Press Enter to send and Shift+Enter for a new line. Choose the paperclip to attach files, or **@** to notify a person or mark a message urgent with a reason.
 
-If the connection drops while a conversation is open, use **Queue message** or **Queue reply** for plain text. The composer shows how many sends are queued for that conversation or thread. Nook keeps them in this browser and tries them again when you reconnect with the app open. If your access changes while you’re away, Nook reports the failed send and clears its queued text.
+If the connection drops while a conversation is open, use **Queue message** or **Queue reply** for plain text. The composer shows how many sends are queued for that conversation or thread. Nook saves queued text with your local drafts in this browser and retries it when the app is open and connected, including after reopening the app. If you lose access while away, Nook reports the failed send and clears its queued text. Signing out clears your outbox from this browser. Queued sends live on this device and are excluded from workspace backups.
 
 ## Files and search
 

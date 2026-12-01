@@ -27,10 +27,8 @@ export function queuedMessages(user:string):QueuedMessage[]{
 }
 
 export function removeQueuedMessage(key:string){
- if(localStorage.getItem(key)===null)return false
  localStorage.removeItem(key)
  window.dispatchEvent(new Event(outboxChanged))
- return true
 }
 
 export function clearMessageOutbox(user:string){

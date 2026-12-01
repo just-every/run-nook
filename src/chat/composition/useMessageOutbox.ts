@@ -1,5 +1,6 @@
 import {useEffect,useEffectEvent,useState} from 'react'
 import {api,ApiError} from '../api'
+import {acknowledgePart} from '../drafts'
 import {outboxChanged,queuedMessages,removeQueuedMessage} from './message-outbox'
 
 type Destination={conversation:string;parent:string|null}
@@ -29,23 +30,30 @@ export function useMessageOutbox(user:string,refresh:()=>Promise<void>,onError:(
     while(!lifetime.signal.aborted&&navigator.onLine){
      const entry=readQueue()[0]
      if(!entry)break
+     let refusal:ApiError|undefined
      try{
-      await api(`conversations/${encodeURIComponent(entry.conversation)}/messages`,{...entry.message,expectedAuthor:user},'POST',lifetime.signal)
+      const signal=AbortSignal.any([lifetime.signal,AbortSignal.timeout(15000)])
+      const receipt=await api<{id:string}>(`conversations/${encodeURIComponent(entry.conversation)}/messages`,{...entry.message,expectedAuthor:user},'POST',signal)
+      if(typeof receipt?.id!=='string'||!receipt.id)throw Error('The message receipt was incomplete')
      }catch(error){
       if(lifetime.signal.aborted)break
       if(error instanceof ApiError&&error.status===401){onSessionLost(error);break}
       if(error instanceof ApiError&&error.status>=400&&error.status<500&&![408,425,429].includes(error.status)){
-       if(removeQueuedMessage(entry.key))setFailure(`A queued message could not be sent. ${error.message}`)
-       continue
+       refusal=error
+      }else{
+       // The server may have committed the message before the response was lost.
+       // Keep the same intent on disk and try again after a bounded delay.
+       if(navigator.onLine){retry=setTimeout(wake,delay);delay=Math.min(30000,delay*2)}
+       break
       }
-      // The server may have committed the message before the response was lost.
-      // Keep the same intent on disk and try again after a bounded delay.
-      if(navigator.onLine){retry=setTimeout(wake,delay);delay=Math.min(30000,delay*2)}
-      break
      }
      if(lifetime.signal.aborted)break
+     // A tab can close between writing the outbox and removing the pending draft.
+     // Reconcile that copy only if it still carries this exact intent.
+     acknowledgePart({user,conversation:entry.conversation,parent:entry.message.parent},entry.message.intent)
      removeQueuedMessage(entry.key)
-     sent=true
+     if(refusal)setFailure(`A queued message could not be sent. ${refusal.message}`)
+     else sent=true
      delay=1000
     }
    }catch{

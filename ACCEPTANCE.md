@@ -410,7 +410,7 @@ Core · target · **partial** · From NOOK-021 · Rules D-1 · Register R-1
 4. A device below the published OS floor shows the unsupported notice; the native draft, status, notes, workspace and posting journeys use the same product rules as their web counterparts.
 
 **Evidence.** `src/chat/composition/useCompositionDelivery.ts`, `src/chat/composition/useMessageOutbox.ts`, `tests/offline-outbox-browser.mjs`
-**Gap.** The web composer queues plain-text messages and thread replies in the current browser. Its two-session journey covers exact-intent replay after a lost acknowledgement and visible failure after channel access is revoked. Signed native clients, encrypted offline history, administrative retention controls and the remaining device acceptance steps are pending.
+**Gap.** The web composer queues plain-text messages and thread replies in the current browser. Its two-session journey covers exact-intent replay after lost acknowledgements, including after reopening the app, as well as visible failure and text removal after channel access is revoked and queue removal on sign-out. Signed native clients, encrypted offline history, administrative retention controls and the remaining device acceptance steps are pending.
 
 #### NOOK-097 — Native alert defaults and device convergence
 

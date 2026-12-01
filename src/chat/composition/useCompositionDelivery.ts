@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react'
 import {ApiError,uploadAttachment} from '../api'
-import {acknowledgePart,blankDraft,recordSendFailure,type Draft,type DraftScope,type Intent} from '../drafts'
+import {acknowledgePart,blankDraft,readDraft,recordSendFailure,type Draft,type DraftScope,type Intent} from '../drafts'
 import {longMessagePlan,messageIntent,snippetFile} from './long-message'
 import {enqueueMessage} from './message-outbox'
 import type {BroadcastPreview} from '../../broadcast/ConfirmBroadcast'
@@ -18,7 +18,10 @@ export function useCompositionDelivery(o:Options){
  const sending=useRef(false),[busy,setBusy]=useState(false),[confirmation,setConfirmation]=useState<BroadcastPreview|null>(null)
  function queueSaved(message:Intent){
   try{
-   enqueueMessage(o.scope,message)
+   // Sign-out or another tab may have cleared this draft while its request was in flight.
+   const saved=readDraft(o.scope).pending
+   if(saved?.intent!==message.intent)return
+   enqueueMessage(o.scope,saved)
    // Use the same intent in both records until the outbox entry is durable.
    // An interruption during the handoff can only retry the original send.
    if(acknowledgePart(o.scope,message.intent)===null&&o.active()){o.replace(blankDraft());o.focus()}
@@ -63,7 +66,7 @@ export function useCompositionDelivery(o:Options){
     current={...current,pending,plan:current.plan?{...current.plan,parts:current.plan.parts.map((part,index)=>index===current.plan!.next?pending!:part)}:null,delivery:'pending',failure:''}
     if(!o.save(current,true))return
     end??=o.beginWrite()
-    await o.sendMessage(pending)
+    await o.sendMessage({...pending,expectedAuthor:o.scope.user})
     let next:Draft|null|undefined
     try{next=acknowledgePart(o.scope,pending.intent)}catch{
      if(o.active())o.onStorageError('Message sent, but its acknowledgement could not be saved. Free browser storage, then retry the saved intent to reconcile it.')
