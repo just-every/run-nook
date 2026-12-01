@@ -87,8 +87,10 @@ export async function offlineOutboxBrowser({browser,origin,owner}){
   await sender.goto(roomUrl)
   await expect.poll(()=>storedText(sender,bodies.online)).toBe(false)
   const [onlineSend,onlineReplay]=attempts.filter(item=>item.payload.body===bodies.online)
+  assert.equal(onlineSend.status,200)
+  assert.equal(onlineReplay.status,200)
   assert.deepEqual(onlineReplay.payload,onlineSend.payload,'an unfinished online send keeps its intent across reopening')
-  assert.equal(onlineReplay.result.id,onlineSend.result.id)
+  assert.equal(onlineReplay.result.id,onlineSend.result.message.id)
   await expect(visiblePost(observer,bodies.online)).toHaveCount(1)
 
   // An account switch in another tab must never post this member's saved text as the owner.

@@ -8425,7 +8425,7 @@
       "executable": false
     },
     "tests/offline-outbox-browser.mjs": {
-      "sha256": "ffa3db4d38841b39b61ebbbbb2c443604dc9069c720846af6e7bd0c7c31f7f29",
+      "sha256": "9ad12b6098b77ace97a9b9c29eff85447616066abddfcf9d5fbfbdff40663d4a",
       "executable": false
     },
     "tests/operator-auth.test.mjs": {
