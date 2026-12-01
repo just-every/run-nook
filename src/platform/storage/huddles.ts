@@ -8,9 +8,14 @@ const checkInterval = 3000
 const roomLookupInterval = 30_000
 const headers = {'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
 type Caller = {conversation:string;session:string;user:string;version:number}
-type Admission = Caller & {identity:string;expires:number}
+type Access = {display_name:string;membership:number;archiveVersion:number}
+type Admission = Caller & Pick<Access,'membership'|'archiveVersion'> & {identity:string;expires:number}
 type Room = {name:string;admissions:Admission[];nextLookup:number;closing?:boolean}
 type State = {room:Room|null}
+
+function sameAccess(admission: Admission, access: Access|null) {
+ return access !== null && admission.membership === access.membership && admission.archiveVersion === access.archiveVersion
+}
 
 export function huddleConversation(value: unknown) {
  if (typeof value !== 'string' || !value || value.length > 128 || /[\s/\\?#]/.test(value)) fail(400,'Choose a conversation for the huddle.')
@@ -44,11 +49,20 @@ export class Huddles {
  constructor(private state: DurableObjectState, private env: StorageBindings) {}
 
  private async allowed(caller: Caller) {
+  // Membership history records each actual removal and regrant in the same
+  // D1 transaction as the change. The live member check alone can miss both.
   return this.env.DB.prepare(`
-   SELECT display_name FROM oa_operators WHERE id=? AND ${authority} AND ${authFence}
+   SELECT display_name,
+    COALESCE((SELECT MAX(seq) FROM nook_exit_membership WHERE conversation=? AND user=oa_operators.id),0) AS membership,
+    COALESCE((SELECT MAX(version) FROM nook_channel_actions WHERE conversation=? AND action='archive'),0) AS archiveVersion
+   FROM oa_operators WHERE id=? AND ${authority} AND ${authFence}
     AND ${memberFence} AND ${channelWritable('?')}`)
-   .bind(caller.user,caller.session,caller.user,caller.version,caller.conversation,caller.user,caller.conversation)
-   .first<{display_name:string}>()
+   .bind(caller.conversation,caller.conversation,caller.user,caller.session,caller.user,caller.version,caller.conversation,caller.user,caller.conversation)
+   .first<Access>()
+ }
+ private async invalidAdmissions(room: Room) {
+  const access = await Promise.all(room.admissions.map(admission => this.allowed(admission)))
+  return room.admissions.filter((admission,index) => !sameAccess(admission,access[index]))
  }
  private async save(room: Room|null) {
   await this.state.storage.put<State>('huddle',{room})
@@ -64,7 +78,7 @@ export class Huddles {
   await this.save(null)
  }
  private async reconcile(media: HuddleMedia, room: Room, checkRoom=false) {
-  if (room.closing || (await Promise.all(room.admissions.map(admission => this.allowed(admission)))).some(caller => !caller)) {
+  if (room.closing || (await this.invalidAdmissions(room)).length) {
    await this.close(media,room)
    return null
   }
@@ -119,20 +133,26 @@ export class Huddles {
     }
     const current = await this.allowed(caller)
     if (!current) return fail(403,'Conversation access denied')
+    if (room && previous && !sameAccess(previous,current)) {
+     await this.close(media,room)
+     return fail(409,'The huddle ended because conversation access changed. Join again.')
+    }
     if (!room) {
      room = {name:'nook-'+crypto.randomUUID(),admissions:[],nextLookup:Date.now()+roomLookupInterval}
      await media.create(room.name)
     }
     const identity = room.admissions.find(admission => admission.user === caller.user)?.identity ?? crypto.randomUUID()
-    const admission = {...caller,identity,expires:Date.now()+huddleTicketSeconds*1000}
+    const admission = {...caller,identity,expires:Date.now()+huddleTicketSeconds*1000,membership:current.membership,archiveVersion:current.archiveVersion}
     room.admissions = [...room.admissions.filter(item => item.user !== caller.user),admission]
     await this.save(room)
     await this.checkSoon()
     // The room is tracked before a browser can receive credentials, including
     // when the HTTP response is lost or membership changes during creation.
-    if (!await this.allowed(caller)) {
+    const revoked = await this.invalidAdmissions(room)
+    if (revoked.length) {
      await this.close(media,room)
-     return fail(403,'Conversation access denied')
+     if (revoked.includes(admission)) return fail(403,'Conversation access changed. Open the conversation and try again.')
+     return fail(409,'The huddle ended because conversation access changed. Join again.')
     }
     return Response.json({url:media.url,token:await media.ticket(room.name,identity,current.display_name)},{headers})
    } catch (error) {

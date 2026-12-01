@@ -166,6 +166,21 @@ test('NOOK-022 private channel and DM huddles deliver real browser tracks, deny 
   await call(endpoint,'POST',{},b.cookie,403)
   assert.equal((await raw(link,'GET',undefined,b.cookie)).status,403)
 
+  await call('/api/conversations/'+channel.id+'/members','POST',{user:b.user.id},ownerCookie)
+  await ana.getByRole('button',{name:'Join with voice'}).click()
+  await lee.goto(shared)
+  await lee.getByRole('button',{name:'Join with voice'}).click()
+  await receives(ana,'audio','Lee’s microphone')
+  const {token:beforeRegrant}=await call(endpoint,'POST',{},b.cookie)
+  // Both writes commit together so no alarm can observe the missing row.
+  await app.db.batch([
+   app.db.prepare('DELETE FROM nook_members WHERE conversation=? AND user=?').bind(channel.id,b.user.id),
+   app.db.prepare('INSERT INTO nook_members(conversation,user) VALUES(?,?)').bind(channel.id,b.user.id),
+  ])
+  await check(lee.getByText('The huddle ended. You can join again.')).toBeVisible()
+  assert.equal((await fetch(live.origin+'/rtc/validate',{headers:{authorization:'Bearer '+beforeRegrant}})).status,404)
+  await call(endpoint,'GET',undefined,b.cookie)
+
   const dm=await call('/api/conversations','POST',{kind:'dm',name:'Huddle DM',participants:[b.user.id]},a.cookie)
   const dmLink='/huddle?conversation='+dm.id
   assert.equal((await raw(dmLink,'GET',undefined,ownerCookie)).status,403,'an owner outside a DM has no call access')

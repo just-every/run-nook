@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "47ecb88757dcd2160a342bb4ecb192503ab01736434b0f9b84eb64fa02b5b3ca",
+      "sha256": "aab88b299e8dc6a1eacbfeaa52d0099215094fbcf4187a4ee9cb7262a9e7f0a1",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "0218c39fb53cfb721bc5b7db23743ee1a13cb9db82891bed4d63337821ff3509",
+      "sha256": "8b7ba33fa80cc7383c3b71f912244dc2e54e1ee18eabcf5f46e6f861a83b193f",
       "executable": false
     },
     "DEMO.md": {
@@ -7229,7 +7229,7 @@
       "executable": false
     },
     "src/platform/storage/huddles.ts": {
-      "sha256": "8cfe9f8e7fd74f44b50c51827ac1b987ec5711ad1f9baa7ffa7773c9b306c64b",
+      "sha256": "4ecbf7ba4a24107373074952c615bb8fe8f902ca0cb8451bec0b47885a6f1696",
       "executable": false
     },
     "src/platform/storage/imports.ts": {
@@ -8285,7 +8285,7 @@
       "executable": false
     },
     "tests/huddle-journey.mjs": {
-      "sha256": "63e6852bd7d67c37cfe43e77cbf300d963fa51c598c00f45a26d049d046b2e25",
+      "sha256": "67b0caa3bd15b37c365e3f9cce4887698d6e585786f3dce17a4c4735a35fd317",
       "executable": false
     },
     "tests/import-browser-support.mjs": {

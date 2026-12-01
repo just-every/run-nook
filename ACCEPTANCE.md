@@ -453,7 +453,7 @@ Core · target · **partial** · Rules D-1 · Register R-10
 4. At 50 participants with 25 cameras on across desktops and phones, measure p95 join time ≤ 3 s, audio continuity (no gap over 500 ms in a 10-minute session on the target network) and screen-share legibility (10-pt text readable at 390 width); a 51st joiner sees the full state.
 5. With the invitee active on a desktop app or focused web client, an invite still rings their phone.
 
-**Evidence.** Two-person browser huddles on self-hosted LiveKit. `tests/huddle-journey.mjs` proves two-way microphone and camera tracks, screen sharing, voice in a DM via the huddle slash command, copied-link refusal, the two-seat limit, and channel removal closing the live room and invalidating a previously issued credential. The local run uses synthetic media and a real LiveKit server.
+**Evidence.** Two-person browser huddles on self-hosted LiveKit. `tests/huddle-journey.mjs` proves two-way microphone and camera tracks, screen sharing, voice in a DM via the huddle slash command, copied-link refusal, and the two-seat limit. Channel removal closes the live room and invalidates a previously issued credential, even when membership returns before the next access check. The local run uses synthetic media and a real LiveKit server.
 **Gap.** Cross-device three-person journey, device selection, captions, hand raise, network interruption and TURN failures, the 50-person capacity and measurement bar, and cross-device call invites remain unproved or unbuilt. R-10 remains pending.
 
 #### NOOK-023 — Zoom, Google Meet and Teams meetings
