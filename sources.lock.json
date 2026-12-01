@@ -8901,7 +8901,7 @@
       "executable": false
     },
     "tests/request-followup.mjs": {
-      "sha256": "97ca838d1ef158bbfc3e3f0a9a72e71695a7fb8d936be630f3b616de91e27906",
+      "sha256": "96a18a9cf5f8bf21213894f25b0ff2a5d3de11a6304644568bac7bf01cfcf9cc",
       "executable": false
     },
     "tests/runtime-portability.mjs": {

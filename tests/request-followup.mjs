@@ -11,6 +11,8 @@ export async function requestFollowupJourney({browser=false}={}){
  const patch=(outcome,cookie,action)=>call(`/api/outcomes/${outcome.id}`,'PATCH',{version:outcome.version,action},cookie)
  const triage=(item,cookie,action,until,status=200)=>call(`/api/attention/${item.id}`,'POST',{action,until},cookie,status)
  try{
+  const setup=await fetch(origin+'/setup',{method:'POST',redirect:'manual',headers:{origin,cookie:ownerCookie,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'})
+  assert.equal(setup.status,303)
   const channel=await call('/api/conversations','POST',{name:'Private deadlines',kind:'private'},ownerCookie)
   const path=`/api/conversations/${channel.id}`
   const recipient=await app.invite('deadline-recipient',channel.id)
@@ -50,7 +52,7 @@ export async function requestFollowupJourney({browser=false}={}){
   await patch(snoozed,ownerCookie,'cancel')
   assert.equal((await attention(cookie)).items.some(item=>item.outcome?.id===snoozed.id),false,'cancellation clears the original notice as well')
 
-  if(browser)await verifyRequestCards({origin,ownerCookie,cookie,midnight,waiting,accepted})
+  if(browser)await verifyRequestCards({origin,cookie,midnight,waiting,accepted})
 
   const snoozeUntil=midnight+3600000
   await triage(proposal,cookie,'snooze',snoozeUntil)
@@ -106,9 +108,7 @@ async function loadWorkspaceId(){
  assert.fail('the emitted workspace loader must exist')
 }
 
-async function verifyRequestCards({origin,ownerCookie,cookie,midnight,waiting,accepted}){
- const setup=await fetch(origin+'/setup',{method:'POST',redirect:'manual',headers:{origin,cookie:ownerCookie,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'})
- assert.equal(setup.status,303)
+async function verifyRequestCards({origin,cookie,midnight,waiting,accepted}){
  const {chromium,expect}=await import('@playwright/test')
  const browser=await chromium.launch({channel:'chromium',headless:true})
  try{
