@@ -194,10 +194,10 @@ try {
  await runDirectory?.()
  await stop()
  // These journeys use fresh state, as they do in CI.
- const isolatedSuites=withoutBrowser?['conversion']:['conversion','readable-export','teams-imports']
+ const isolatedSuites=withoutBrowser?['conversion','teams-imports']:['conversion','readable-export','teams-imports']
  if(suite==='all'||suite==='core')for(const isolated of isolatedSuites){
   await new Promise((ok,bad)=>{
-   const child=spawn(process.execPath,['tests/runtime.mjs',`--suite=${isolated}`],{cwd:root,env,stdio:'inherit'});
+   const child=spawn(process.execPath,['tests/runtime.mjs',`--suite=${isolated}`,...(withoutBrowser?['--without-browser']:[])],{cwd:root,env,stdio:'inherit'});
    child.once('error',bad);child.once('exit',code=>code===0?ok():bad(Error(`Isolated ${isolated} journey failed`)))
   })
  }

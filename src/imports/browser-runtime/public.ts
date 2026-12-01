@@ -25,6 +25,7 @@ export function publicLocalSummary(capture: any) {
       channels: capture.channels.map(({ sourceRecord, ...channel }: any) => channel),
       actors: capture.actors.map(({ sourceRecord, ...actor }: any) => actor),
       archiveDigest: capture.archiveDigest, captureDigest: capture.digest,
+      ...(capture.sourceType === 'teams' ? { exportAuthority: capture.exportAuthority } : {}),
       completeness: 'unknown', sourceAuthenticityVerified: false,
       ...(capture.cutover ? { cutover: capture.cutover } : {}),
       ...(capture.delta ? { delta: {

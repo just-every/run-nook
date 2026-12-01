@@ -858,7 +858,7 @@ Core · target · **partial** · Rules D-1 · Register R-8
 2. Revoke an export scope, interrupt/resume and undo without deleting later native work; show each omission.
 
 **Evidence.** `src/imports/teams.mjs`; `src/imports/formats.mjs`; `src/imports/DoorWizard.tsx`; `docs/teams-import.md`; `tests/teams-import.mjs`
-**Gap.** The offline channel door reviews identities, exact historical rosters and omissions, then imports read-only messages and replies. A synthetic saved Graph export exercises private access, no unread or Attention effects, stable retries, and guarded undo after a later native reply. Live tenant extraction, scope revocation, shared channels, chats and meeting chats, reaction and edit-history fidelity, and protected file bytes remain pending.
+**Gap.** The offline channel door records owner-confirmed export authority, reviews exact historical rosters and field omissions, then imports read-only messages and replies. A synthetic saved Graph export exercises private access, no unread or Attention effects, stable retries, and guarded undo after a later native reply. Live tenant extraction, scope revocation, shared channels, chats and meeting chats, reaction and edit-history fidelity, protected file bytes, and incremental passes remain pending.
 
 #### NOOK-043 — Google Chat migration
 

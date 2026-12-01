@@ -35,6 +35,7 @@ export function SourceMapping({ kind, source, review, onChange, busy }: {
 
 export function mappingReady(kind: ImportSource, source: any, review: any) {
     if (!review.namespace) return false;
+    if (kind === 'teams' && review.exportAuthorized !== true) return false;
     if (kind === 'slack' || kind === 'gchat' || kind === 'teams') return review.channels.length > 0 && source.actors.every((actor: any) => Object.hasOwn(review.actors, actor.sourceId));
     return source.actors.every((actor: any) => !(actor.required || actor.participant) || review.actors[actor.sourceId])
         && (kind !== 'mattermost' || source.roleInventory.every((role: string) => review.roles[role] === 'historical-only'));

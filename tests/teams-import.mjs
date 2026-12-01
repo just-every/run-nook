@@ -28,6 +28,12 @@ function graphExport(tenantId, { extra = false } = {}) {
         audience: { members }, messages: { value: [message('unknown-root', 'Unpublished Teams marker', ari, { replies: [] })] } };
     const channels = [channel, unknown];
     if (extra) {
+        root.subject = 'Graph announcement metadata';
+        root.webUrl = 'https://teams.microsoft.test/launch';
+        root.lastModifiedDateTime = '2025-01-06T09:03:00Z';
+        root.replies[0].from.user = { ...sam, displayName: 'Sam at export' };
+        root.attachments = [{ id: 'deck' }, { id: 'notes' }];
+        root.reactions = [{ reactionType: 'like' }];
         channel.messages.value.push(message('deleted-root', 'Deleted Teams marker', ari, { deletedDateTime: '2025-01-06T09:02:00Z', replies: [] }));
         channels.push(
             { ...channel, id: '19:incomplete@thread.tacv2', displayName: 'Incomplete Teams archive',
@@ -57,13 +63,20 @@ export async function teamsJourney({ origin, owner, member, outsider, sql, resta
         const incompleteInspection = await door.inspect(JSON.stringify(incomplete));
         assert.ok(!incompleteInspection.channels.some(channel => channel.name === primary));
         assert.equal(incompleteInspection.omissions.filter(item => item.reason === 'saved Graph message or reply pages are incomplete').length, 2);
+        const limited = JSON.parse(fixture);
+        limited.channels[0].audience.members[0].visibleHistoryStartDateTime = '2025-01-07T09:00:00Z';
+        const limitedInspection = await door.inspect(JSON.stringify(limited));
+        assert.ok(!limitedInspection.channels.some(channel => channel.name === primary));
+        assert.ok(limitedInspection.omissions.some(item => item.detail === primary + ' — historical audience unknown'));
         const source = await door.inspect(fixture);
         assert.deepEqual(source.channels.map(c => c.name), [primary, 'Teams member-only history']);
-        assert.deepEqual(source.omissions.map(item => item.reason), ['historical audience unknown', 'saved Graph message or reply pages are incomplete']);
+        assert.deepEqual(source.omissions.filter(item => item.kind === 'channel').map(item => item.reason),
+            ['historical audience unknown', 'saved Graph message or reply pages are incomplete']);
         assert.doesNotMatch(JSON.stringify(source), /Teams launch|Unpublished Teams marker|Deleted Teams marker/);
         const actors = Object.fromEntries(source.actors.map(actor => [actor.sourceId, actor.label === 'Ari Teams' ? owner.user.id : member.user.id]));
-        const review = { namespace: tenant, actors, acceptedOmissions: [],
+        const review = { namespace: tenant, actors, acceptedOmissions: [], exportAuthorized: true,
             channels: source.channels.map(channel => ({ sourceId: channel.sourceId, name: channel.name, members: channel.members.map(id => actors[id]) })) };
+        await assert.rejects(door.prepare(source, { ...review, exportAuthorized: false }), /confirm authorization/);
         const widened = structuredClone(review);
         widened.channels[1].members.push(owner.user.id);
         const rejected = await door.prepare(source, widened);
@@ -71,10 +84,19 @@ export async function teamsJourney({ origin, owner, member, outsider, sql, resta
         assert.ok(rejected.summary.omissions.some(item => item.reason === 'historical audience not exactly mapped'));
         const preview = await door.plan(source, review);
         assert.equal(preview.needsOmissionReview, true);
-        assert.deepEqual(preview.counts, { channels: 2, actors: 2, messages: 4, threads: 1, files: 0, bytes: 0, omissions: 2 });
+        assert.deepEqual(preview.counts, { channels: 2, actors: 2, messages: 4, threads: 1, files: 0, bytes: 0, omissions: 9 });
+        for (const reason of ['Graph member fields omitted: roles', 'Graph HTML converted to plain text',
+            'Deleted Graph message body omitted', 'Graph attachments omitted (2 saved)',
+            'Graph reactions omitted (1 saved)', 'Graph message fields omitted: subject, webUrl']) {
+            assert.ok(preview.omissions.some(item => item.reason === reason), reason);
+        }
+        assert.equal(preview.exportAuthority, 'owner-confirmed-offline');
         review.acceptedOmissions = [preview.omissionDigest];
         const prepared = await door.prepare(source, review);
-        assert.doesNotMatch(JSON.stringify(prepared.packet), /Unpublished Teams marker|Deleted Teams marker|graph\.microsoft\.test/);
+        assert.doesNotMatch(JSON.stringify(prepared.packet), /Unpublished Teams marker|Deleted Teams marker|Graph announcement metadata|(?:graph|teams)\.microsoft\.test/);
+        const unacknowledged = structuredClone(prepared.packet);
+        unacknowledged.review.acceptedOmissions = [];
+        await assert.rejects(door.upload(unacknowledged), /omission acknowledgement changed/);
         const plan = await door.plan(source, review);
         const retry = await door.plan(source, review);
         assert.equal(retry.planId, plan.planId);
@@ -84,6 +106,7 @@ export async function teamsJourney({ origin, owner, member, outsider, sql, resta
             return { items, heldItems };
         };
         const beforeAttention = await attention();
+        assert.ok(!(await get('/api/conversations', member)).some(room => room.name === primary));
         await door.apply(plan);
         await restart();
         await door.finish(plan);
@@ -104,14 +127,17 @@ export async function teamsJourney({ origin, owner, member, outsider, sql, resta
         assert.notEqual(reply.id, root.id, 'Graph IDs are scoped to their thread and record type');
         assert.equal(root.created, '2025-01-06T09:00:00.123Z');
         assert.equal(root.provenance.sourceRecord.microsoftTeams.createdDateTime, '2025-01-06T09:00:00.1234567Z');
+        assert.equal(root.provenance.sourceRecord.microsoftTeams.lastModifiedDateTime, '2025-01-06T09:03:00Z');
         assert.equal(root.authorName, 'Ari Teams');
-        assert.equal(reply.authorName, 'Sam Teams');
+        assert.equal(reply.authorName, 'Sam at export');
         assert.equal(reply.slack.edited, true);
         assert.equal(rows.filter(row => row.deleted && row.body === '').length, 1);
         assert.ok(rows.every(row => row.immutable && row.author === null));
         await validateArchive();
         await door.finish(retry);
         assert.deepEqual((await get(history, member)).map(row => row.id), rows.map(row => row.id));
+        const compare = await door.request('plan', { uploadId: plan.uploadId, catchup: true }, { namespace: tenant, status: 409 });
+        assert.match(compare.error, /only be applied as an initial import/);
         const native = (await request(history, { method: 'POST', cookie: owner.cookie,
             body: { parent: root.id, body: 'Later native Nook reply', intent: crypto.randomUUID() } })).data;
         const conflict = await door.request('undo', { planId: plan.planId }, { status: 409 });
@@ -138,8 +164,13 @@ export async function teamsJourney({ origin, owner, member, outsider, sql, resta
                     await page.getByLabel(/Sam Teams/).selectOption(member.user.id);
                     await page.getByRole('checkbox', { name: /Teams pilot history/ }).check();
                     await page.getByLabel('New channel name').fill('Browser Teams ' + width);
-                    await page.getByRole('button', { name: 'Preview exact import' }).click();
+                    const preview = page.getByRole('button', { name: 'Preview exact import' });
+                    await expect(preview).toBeDisabled();
+                    await page.getByLabel('I am authorized to import this export for the reviewed audiences').check();
+                    await preview.click();
                     await expect(page.getByRole('heading', { name: 'Named omissions' })).toBeVisible();
+                    await expect(page.getByText('Graph HTML converted to plain text', { exact: false })).toBeVisible();
+                    await expect(page.getByLabel('Compare with the previous import from this workspace')).toHaveCount(0);
                     const dryRun = page.getByRole('button', { name: 'Create dry run' });
                     await expect(dryRun).toBeDisabled();
                     await page.getByLabel('I reviewed and accept these exact omissions').check();

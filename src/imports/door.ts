@@ -63,6 +63,10 @@ export async function importDoor(request: Request, env: DoorBindings): Promise<R
     let predicate = filePolicy?sql(`(${admitted.predicate.sql}) AND ${filePolicyVersion}=?`,...admitted.predicate.params??[],filePolicy.version):admitted.predicate, link: any, capture, attestation, cutover;
     if (action === 'plan') {
       cleanup = () => withdrawUnplanned(env, predicate, admitted.namespace, input.uploadId);
+      // A later snapshot can omit older records while changing the audience.
+      // Keep each Teams tenant's reviewed roster with its original history.
+      if (listed.kind === 'teams' && (input.catchup === true || admitted.grant?.catchup))
+        throw new Fault(409, 'Teams offline history can only be applied as an initial import');
       if (Object.hasOwn(input, 'attestation')) {
         if (!admitted.c || listed.kind !== 'slack') throw new Fault(403, 'Only the workspace owner can attest a Slack ZIP date range');
         try { attestation = attestedRange(input.attestation); } catch (error) { throw new Fault(400, (error as Error).message); }

@@ -11,12 +11,29 @@ const object = value => !!value && typeof value === 'object' && !Array.isArray(v
 const text = (value, max) => typeof value === 'string' && value.isWellFormed() && value.length <= max && !value.includes('\0');
 const graphId = value => text(value, 512) && value.trim() === value && value.length > 0;
 const tenantId = value => typeof value === 'string' && /^[a-z0-9-]{1,128}$/i.test(value);
+const displayName = value => text(value, 400) && value.trim() ? value.trim() : null;
 const identifier = value => 'teams-' + importDigest(value).slice(0, 40);
 export const teamsMessageKey = (tenant, channel, id, parent) =>
     `${tenant}:${channel}:${identifier(parent ?? id)}${parent ? ':' + identifier(id) : ''}`;
 export const teamsTargetId = (tenant, kind, key) => identifier([tenant, kind, key]);
 const sourceChannelId = (tenant, team, channel) => identifier([tenant, team, channel]);
 const sourceActorId = (tenant, kind, id) => identifier([tenant, kind, id]);
+export const teamsExportAuthority = 'owner-confirmed-offline';
+
+function omitFields(record, consumed, omit, label) {
+    const fields = Object.keys(record).filter(key => !consumed.includes(key)
+        && record[key] != null && !(Array.isArray(record[key]) && !record[key].length));
+    if (!fields.length) return;
+    const names = fields.filter(key => /^[a-z@][a-z0-9@._-]{0,63}$/i.test(key)).sort();
+    const count = fields.length - names.length;
+    if (count) names.push(count + ' nonstandard field names');
+    omit(`Graph ${label} fields omitted: ${names.join(', ')}`);
+}
+
+function hasHistoryLimits(record) {
+    return ['visibleHistoryStartDateTime', 'historyStartDateTime', 'historyEndDateTime', '@odata.nextLink']
+        .some(field => record?.[field] != null);
+}
 
 function timestamp(value) {
     const match = typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.(\d{1,7}))?(?:Z|[+-]\d\d:\d\d)$/.exec(value);
@@ -29,8 +46,10 @@ const blockElements = new Set(['div', 'p', 'li', 'blockquote', 'pre', 'tr', 'h1'
 const excludedElements = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template', 'img']);
 function messageBody(body, omit) {
     check(object(body) && text(body.content, 100000), 'Graph message body required');
+    omitFields(body, ['content', 'contentType'], omit, 'body');
     if (body.contentType === 'text') return body.content;
     check(body.contentType === 'html', 'unsupported Graph message body type');
+    omit('Graph HTML converted to plain text');
     function visit(node, depth) {
         check(depth <= 100, 'Graph rich text complexity');
         if (node.nodeName === '#text') return node.value;
@@ -50,15 +69,19 @@ export function inspectTeamsExport(bytes, localUsers = []) {
         && Array.isArray(document.channels) && document.channels.length > 0 && document.channels.length <= 50, 'expected a tenant and 1–50 channels');
     const namespace = document.tenantId.toLowerCase();
     const channels = [], omissions = [], people = new Map(), seenChannels = new Set();
+    omitFields(document, ['tenantId', 'channels'], reason => omissions.push({ kind: 'export', key: namespace, reason }), 'export');
     const person = (raw, kind, tenant = namespace) => {
         const graph = raw ?? { id: 'unknown', displayName: 'Unknown Teams author' };
         check(graphId(graph.id), 'invalid Graph identity');
         const id = sourceActorId(tenant, kind, graph.id);
-        if (!people.has(id)) {
-            const name = text(graph.displayName, 400) && graph.displayName.trim() ? graph.displayName.trim() : graph.id;
-            people.set(id, { id, name, profile: { email: kind === 'user' && tenant === namespace && text(graph.email, 400) ? normalizedEmail(graph.email) : '' },
-                nookSource: 'teams', microsoftTeams: { id: graph.id, tenantId: tenant, kind }, ...(kind === 'application' ? { is_app_user: true } : {}) });
-        }
+        const name = displayName(graph.displayName);
+        const email = kind === 'user' && tenant === namespace && text(graph.email, 400) ? normalizedEmail(graph.email) : '';
+        const existing = people.get(id);
+        if (existing) {
+            if (existing.name === graph.id && name) existing.name = name;
+            if (!existing.profile.email && email) existing.profile.email = email;
+        } else people.set(id, { id, name: name ?? graph.id, profile: { email },
+            nookSource: 'teams', microsoftTeams: { id: graph.id, tenantId: tenant, kind }, ...(kind === 'application' ? { is_app_user: true } : {}) });
         return id;
     };
     for (const channel of document.channels) {
@@ -74,8 +97,8 @@ export function inspectTeamsExport(bytes, localUsers = []) {
         }
         if (!['standard', 'private'].includes(channel.membershipType)) { omitChannel('shared or unknown channel type'); continue; }
         const roster = channel.audience?.members;
-        if (channel.audience?.complete !== true || !Array.isArray(roster) || !roster.length || roster.length > 50
-            || roster.some(member => !graphId(member?.userId) || member.tenantId != null
+        if (channel.audience?.complete !== true || hasHistoryLimits(channel.audience) || !Array.isArray(roster) || !roster.length || roster.length > 50
+            || roster.some(member => !graphId(member?.userId) || hasHistoryLimits(member) || member.tenantId != null
                 && (!tenantId(member.tenantId) || member.tenantId.toLowerCase() !== namespace))
             || new Set(roster.map(member => member.userId)).size !== roster.length) {
             omitChannel('historical audience unknown');
@@ -89,6 +112,15 @@ export function inspectTeamsExport(bytes, localUsers = []) {
                 || reply?.['replies@odata.nextLink'] || reply?.replies != null && (!Array.isArray(reply.replies) || reply.replies.length)))) {
             omitChannel('saved Graph message or reply pages are incomplete');
             continue;
+        }
+        const omitMetadata = reason => omissions.push({ kind: 'metadata', key: id, reason });
+        omitFields(channel, ['id', 'teamId', 'tenantId', 'displayName', 'membershipType', 'audience', 'messages'], omitMetadata, 'channel');
+        omitFields(channel.audience, ['complete', 'members'], omitMetadata, 'audience');
+        omitFields(page, ['value'], omitMetadata, 'message collection');
+        for (const member of roster) {
+            const key = sourceActorId(namespace, 'user', member.userId);
+            omitFields(member, ['userId', 'displayName', 'tenantId', 'email'],
+                reason => omissions.push({ kind: 'member', key, reason }), 'member');
         }
         const members = roster.map(member => person({ ...member, id: member.userId }, 'user')).sort();
         const messages = [], seenMessages = new Set();
@@ -106,23 +138,43 @@ export function inspectTeamsExport(bytes, localUsers = []) {
             if (message.messageType !== undefined && message.messageType !== 'message') { omit('unsupported Graph message type'); return null; }
             const date = message.createdDateTime, ts = timestamp(date);
             const edited = message.lastEditedDateTime ?? null, deleted = message.deletedDateTime ?? null;
+            const modified = message.lastModifiedDateTime ?? null;
             if (edited !== null) timestamp(edited);
             if (deleted !== null) timestamp(deleted);
+            if (modified !== null) timestamp(modified);
             check(!root || compareSourceMessages({ channel: id, sourceTimestamp: ts, key }, root) > 0, 'reply predates its Graph root');
             const user = message.from?.user, application = message.from?.application;
             const tenant = user?.tenantId ?? namespace;
             check(tenantId(tenant), 'invalid Graph author tenant');
-            const actor = user ? person(user, 'user', tenant.toLowerCase()) : application ? person(application, 'application') : person(null, 'unknown');
+            const identityType = user?.userIdentityType;
+            const userKind = identityType == null || ['aadUser', 'onPremiseAadUser'].includes(identityType) ? 'user' : 'external-user';
+            const author = graphId(user?.id) ? user : graphId(application?.id) ? application : null;
+            const fromUser = !!author && author === user;
+            const actor = fromUser ? person(author, userKind, tenant.toLowerCase())
+                : author ? person(author, 'application') : person(null, 'unknown');
+            if (!author) omit('Graph author identity missing or unsupported');
+            const authorName = displayName(author?.displayName);
+            if (author) omitFields(author, ['id', ...(authorName === null ? [] : ['displayName']), ...(fromUser ? ['tenantId'] : []),
+                ...(fromUser && userKind === 'user' && tenant.toLowerCase() === namespace && text(author.email, 400) ? ['email'] : [])], omit, 'author identity');
+            if (object(message.from)) omitFields(message.from, fromUser ? ['user'] : author ? ['application'] : [], omit, 'sender');
+            if (object(identity)) omitFields(identity, ['teamId', 'channelId'], omit, 'channel identity');
+            if (deleted !== null && message.body?.content) omit('Deleted Graph message body omitted');
             const body = deleted !== null ? '' : messageBody(message.body, omit);
-            for (const field of ['attachments', 'hostedContents', 'mentions', 'reactions']) {
+            const unsupportedCollections = ['attachments', 'hostedContents', 'mentions', 'reactions', 'messageHistory'];
+            for (const field of unsupportedCollections) {
                 check(message[field] == null || Array.isArray(message[field]), 'invalid Graph ' + field);
-                if (message[field]?.length || message[field + '@odata.nextLink']) omit('Graph ' + field + ' omitted');
+                if (message[field]?.length || message[field + '@odata.nextLink'])
+                    omit(`Graph ${field} omitted (${message[field]?.length ?? 0} saved${message[field + '@odata.nextLink'] ? ', more pages indicated' : ''})`);
             }
+            omitFields(message, ['id', 'replyToId', 'messageType', 'createdDateTime', 'lastEditedDateTime', 'lastModifiedDateTime',
+                'deletedDateTime', 'from', 'body', 'channelIdentity', 'chatId', 'replies', ...unsupportedCollections,
+                ...unsupportedCollections.map(field => field + '@odata.nextLink')], omit, 'message');
             const row = { key, channel: id, sourceActor: actor, sourceTimestamp: ts, threadRoot: root?.key ?? null, body, files: [],
                 sourceRecord: { type: 'message', user: actor, ts, text: body, nookSource: 'teams',
                     ...(root ? { thread_ts: root.sourceTimestamp } : {}), ...(edited !== null ? { edited: { ts: timestamp(edited) } } : {}),
                     microsoftTeams: { id: message.id, tenantId: namespace, channelSourceId: id, replyToId: parent, createdDateTime: date,
-                        lastEditedDateTime: edited, deletedDateTime: deleted } } };
+                        ...(authorName !== null ? { authorName } : {}), lastEditedDateTime: edited,
+                        ...(modified !== null ? { lastModifiedDateTime: modified } : {}), deletedDateTime: deleted } } };
             messages.push(row);
             return row;
         }
@@ -130,7 +182,8 @@ export function inspectTeamsExport(bytes, localUsers = []) {
             check(message.replies === undefined || Array.isArray(message.replies), 'Graph replies must be an expanded array');
             const root = add(message);
             if (root) for (const reply of message.replies ?? []) add(reply, root);
-            else if (message.replies?.length) omissions.push({ kind: 'thread', key: teamsMessageKey(namespace, id, message.id, null), reason: 'root message omitted' });
+            else if (message.replies?.length) omissions.push({ kind: 'thread', key: teamsMessageKey(namespace, id, message.id, null),
+                reason: `Root message omitted along with ${message.replies.length} replies` });
         }
         channels.push({ sourceId: id, name, messageCount: messages.length, visibility: 'private', members, messages,
             sourceRecord: { id, name, visibility: 'private', members, nookSource: 'teams',
@@ -140,7 +193,7 @@ export function inspectTeamsExport(bytes, localUsers = []) {
         const { email } = record.profile;
         const externalOnly = record.microsoftTeams.kind !== 'user' || record.microsoftTeams.tenantId !== namespace;
         const candidates = !externalOnly && email ? localUsers.filter(user => user.active && normalizedEmail(user.email) === email).map(user => user.id) : [];
-        return { sourceId: record.id, label: record.name, email, externalOnly, candidates, match: candidates.length === 1 ? 'suggested' : 'unmapped' };
+        return { sourceId: record.id, label: record.name, graphId: record.microsoftTeams.id, email, externalOnly, candidates, match: candidates.length === 1 ? 'suggested' : 'unmapped' };
     });
     return { sourceType: 'teams', namespace, archiveDigest: sha256(bytes), channels, people, actors, omissions };
 }
@@ -155,6 +208,7 @@ export function captureTeamsExport(inspected, review, localUsers) {
     const users = new Map(localUsers.filter(user => user.active).map(user => [user.id, user]));
     check(review?.namespace === namespace && object(review.actors) && Array.isArray(review.channels)
         && Array.isArray(review.acceptedOmissions) && review.delta === undefined, 'review and source tenant required');
+    check(review.exportAuthorized === true, 'confirm authorization to import this saved Graph export');
     const decisions = new Map(inspected.actors.map(actor => {
         const choice = review.actors[actor.sourceId];
         check(Object.hasOwn(review.actors, actor.sourceId) && (choice === null || !actor.externalOnly && users.has(choice)), 'explicit active identity mapping required');
@@ -193,7 +247,7 @@ export function captureTeamsExport(inspected, review, localUsers) {
     const omissionDigest = importDigest(uniqueOmissions);
     const blockers = channels.length ? [] : [{ kind: 'channel', key: 'selection', reason: 'no publishable selected channel' }];
     const sorted = messages.sort(compareSourceMessages);
-    const capture = { sourceType: 'teams', namespace, archiveDigest, channels, actors, messages: sorted, omissions: uniqueOmissions,
+    const capture = { sourceType: 'teams', namespace, archiveDigest, exportAuthority: teamsExportAuthority, channels, actors, messages: sorted, omissions: uniqueOmissions,
         omissionDigest, omissionsAccepted: !uniqueOmissions.length || review.acceptedOmissions.includes(omissionDigest),
         blockers, blocked: !!blockers.length, counts: { channels: channels.length, actors: actors.length, messages: sorted.length,
             threads: sorted.filter(message => message.threadRoot).length, files: 0, bytes: 0, omissions: uniqueOmissions.length } };
@@ -202,6 +256,7 @@ export function captureTeamsExport(inspected, review, localUsers) {
 
 export function assertTeamsCapture(capture) {
     const { namespace } = capture;
+    check(tenantId(namespace) && namespace === namespace.toLowerCase() && capture.delta === undefined, 'invalid offline tenant capture');
     const channels = new Map(capture.channels.map(channel => [channel.sourceId, channel]));
     const actors = new Map(capture.actors.map(actor => [actor.sourceId, actor]));
     const messages = new Map(capture.messages.map(message => [message.key, message]));
@@ -223,6 +278,16 @@ export function assertTeamsCapture(capture) {
     }
 }
 
+export function assertTeamsReview(workspace, capture, review) {
+    const { digest, ...contents } = capture;
+    check(workspace === capture.namespace && review?.namespace === workspace && review.exportAuthorized === true
+        && capture.exportAuthority === teamsExportAuthority, 'invalid reviewed Teams tenant or export authorization');
+    check(digest === importDigest(contents) && Array.isArray(capture.omissions)
+        && capture.omissionDigest === importDigest(capture.omissions)
+        && (!capture.omissions.length || Array.isArray(review.acceptedOmissions) && review.acceptedOmissions.includes(capture.omissionDigest)),
+        'reviewed Teams capture or omission acknowledgement changed');
+}
+
 /** Recheck provider identity and private audience bindings at durable admission. */
 export function assertTeamsEffect(kind, value) {
     const source = value.sourceRecord, graph = source?.microsoftTeams, tenant = graph?.tenantId;
@@ -236,6 +301,10 @@ export function assertTeamsEffect(kind, value) {
     } else if (kind === 'actor') {
         check(value.sourceId === sourceActorId(tenant, graph.kind, graph.id) && (graph.kind === 'user' || value.association === null), 'identity binding changed');
     } else {
+        check(graph.replyToId === null || graphId(graph.replyToId), 'invalid Graph parent identity');
+        if (graph.lastModifiedDateTime != null) timestamp(graph.lastModifiedDateTime);
+        if (graph.lastEditedDateTime != null) check(source.edited?.ts === timestamp(graph.lastEditedDateTime), 'Graph edit timestamp changed');
+        if (graph.authorName !== undefined) check(displayName(graph.authorName) === graph.authorName, 'invalid Graph author display name');
         const key = teamsMessageKey(tenant, graph.channelSourceId, graph.id, graph.replyToId);
         const parent = graph.replyToId ? teamsTargetId(tenant, 'message', teamsMessageKey(tenant, graph.channelSourceId, graph.replyToId, null)) : null;
         check(value.files.length === 0 && value.key === key && value.id === teamsTargetId(tenant, 'message', key)
