@@ -677,7 +677,7 @@
       "executable": false
     },
     "docs/backups.md": {
-      "sha256": "85de4711e8bfa3ad449bb9ebbf65328267ec3a0e97292667156f051d1a6a23d2",
+      "sha256": "9a5b439df812c25191cb4cc997cd175ff94df0ffee275b73834f6b15ce532ad4",
       "executable": false
     },
     "docs/campfire-import.md": {
@@ -717,7 +717,7 @@
       "executable": false
     },
     "docs/conversations.md": {
-      "sha256": "4e0d9102bb295e06d49735e85ff4d637c8ff0a771725a00ed67a790151969a0d",
+      "sha256": "0050d7c73c0912f951593f0e627d990e7f2c8d24e8afaca7041bb494402c4867",
       "executable": false
     },
     "docs/decisions-and-commitments.md": {
@@ -769,7 +769,7 @@
       "executable": false
     },
     "docs/readable-export.md": {
-      "sha256": "59c000113a997fb48c110e79069ce6c31ab681aed12ecc5af8234bb54f4a6055",
+      "sha256": "b18181820ddf7fc1de73c15241fb81545757a8d1cdd47e43fe85cdd0057fa924",
       "executable": false
     },
     "docs/reports.md": {
@@ -6117,7 +6117,7 @@
       "executable": false
     },
     "src/exit/policy.ts": {
-      "sha256": "02e2ac7afed4c7507f2206bf60c56b3a5c07ccb5c25e86e701c713d9c9c1d99a",
+      "sha256": "138e36fece9c479b2ea99f90f74cc474fe19acb9bb4df93ebc1f42f8db7975e1",
       "executable": false
     },
     "src/exit/readable-export.css": {
@@ -7245,7 +7245,7 @@
       "executable": false
     },
     "src/platform/storage/portability.mjs": {
-      "sha256": "39842ab22ca2b50d3973820ef6e28d2fd6d50a09aa16b5335950f4cebff58900",
+      "sha256": "7533776b1f9d9b6c585544b46ed9837cfe20c0965c8cd74fd7cd553c615946e2",
       "executable": false
     },
     "src/platform/storage/read.ts": {
@@ -8529,11 +8529,11 @@
       "executable": false
     },
     "tests/polls-browser.mjs": {
-      "sha256": "cf8663e4690f66549c6698ed0da22fc67f0597e9c2cc8cbc6bff3b9e6558f914",
+      "sha256": "776f8fb5ddbd03edb0ff41c87e4a7593fde2ddd07b9507693f2bbd944ba337e3",
       "executable": false
     },
     "tests/polls-journey.mjs": {
-      "sha256": "84d755bf1a5fe30526ff0356873cdc2e9b8a216362b5a75e15f07073ca63ac19",
+      "sha256": "a9998ce652b19ac0ddc952bb1f4785cbbc6477c1dfa0534ebdf4cb8812471148",
       "executable": false
     },
     "tests/posting-browser.mjs": {

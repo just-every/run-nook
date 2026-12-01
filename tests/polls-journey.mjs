@@ -28,6 +28,7 @@ test('NOOK-070 named and anonymous polls count one vote set per member, enforce 
   const intent=crypto.randomUUID(),named=await make(ana,{intent,anonymous:false}),again=await make(ana,{intent,anonymous:false})
   assert.equal(named.poll,true);assert.equal(again.id,named.id,'a retried create is one poll');assert.equal(await messages(),base+1,'one poll is one message')
   await call(`/api/conversations/${room.id}/polls`,'POST',{question:'Which day should the launch review happen?',options:['Tuesday','Wednesday','Thursday'],multiple:false,anonymous:true,closes:null,intent},ana.cookie,409)
+  await call(`/api/conversations/${room.id}/polls`,'POST',{question:'Which day should the launch review happen?',options:['Tuesday','Wednesday','Thursday','Friday'],multiple:false,anonymous:false,closes:null,intent},ana.cookie,409)
   const listed=(await call(`/api/conversations/${room.id}/messages`,'GET',undefined,lee.cookie)).find(m=>m.id===named.id);assert.equal(listed.poll,true)
 
   // One vote set per member, changeable until close; named polls show voters to members.
@@ -41,8 +42,11 @@ test('NOOK-070 named and anonymous polls count one vote set per member, enforce 
   // A person who is not a member, or no longer one, cannot vote and sees nothing.
   await vote(named.id,[1],outsider,403);await call('/api/polls/'+named.id,'GET',undefined,outsider.cookie,403)
   await call('/api/readable-exports','POST',exportRequest,outsider.cookie,403)
-  await vote(named.id,[1],kim);await call('/api/team/remove','POST',{user:kim.user.id,conversation:room.id},ownerCookie)
+  await vote(named.id,[1],kim)
+  const revokedExport=await call('/api/readable-exports','POST',exportRequest,kim.cookie)
+  await call('/api/team/remove','POST',{user:kim.user.id,conversation:room.id},ownerCookie)
   await vote(named.id,[2],kim,403);await call('/api/polls/'+named.id,'GET',undefined,kim.cookie,403)
+  await call(`/api/readable-exports/${revokedExport.id}/step`,'POST',{},kim.cookie,403)
 
   // Anonymous, multiple choice, with a close time: members see counts and their own vote, never who voted for what.
   const anonymous=await make(ana,{question:'Which rooms should we book?',options:['Atrium','Studio','Library'],multiple:true,anonymous:true,closes:Date.now()+3600_000})
@@ -71,6 +75,7 @@ test('NOOK-070 named and anonymous polls count one vote set per member, enforce 
    let job=await call('/api/readable-exports','POST',exportRequest,who)
    for(let n=0;!job.complete&&n<100;n++)job=await call(`/api/readable-exports/${job.id}/step`,'POST',{},who)
    assert.ok(job.complete)
+   assert.ok(job.omissions.some(omission=>omission.code==='anonymous-ballots'))
    const records=[]
    for(const page of (await call(`/api/readable-exports/${job.id}/index`,'GET',undefined,who)).items){
     const path=`/api/readable-exports/${job.id}/pages/${page.ordinal}`,result=await call(path,'GET',undefined,who)
@@ -82,12 +87,29 @@ test('NOOK-070 named and anonymous polls count one vote set per member, enforce 
   let exported=await exportRecords(lee.cookie)
   const namedResult=exported.find(r=>r.type==='polls'&&r.data.message===named.id).data
   assert.equal(namedResult.anonymous,0);assert.deepEqual(namedResult.options.map(o=>o.count),[1,1,1])
-  const namedBallots=exported.filter(r=>r.type==='poll_votes').map(({data})=>({message:data.message,name:data.name,choices:data.choices})).sort((a,b)=>a.name.localeCompare(b.name))
-  assert.deepEqual(namedBallots,[{message:named.id,name:'Ana-Poll',choices:[3]},{message:named.id,name:'Kim-Poll',choices:[1]},{message:named.id,name:'Lee-Poll',choices:[2]}])
+  const namedBallots=exported.filter(r=>r.type==='poll_votes').map(({data})=>data).sort((a,b)=>a.name.localeCompare(b.name))
+  assert.deepEqual(namedBallots,[
+   {conversation:room.id,message:named.id,voter:ana.user.id,name:'Ana-Poll',choices:[3]},
+   {conversation:room.id,message:named.id,voter:kim.user.id,name:'Kim-Poll',choices:[1]},
+   {conversation:room.id,message:named.id,voter:lee.user.id,name:'Lee-Poll',choices:[2]},
+  ])
   const exportedAnonymous=exported.find(r=>r.type==='polls'&&r.data.message===anonymous.id).data
   assert.deepEqual(exportedAnonymous.options.map(o=>o.count),[1,2,0]);assert.equal(exportedAnonymous.anonymous,1);assert.ok(exportedAnonymous.options.every(o=>!('voters' in o)))
 
-  // Operational backup and restore bring both polls back exactly; the closed poll stays closed and nothing is sent.
+  // A named poll follows its message when the group moves to a private channel.
+  const group=await call('/api/conversations','POST',{name:'Poll planning',kind:'dm',participants:[kim.user.id,outsider.user.id]},ana.cookie)
+  const groupCloses=Date.now()+3600_000
+  const groupPoll=await call(`/api/conversations/${group.id}/polls`,'POST',{question:'Group planning?',options:['One','Two'],multiple:true,anonymous:false,closes:groupCloses,intent:crypto.randomUUID()},ana.cookie)
+  await vote(groupPoll.id,[1,2],ana);await vote(groupPoll.id,[2],kim);await vote(groupPoll.id,[],ana)
+  await call('/api/polls/'+groupPoll.id,'GET',undefined,ownerCookie,403)
+  const moved=await call(`/api/conversations/${group.id}/convert`,'POST',{name:'Poll planning channel',version:group.version},ana.cookie)
+  assert.ok((await call(`/api/conversations/${moved.id}/messages`,'GET',undefined,kim.cookie)).some(message=>message.id===groupPoll.id&&message.poll))
+  const movedPoll=await poll(groupPoll.id,kim)
+  assert.equal(movedPoll.open,true);assert.deepEqual(counts(movedPoll),[0,1]);assert.deepEqual(names(movedPoll),[[],['Kim-Poll']])
+  await call('/api/polls/'+groupPoll.id,'GET',undefined,ownerCookie,403)
+  await call('/api/readable-exports','POST',{...exportRequest,conversationId:moved.id},ownerCookie,403)
+
+  // Operational restore preserves active and closed named polls and restores anonymous counts as a closed snapshot.
   const sorted=async(source,table)=>(await source.prepare(`SELECT * FROM ${table} ORDER BY 1,2,3`).all()).results,service=await createPortability({db,buckets:{FILES:await app.mf.getR2Bucket('FILES')},policy:await productPolicy(db)}),exportId=await service.exports.create(),records=[]
   try{while((await service.exports.advance(exportId,{maxParts:16})).phase==='building'){};for await(const record of readArchive(await service.exports.download(exportId)))records.push(record)}finally{await service.exports.abort(exportId)}
   restore=await installation(async()=>{assert.fail('restoring polls must emit no external effect')},{bootstrap:false})
@@ -95,11 +117,12 @@ test('NOOK-070 named and anonymous polls count one vote set per member, enforce 
   for(const record of records)if(record.kind==='part')await importer.imports.uploadPart(importId,record.index,record)
   const end=records.at(-1);await importer.imports.finalize(importId,{contentHash:end.contentHash,archiveHash:end.archiveHash})
   for(const table of ['nook_poll_options','nook_poll_named_votes'])assert.deepEqual(await sorted(restore.db,table),await sorted(db,table),table+' restores exactly')
-  assert.equal((await sorted(restore.db,'nook_poll_named_votes')).length,3)
-  assert.deepEqual(await sorted(restore.db,'nook_polls'),(await sorted(db,'nook_polls')).map(row=>({...row,closed_at:row.closed_at??row.created})),'poll snapshots restore closed')
+  assert.equal((await sorted(restore.db,'nook_poll_named_votes')).length,4)
+  assert.deepEqual(await sorted(restore.db,'nook_polls'),(await sorted(db,'nook_polls')).map(row=>row.anonymous?{...row,closed_at:row.closed_at??row.created}:row))
   assert.deepEqual(await sorted(restore.db,'nook_poll_votes'),[],'sealed person-to-choice custody never enters an archive')
   assert.ok(!records.some(part=>part.items?.some(item=>item.table==='nook_poll_votes')),'operational exports omit anonymous ballots')
   assert.ok((await restore.db.prepare('SELECT closed_at FROM nook_polls WHERE message=?').bind(named.id).first()).closed_at,'a restored closed poll stays closed')
+  assert.deepEqual(await restore.db.prepare('SELECT closes,closed_at,closed_by FROM nook_polls WHERE message=?').bind(groupPoll.id).first(),{closes:groupCloses,closed_at:null,closed_by:null},'an open named poll keeps its deadline and open state')
   await restore.close();restore=undefined
 
   // Erasure removes both kinds of ballots and their counts. Erasing the question removes the whole poll.
@@ -115,17 +138,6 @@ test('NOOK-070 named and anonymous polls count one vote set per member, enforce 
   await call('/api/polls/'+named.id,'GET',undefined,ownerCookie,404)
   assert.equal((await db.prepare('SELECT (SELECT count(*) FROM nook_polls WHERE message=?1)+(SELECT count(*) FROM nook_poll_options WHERE message=?1)+(SELECT count(*) FROM nook_poll_named_votes WHERE message=?1) AS n').bind(named.id).first()).n,0,'erasing the message erases its poll')
   assert.deepEqual(counts(await poll(anonymous.id)),[1,1,0])
-
-  // A named poll follows its message when the group moves to a private channel.
-  const group=await call('/api/conversations','POST',{name:'Poll planning',kind:'dm',participants:[kim.user.id,outsider.user.id]},ana.cookie)
-  const groupPoll=await call(`/api/conversations/${group.id}/polls`,'POST',{question:'Group planning?',options:['One','Two'],multiple:true,anonymous:false,closes:null,intent:crypto.randomUUID()},ana.cookie)
-  await vote(groupPoll.id,[1,2],ana);await vote(groupPoll.id,[2],kim);await vote(groupPoll.id,[],ana)
-  await call('/api/polls/'+groupPoll.id,'GET',undefined,ownerCookie,403)
-  const moved=await call(`/api/conversations/${group.id}/convert`,'POST',{name:'Poll planning channel',version:group.version},ana.cookie)
-  assert.ok((await call(`/api/conversations/${moved.id}/messages`,'GET',undefined,kim.cookie)).some(message=>message.id===groupPoll.id&&message.poll))
-  const movedPoll=await poll(groupPoll.id,kim)
-  assert.deepEqual(counts(movedPoll),[0,1]);assert.deepEqual(names(movedPoll),[[],['Kim-Poll']])
-  await call('/api/polls/'+groupPoll.id,'GET',undefined,ownerCookie,403)
 
   // The screens at both widths: create, vote from a second person, live counts, close, final count.
   await fetch(origin+'/setup',{method:'POST',redirect:'manual',headers:{cookie:ownerCookie,origin,'content-type':'application/x-www-form-urlencoded'},body:'confirm=yes'})

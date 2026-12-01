@@ -47,11 +47,14 @@ export async function pollsBrowser({origin,owner,member,room,destination=evidenc
    await expect(secret.getByRole('button',{name:'Change vote',exact:true})).toBeVisible();await expect(secret.getByText('Anonymous poll · counts only',{exact:false})).toBeVisible();await expect(secret.locator('.poll-voters')).toHaveCount(0)
    const anonymousCard=page.getByRole('region',{name:'Poll: '+anonymous,exact:true})
    await expect(option(anonymousCard,'Studio').locator('.poll-count')).toHaveText('1')
+   await secret.getByLabel(/^Studio/).uncheck()
+   await secret.getByRole('button',{name:'Change vote',exact:true}).click()
+   await expect(option(anonymousCard,'Studio').locator('.poll-count')).toHaveText('0')
    await expect(anonymousCard.locator('.poll-voters')).toHaveCount(0)
    await anonymousCard.getByRole('button',{name:'Close poll',exact:true}).click()
    await expect(secret.getByText('closed · final count',{exact:false})).toBeVisible()
    await expect(option(secret,'Atrium').locator('.poll-count')).toHaveText('1')
-   await expect(option(secret,'Studio').locator('.poll-count')).toHaveText('1')
+   await expect(option(secret,'Studio').locator('.poll-count')).toHaveText('0')
    await checkScreen(mine,destination,'poll-anonymous-'+width,[])
    if(width===1440){
     await page.getByRole('button',{name:'Members and details',exact:true}).click()
@@ -66,7 +69,7 @@ export async function pollsBrowser({origin,owner,member,room,destination=evidenc
      await offline.setContent(await readFile(await download.path(),'utf8'))
      const results=question=>offline.locator('article').filter({has:offline.getByText(question,{exact:true})}).getByRole('list',{name:'Poll results'})
      await expect(results(named).getByRole('listitem')).toHaveText([`Tuesday · 2 votes · ${member.user.name}, Owner`,'Wednesday · 0 votes'])
-     await expect(results(anonymous).getByRole('listitem')).toHaveText(['Atrium · 1 vote','Studio · 1 vote'])
+     await expect(results(anonymous).getByRole('listitem')).toHaveText(['Atrium · 1 vote','Studio · 0 votes'])
     }finally{await offline.close()}
    }
   }finally{await manager.close();await reader.close()}
