@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "3f88399f7f1c6bd91232edde056c02e8e7b625d1437e4c3ab66c175ec10627ba",
+      "sha256": "50550be4af39d6c83684630443b2ae752daacb5d565d0bf17fdb3c4d7b6663c4",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "4900fb743dd4584342e493cecd5253c3e60ed4aa491dda650b4bba4899902e0e",
+      "sha256": "b7967cd4ef19ef354ed0a3851c3ee83214736ae00427f80fb8c3a5acb60af88f",
       "executable": false
     },
     "DEMO.md": {
@@ -5633,7 +5633,7 @@
       "executable": false
     },
     "src/chat/composition/useInlinePreviews.ts": {
-      "sha256": "376b962d62d373f0ceaa62caa2e6d88c964185dfaa80d453d1f3be1154f9a718",
+      "sha256": "a3a4d5cdf34084c76e8f36db36c0471440b9461f4c96780aa3922eb6beb01102",
       "executable": false
     },
     "src/chat/conversation-files.css": {
@@ -8349,7 +8349,7 @@
       "executable": false
     },
     "tests/link-previews-journey.mjs": {
-      "sha256": "7b31be122e602233b13be40995f26478256a61ec673271993a680237183ba091",
+      "sha256": "9a46e3ddd4eec4329e65a002bd9475d51180f4e13f9a3e4ec5652a58fb656686",
       "executable": false
     },
     "tests/link-previews/socket-fixture.mjs": {

@@ -199,6 +199,24 @@ test('NOOK-068 previews a pasted public article, blocks private destinations on 
     await dismiss(message.id,message.version,reader.cookie,403)
     await dismiss(message.id,message.version+1,author.cookie,409)
     await checkScreen(page,destination,'article-'+width,errors)
+
+    await composer.fill('/collapse')
+    await composer.press('Enter')
+    await expect(card).toHaveCount(0)
+    const previewRequests = []
+    const trackPreview = request => {
+     if (new URL(request.url()).pathname === path(message.id)) previewRequests.push(request.method())
+    }
+    page.on('request',trackPreview)
+    await page.reload()
+    await expect(row(page).getByRole('link',{name:link,exact:true})).toBeVisible()
+    await expect(card).toHaveCount(0)
+    await composer.fill('/expand')
+    await composer.press('Enter')
+    await expect(card.getByText(title,{exact:true})).toBeVisible()
+    assert.deepEqual(previewRequests,['GET'],'the stored collapse preference prevents a preview request on reload')
+    page.off('request',trackPreview)
+
     await fresh.page.goto(view)
     const secondCard = row(fresh.page).getByRole('group',{name:'Link preview',exact:true})
     await expect(secondCard.getByText(title,{exact:true})).toBeVisible()
