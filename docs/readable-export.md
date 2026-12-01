@@ -80,6 +80,8 @@ each set’s observed count against its source count.
   notification preferences and other personal state; staged/reserved uploads
   and unattached or expired files; directory emails, private profile values,
   status and presence.
+- Individual voter identities and choices from anonymous polls. The export
+  includes their aggregate counts and includes individual ballots for named polls.
 - Raw source archives, integration secrets and installation authentication,
   domain, mail and provider configuration. Conversation topics, archive/manager
   state, posting policies, pins and recorded channel actions are included. Whole
@@ -154,6 +156,8 @@ attachments contain identical bytes. Consumers can deduplicate storage by SHA.
 | `source_files` | Source `id`, `job`, `message`, `source_id`, destination `attachment`, `position`. |
 | `files` | Attachment `id`, author/message, name/MIME, `size`, `sha256`, state/time/position and erasure marker; attached files have `link:"sha256:<digest>"`. Deleted files instead have a named `omission` and no bytes/link. |
 | `pins` | Pin `id`, `message`, actor and recorded time. |
+| `polls` | `message` points to the poll question. `creator`, `created`, `closes`, `closed_at`, `multiple`, `anonymous`, `voters` and `options` describe the result. Timestamps use epoch milliseconds. `closes` and `closed_at` may be null. `multiple` and `anonymous` are `0` or `1`. Each option has `position`, `label` and `count`. |
+| `poll_votes` | Named polls only. Each record has the poll `message`, the `voter` ID, the voter’s display `name`, and the `choices` array of option positions. Anonymous polls carry only the aggregates in `polls`. |
 | `posting_policy`, `posting_people` | Recorded conversation posting/reply policy and selected participant IDs. |
 | `channel_history` | Action `id`, version/sequence, action/actor/subject/time and any recorded posting-policy change. |
 
@@ -173,6 +177,11 @@ source mappings and omissions. Preserve tombstones instead of creating an
 author or body for erased content. A `sha256:` link resolves to decoded file
 bytes matching that digest, not a remote URL. HTML importers can parse the inert
 `script#nook-export` JSON and perform exactly the same checks.
+
+Import poll options alongside their question message, then join named ballots by
+conversation and message. Preserve voter IDs and display names, including for
+people who have since left the conversation. Retain anonymous option counts as
+aggregates. Report any poll records or fields the destination cannot preserve.
 
 ## API and resumable readers
 

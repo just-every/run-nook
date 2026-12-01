@@ -19,8 +19,8 @@ export const normalizedPortability={
  excludeTables:[...agentExcludedTables,'nook_link_preview_cache','nook_multipart_uploads','nook_multipart_parts','nook_poll_votes','nook_transcript_secrets','nook_transcript_calls','nook_ai_secrets','nook_ai_calls',...notificationExcludedTables,'nook_audit_context',...readableExportExcludedTables,'nook_typing','nook_broadcast_presence','nook_read_undo','nook_read_generations','nook_guard','nook_conversion','nook_erasure_work','nook_erasure_blobs','nook_notify_queue','nook_push_devices','nook_push_presence','nook_push_secrets',...teamExcludedTables,...integrationExcludedTables],
  buckets:{FILES:{prefix:'private/',objectReferences:{table:'nook_object_inventory',keyColumn:'object_key'}}},
  exportRow(table,row){
-  // A backup carries aggregate poll results, never sealed voter custody. Restored snapshots are closed.
-  if(table==='nook_polls')return {...row,closed_at:row.closed_at??row.created};
+  // Anonymous snapshots need to stay closed because their ballots do not travel.
+  if(table==='nook_polls'&&row.anonymous===1)return {...row,closed_at:row.closed_at??row.created};
   if(table==='nook_digest_schedules')return portableDigestSchedule(row);if(table==='nook_digest_deliveries')return portableDigestDelivery(row);
   if(table==='nook_ai_settings'||table==='nook_transcript_settings')return {...row,enabled:0};
   if(table==='nook_notification_apps')return {...row,state:row.state==='active'?'reissue':row.state};

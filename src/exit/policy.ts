@@ -17,6 +17,7 @@ export const omissions=[
  {code:'personal-state',reason:'Other people’s drafts, reads, notifications, saved items, reminders, schedules and private preferences are excluded. This format exports conversation history, not an operational backup.'},
  {code:'unattached-files',reason:'Staged/reserved uploads, expired unattached files and scheduled-message templates have no posted conversation context and are excluded. Only attached conversation files and their structural deletion tombstones are indexed.'},
  {code:'directory',reason:'Only participant display names and source identity mappings referenced in the selected conversations are included. Directory emails, custom profile values, statuses and presence are excluded.'},
+ {code:'anonymous-ballots',reason:'Anonymous poll results include aggregate counts only. Individual voter identities and choices are excluded.'},
  {code:'external-artifacts',reason:'Unsupported external artifacts and unavailable source file references are named on their imported message. External URLs are references only; Nook never fetches them during export.'},
  {code:'reaction-workflow-scope',reason:'Reaction workflow definitions and run history are management records included only in whole-workspace exports.'},
  {code:'future-features',reason:'Other workflow types, agent run history and unsupported app definitions have no records in this format. Integration credentials and raw source archives are excluded.'},

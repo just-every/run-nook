@@ -3,7 +3,7 @@ import {forwardExport} from '../forwards/export'
 import {importAttestationExport} from '../imports/attestation-export'
 import {cutoverInvitationExport} from '../imports/cutover-export'
 import {noteExportDatasets} from '../notes/export'
-import {pollExportDatasets} from '../team/polls-export'
+import {pollExportDatasets,pollVoteExportDataset} from '../team/polls-export'
 import {bookmarkExportDatasets} from '../team/bookmarks-export'
 import {publicMattermostRecord} from '../imports/mattermost-public'
 import {publishedImport} from '../imports/projection'
@@ -68,6 +68,8 @@ export const datasets:Dataset[]=[
  // administrative audit. Append datasets to preserve existing page cursors.
  {name:'reaction_workflows',sql:`SELECT json_array(w.conversation) AS _key,w.* FROM nook_reaction_workflows w WHERE ${scoped('w')} AND EXISTS(SELECT 1 FROM job WHERE workspace_policy_version IS NOT NULL)`},
  {name:'reaction_workflow_runs',sql:`SELECT json_array(r.conversation,r.source) AS _key,r.* FROM nook_reaction_workflow_runs r WHERE ${scoped('r')} AND EXISTS(SELECT 1 FROM job WHERE workspace_policy_version IS NOT NULL)`},
+ // Keep existing dataset indexes stable for stored cursors.
+ pollVoteExportDataset,
 ]
 export function exportRecord(dataset:Dataset,row:Record<string,any>):ExportRecord {
  const {_key,...data}=row

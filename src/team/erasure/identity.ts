@@ -40,11 +40,14 @@ export async function identity(c:Context,f:Awaited<ReturnType<typeof fenceServic
  if(await c.one('SELECT 1 FROM nook_profile_field_actions WHERE actor=? LIMIT 1',[target]))result.push(...await f.checkpoint(),sql('UPDATE nook_profile_field_actions SET actor=NULL WHERE actor=?',target))
  if(await c.one('SELECT 1 FROM nook_channel_pins WHERE actor=? LIMIT 1',[target]))result.push(...await f.checkpoint(),sql('UPDATE nook_channel_pins SET actor=NULL WHERE actor=?',target))
  if(await c.one('SELECT 1 FROM nook_broadcast_actions WHERE actor=? LIMIT 1',[target]))result.push(...await f.checkpoint(),sql('UPDATE nook_broadcast_actions SET actor=NULL WHERE actor=?',target))
- // Erasure opens only the target's sealed custody, removes their counts and
- // destroys the link. No vote choice or voter enters an audit or export.
- for(const ballot of await c.rows<{message:string;sealed:string}>('SELECT message,sealed FROM nook_poll_votes WHERE voter=?',[target])){
-  const choices=await readChoices(ballot.sealed,c.env.SESSION_SECRET,ballot.message,target)
-  result.push(...await f.checkpoint(),sql('UPDATE nook_poll_options SET count=count-1 WHERE message=? AND position IN (SELECT value FROM json_each(?))',ballot.message,JSON.stringify(choices)),sql('UPDATE nook_polls SET voters=voters-1 WHERE message=?',ballot.message),sql('DELETE FROM nook_poll_votes WHERE message=? AND voter=?',ballot.message,target))
+ // Remove the person's votes from the counts and destroy their ballot links.
+ const ballots=await c.rows<{message:string;sealed:string|null;choices:string|null}>(`
+  SELECT message,sealed,NULL AS choices FROM nook_poll_votes WHERE voter=?
+  UNION ALL SELECT message,NULL,choices FROM nook_poll_named_votes WHERE voter=?`,[target,target])
+ for(const ballot of ballots){
+  const choices=ballot.sealed===null?ballot.choices:JSON.stringify(await readChoices(ballot.sealed,c.env.SESSION_SECRET,ballot.message,target))
+  const table=ballot.sealed===null?'nook_poll_named_votes':'nook_poll_votes'
+  result.push(...await f.checkpoint(),sql('UPDATE nook_poll_options SET count=count-1 WHERE message=? AND position IN (SELECT value FROM json_each(?))',ballot.message,choices),sql('UPDATE nook_polls SET voters=voters-1 WHERE message=?',ballot.message),sql(`DELETE FROM ${table} WHERE message=? AND voter=?`,ballot.message,target))
  }
  if(await c.one('SELECT 1 FROM nook_polls WHERE creator=? OR closed_by=? LIMIT 1',[target,target]))result.push(...await f.checkpoint(),sql('UPDATE nook_polls SET creator=NULL WHERE creator=?',target),sql('UPDATE nook_polls SET closed_by=NULL WHERE closed_by=?',target))
  if(await c.one('SELECT 1 FROM nook_bookmarks WHERE author=? LIMIT 1',[target]))result.push(...await f.checkpoint(),sql('UPDATE nook_bookmarks SET author=NULL WHERE author=?',target))

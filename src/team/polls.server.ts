@@ -20,7 +20,7 @@ export function pollSpec(value:unknown):Spec&{intent:string}{
  const options=(input.options as unknown[]).map(option=>typeof option==='string'?option.trim():'')
  if(options.some(label=>!label||label.length>POLL_LABEL_MAX))fail(400,`Each option is 1 to ${POLL_LABEL_MAX} characters`)
  if(new Set(options.map(label=>label.toLowerCase())).size!==options.length)fail(400,'Options must be different')
- if(typeof input.multiple!=='boolean'||input.anonymous!==true)fail(400,'Only anonymous polls are available; named polls are not implemented')
+ if(typeof input.multiple!=='boolean'||typeof input.anonymous!=='boolean')fail(400,'Specify the choice and vote visibility settings')
  const closes=input.closes??null
  if(closes!==null&&(!Number.isSafeInteger(closes)||(closes as number)<=Date.now()||(closes as number)>8.64e15))fail(400,'Choose a future close time')
  if(typeof input.intent!=='string'||!input.intent||input.intent.length>128)fail(400,'Invalid intent')
@@ -30,15 +30,16 @@ export function pollSpec(value:unknown):Spec&{intent:string}{
 /** The poll is its question message: one posting-fenced batch writes the message and the poll, so a poll appears only where the person may post. */
 export async function createPoll(c:Context,conversation:string,input:unknown){
  const {intent,...spec}=pollSpec(input),now=Date.now()
- // A retry of the same intent must carry the same poll; the message payload does not hold the options.
- const prior=await c.one('SELECT m.id,p.multiple,p.anonymous,p.closes,(SELECT json_group_array(label) FROM (SELECT label FROM nook_poll_options WHERE message=m.id ORDER BY position)) AS options FROM nook_messages m LEFT JOIN nook_polls p ON p.message=m.id WHERE m.conversation=? AND m.author=? AND m.intent=?',[conversation,c.uid,intent],conversation)
- if(prior&&(prior.multiple!==+spec.multiple||prior.anonymous!==+spec.anonymous||prior.closes!==spec.closes||prior.options!==JSON.stringify(spec.options)))fail(409,'Intent payload changed')
- return send(c,conversation,{body:spec.question,intent},{
+ const message=await send(c,conversation,{body:spec.question,intent},{
   statements:mid=>[
    c.sql('INSERT INTO nook_polls(message,conversation,creator,multiple,anonymous,closes,created) VALUES(?,?,?,?,?,?,?)',mid,conversation,c.uid,+spec.multiple,+spec.anonymous,spec.closes,now),
    ...spec.options.map((label,index)=>c.sql('INSERT INTO nook_poll_options(message,position,label) VALUES(?,?,?)',mid,index+1,label)),
   ],
  })
+ // Check the committed poll, including when send resolves a concurrent retry.
+ const stored=await c.one('SELECT multiple,anonymous,closes,(SELECT json_group_array(label) FROM (SELECT label FROM nook_poll_options WHERE message=p.message ORDER BY position)) AS options FROM nook_polls p WHERE message=?',[message.id],conversation)
+ if(!stored||stored.multiple!==+spec.multiple||stored.anonymous!==+spec.anonymous||stored.closes!==spec.closes||stored.options!==JSON.stringify(spec.options))fail(409,'Intent payload changed')
+ return message
 }
 
 const openFence=`EXISTS(SELECT 1 FROM nook_polls WHERE message=? AND closed_at IS NULL AND (closes IS NULL OR closes>?))`
@@ -51,20 +52,32 @@ async function find(c:Context,value:unknown){
  return poll
 }
 const isOpen=(poll:{closes:number|null;closed_at:number|null})=>poll.closed_at===null&&(poll.closes===null||poll.closes>Date.now())
+const ballotStorage=(anonymous:boolean)=>anonymous
+ ? {table:'nook_poll_votes',column:'sealed'}
+ : {table:'nook_poll_named_votes',column:'choices'}
 
-/** Counts for current members; the exporting/admin role never opens another person's sealed vote. */
+/** One membership-fenced snapshot of counts, named voters and the caller's own ballot. */
 export async function readPoll(c:Context,value:unknown){
  const poll=await find(c,value),conversation=poll.conversation as string,message=poll.message as string
- const [message_,options,mine,manage]=await Promise.all([
-  c.one('SELECT body FROM nook_messages WHERE id=? AND deleted=0',[message],conversation),
-  c.rows('SELECT position,label,count FROM nook_poll_options WHERE message=? ORDER BY position',[message],conversation),
-  c.one<{sealed:string}>('SELECT sealed FROM nook_poll_votes WHERE message=? AND voter=?',[message,c.uid],conversation),
-  c.one(`SELECT (? OR ${channelManagement('?','?')}) AS can`,[poll.creator===c.uid?1:0,c.uid,conversation],conversation),
- ])
- if(!message_)fail(404,'Poll unavailable')
- const open=isOpen(poll)
- return {message,question:message_.body,multiple:!!poll.multiple,anonymous:true,closes:poll.closes,closedAt:poll.closed_at,open,voters:poll.voters,options,
-  mine:mine?await readChoices(mine.sealed,c.env.SESSION_SECRET,message,c.uid):[],canClose:open&&!!manage?.can}
+ const anonymous=!!poll.anonymous,{table,column}=ballotStorage(anonymous)
+ const snapshot=await c.one(`SELECT p.multiple,p.closes,p.closed_at,p.voters,m.body,
+  (p.creator=? OR ${channelManagement('?','?')}) AS can_close,
+  (SELECT ${column} FROM ${table} WHERE message=p.message AND voter=?) AS mine,
+  (SELECT json_group_array(json(CASE WHEN p.anonymous=1 THEN json_object('position',o.position,'label',o.label,'count',o.count)
+   ELSE json_object('position',o.position,'label',o.label,'count',o.count,'voters',json((
+    SELECT json_group_array(json_object('id',voter,'name',name)) FROM (
+     SELECT v.voter,a.name FROM nook_poll_named_votes v JOIN nook_actor_history a ON a.id=v.voter
+     WHERE v.message=p.message AND o.position IN (SELECT value FROM json_each(v.choices))
+     ORDER BY a.name COLLATE NOCASE,v.voter
+    )
+   ))) END)) FROM (SELECT position,label,count FROM nook_poll_options WHERE message=p.message ORDER BY position) o) AS options
+  FROM nook_polls p JOIN nook_messages m ON m.id=p.message AND m.conversation=p.conversation AND m.deleted=0
+  WHERE p.message=? AND p.conversation=?`,[c.uid,c.uid,conversation,c.uid,message,conversation],conversation)
+ if(!snapshot)fail(404,'Poll unavailable')
+ const open=isOpen(snapshot)
+ const mine=snapshot.mine===null?[]:anonymous?await readChoices(snapshot.mine,c.env.SESSION_SECRET,message,c.uid):JSON.parse(snapshot.mine)
+ return {message,question:snapshot.body,multiple:!!snapshot.multiple,anonymous,closes:snapshot.closes,closedAt:snapshot.closed_at,open,voters:snapshot.voters,
+  options:JSON.parse(snapshot.options),mine,canClose:open&&!!snapshot.can_close}
 }
 
 /** Exact JSON: {choices:[positions]}. The member's whole vote set is replaced until the poll closes; an empty set withdraws it. */
@@ -76,16 +89,20 @@ export async function vote(c:Context,value:unknown,input:unknown){
  if(!isOpen(poll))fail(409,'This poll is closed')
  const known=await c.one('SELECT count(*) AS n FROM nook_poll_options WHERE message=? AND position IN (SELECT value FROM json_each(?))',[message,JSON.stringify(choices)],conversation)
  if(known!.n!==choices.length)fail(400,'Unknown option')
- const previous=await c.one<{sealed:string}>('SELECT sealed FROM nook_poll_votes WHERE message=? AND voter=?',[message,c.uid],conversation),old=previous?await readChoices(previous.sealed,c.env.SESSION_SECRET,message,c.uid):[]
- const now=Date.now(),fence=`${openFence} AND (SELECT count(*) FROM nook_poll_options WHERE message=? AND position IN (SELECT value FROM json_each(?)))=? AND (SELECT sealed FROM nook_poll_votes WHERE message=? AND voter=?) IS ?`
- const sealed=choices.length?await sealChoices(choices,c.env.SESSION_SECRET,message,c.uid):null
+ const anonymous=!!poll.anonymous,{table,column}=ballotStorage(anonymous),encoded=JSON.stringify(choices)
+ const previous=await c.one<{ballot:string}>(`SELECT ${column} AS ballot FROM ${table} WHERE message=? AND voter=?`,[message,c.uid],conversation)
+ const old=previous?(anonymous?await readChoices(previous.ballot,c.env.SESSION_SECRET,message,c.uid):JSON.parse(previous.ballot)):[]
+ const now=Date.now(),fence=`${openFence} AND (SELECT count(*) FROM nook_poll_options WHERE message=? AND position IN (SELECT value FROM json_each(?)))=? AND (SELECT ${column} FROM ${table} WHERE message=? AND voter=?) IS ?`
+ const ballot=choices.length===0?[]:anonymous
+  ? [c.sql('INSERT INTO nook_poll_votes VALUES(?,?,?,?,?)',message,conversation,c.uid,await sealChoices(choices,c.env.SESSION_SECRET,message,c.uid),now)]
+  : [c.sql('INSERT INTO nook_poll_named_votes VALUES(?,?,?,?)',message,c.uid,encoded,now)]
  await c.writeBatch([
   ...pollEvent(c,conversation,message),
-  c.sql('UPDATE nook_poll_options SET count=count+CASE WHEN position IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END-CASE WHEN position IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END WHERE message=?',JSON.stringify(choices),JSON.stringify(old),message),
+  c.sql('UPDATE nook_poll_options SET count=count+CASE WHEN position IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END-CASE WHEN position IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END WHERE message=?',encoded,JSON.stringify(old),message),
   c.sql('UPDATE nook_polls SET voters=voters+? WHERE message=?',Number(choices.length>0)-Number(old.length>0),message),
-  c.sql('DELETE FROM nook_poll_votes WHERE message=? AND voter=?',message,c.uid),
-  ...(sealed?[c.sql('INSERT INTO nook_poll_votes VALUES(?,?,?,?,?)',message,conversation,c.uid,sealed,now)]:[]),
- ],conversation,fence,[message,now,message,JSON.stringify(choices),choices.length,message,c.uid,previous?.sealed??null])
+  c.sql(`DELETE FROM ${table} WHERE message=? AND voter=?`,message,c.uid),
+  ...ballot,
+ ],conversation,fence,[message,now,message,encoded,choices.length,message,c.uid,previous?.ballot??null])
  await c.hint()
  return readPoll(c,message)
 }

@@ -15,6 +15,8 @@ An archive contains conversations, messages, decisions, commitments, files and a
 
 Each archive binds its whole manifest and every part, and import checks that binding before restoring anything. Archives made by earlier Nook versions lack it and a normal import refuses them; upgrade the original installation and export a new archive. If that installation is gone, a new checkout that has not run setup can recover one with `rer import --legacy-v1 --input exports/backup-v1.rer --yes --acknowledge-unverified-metadata --output exports/recovered-v2.rer`. It checks every checksum the old archive carries, restores it, and writes a new archive to keep instead. The old archive's own details (where and when it was made, and its record of erasures) cannot be verified.
 
+Poll backups preserve counts and named ballots, including voter IDs and choices. Named polls keep their scheduled deadline and any recorded closure. Anonymous ballots and the link between voter and choices stay in the source installation. Restored anonymous polls are closed snapshots with their original aggregate counts.
+
 ## Export a hosted Nook
 
 Before leaving hosting, sign in as a workspace owner and choose **Export your workspace** on Nook's sign-in page, or open `/export` on your own Nook. Download the workspace archive and keep this private `.rer` file alongside the source and deployment download from RER. RER's deployment snapshot alone cannot copy Nook's full-text database or live collaboration storage.
