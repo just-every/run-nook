@@ -2,11 +2,11 @@ import {formatTime} from '../chat/format-time'
 import {commandIntent} from './intents'
 import {useEffect,useRef,useState} from 'react'
 import type {Conversation,Person} from '../chat/types'
-import {builtinNames} from './catalog'
+import {builtinNames,type AppCommand,type CommandSource} from './catalog'
 import {profileTimeZone} from '../profiles/time-zone'
 import {parseReminder} from '../reminders/parse.mjs'
 import {ApiError} from '../chat/api'
-type Prompt={title:string;text:string;confirm?:()=>Promise<void>;confirmLabel?:string}
+type Prompt={active?:()=>boolean;title:string;text:string;confirm?:()=>Promise<void>;confirmLabel?:string}
 type Props={user:Person;conversations:Conversation[];current:Conversation|undefined;open:(id:string)=>Promise<void>;refresh:()=>Promise<void>;remind:(phrase:string,saved:()=>void)=>void;left:()=>void;onError:(error:unknown)=>void;signal:AbortSignal}
 export function useCommands(p:Props){
  const [prompt,setPrompt]=useState<Prompt|null>(null),[busy,setBusy]=useState(false),literal=useRef('')
@@ -32,14 +32,28 @@ export function useCommands(p:Props){
  }
  const room=(name?:string)=>{if(!name){if(!p.current)throw Error('Open a conversation first.');return p.current}const id=name.replace(/^#/,''),value=id.toLocaleLowerCase(),found=p.conversations.filter(c=>c.id===id||c.name.toLocaleLowerCase()===value);if(found.length!==1)throw Error('Choose one available channel by exact name or ID.');return found[0]}
  const confirm=(title:string,text:string,action:()=>Promise<unknown>,saved:()=>void)=>setPrompt({title,text,confirm:async()=>{await action();if(!p.signal.aborted){saved();await p.refresh();setPrompt(null)}}})
- async function run(body:string,saved:()=>void):Promise<boolean>{
+ async function run(body:string,saved:()=>void,source:CommandSource):Promise<boolean>{
   if(!body.startsWith('/'))return false
   if(literal.current===body){literal.current='';return false}
   if(busy)return true
   const match=/^\/([^\s]+)\s*([\s\S]*)$/.exec(body);if(!match)return false
   const name=match[1].toLowerCase(),args=match[2].trim()
-  if(!builtinNames.has(name)){setPrompt({title:'Unknown command',text:`/${name} is not a built-in command. Nothing was posted.`,confirmLabel:'Send as a message',confirm:async()=>{literal.current=body;setPrompt(null);Array.from(document.querySelectorAll<HTMLTextAreaElement>('.composer textarea')).find(field=>field.value===body)?.form?.requestSubmit()}});return true}
   try{
+   if(!builtinNames.has(name)){
+    const path=`conversations/${source.conversation}/app-commands`
+    const {commands}=await call<{commands:AppCommand[]}>(path)
+    if(!source.active())return true
+    const app=commands.find(command=>command.name===name)
+    if(app){
+     const intent=await commandIntent(p.user.id,JSON.stringify([source.conversation,app.app,body]))
+     if(!source.active())return true
+     const reply=await call<{appName:string;text:string}>(path,{app:app.app,name,text:args,intent:intent.value.intent})
+     intent.complete()
+     if(source.active()){saved();setPrompt({active:source.active,title:reply.appName+' · Only visible to you',text:reply.text})}
+     return true
+    }
+    setPrompt({active:source.active,title:'Unknown command',text:`/${name} is unavailable in this conversation. Nothing was posted.`,confirmLabel:'Send as a message',confirm:async()=>{literal.current=body;setPrompt(null);Array.from(document.querySelectorAll<HTMLTextAreaElement>('.composer textarea')).find(field=>field.value===body)?.form?.requestSubmit()}});return true
+   }
    if(name==='remind'){p.remind(body,saved);return true}
    if(name==='shrug')return false // Composer adds the shrug before saving the send intent.
    if(name==='huddle'||name==='gif'){setPrompt({title:name==='huddle'?'Calls are unavailable':'GIF search is unavailable',text:name==='huddle'?'This installation has no calling service. No call was created.':'This installation has no GIF provider. No message was posted.'});return true}
@@ -77,9 +91,9 @@ export function useCommands(p:Props){
      intent.complete();saved();await p.refresh();await p.open(c.id)
     },saved);return true
    }
-  }catch(error){if(!p.signal.aborted)setPrompt({title:'Command was not run',text:error instanceof Error?error.message:'The command could not be completed.'})}
+  }catch(error){if(source.active())setPrompt({active:source.active,title:builtinNames.has(name)?'Command was not run':'Command unavailable',text:error instanceof Error?error.message:'The command could not be completed.'})}
   return true
  }
- const notice=prompt&&!p.signal.aborted?<section className="notice-error command-result" aria-label="Command result"><div><strong>{prompt.title}</strong><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{prompt.text}</p>{prompt.confirm&&<button className="soft-button" disabled={busy} onClick={()=>{setBusy(true);void prompt.confirm!().catch(error=>{if(!p.signal.aborted)setPrompt({title:'Command was not run',text:error instanceof Error?error.message:'Please try again.'})}).finally(()=>setBusy(false))}}>{busy?'Working…':prompt.confirmLabel??'Confirm'}</button>}<button className="text-button" disabled={busy} onClick={()=>setPrompt(null)}>Close</button></div></section>:null
+ const notice=prompt&&!p.signal.aborted&&(!prompt.active||prompt.active())?<section className="notice-error command-result" aria-label="Command result"><div><strong>{prompt.title}</strong><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{prompt.text}</p>{prompt.confirm&&<button className="soft-button" disabled={busy} onClick={()=>{setBusy(true);void prompt.confirm!().catch(error=>{if(!p.signal.aborted)setPrompt({title:'Command was not run',text:error instanceof Error?error.message:'Please try again.'})}).finally(()=>setBusy(false))}}>{busy?'Working…':prompt.confirmLabel??'Confirm'}</button>}<button className="text-button" disabled={busy} onClick={()=>setPrompt(null)}>Close</button></div></section>:null
  return {run,notice}
 }

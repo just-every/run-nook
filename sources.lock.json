@@ -1273,7 +1273,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "35b9c5601ef0cbfc4f6cd962616db8e9908e7bf00f05cb8a4d940d8622b4c5b9",
+      "sha256": "761db685894597c70e6aee3f51fbcee306742654e70f576a197317916b2562a7",
       "executable": false
     },
     "migrations/0001_workspace.sql": {
@@ -1622,6 +1622,10 @@
     },
     "migrations/0108_business_retired.sql": {
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
+      "executable": false
+    },
+    "migrations/0109_app_commands.sql": {
+      "sha256": "7eca58bdf7bb395e0748b50f2e50c99e5f7349a5f96759e7cf98af5f03c5c143",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -5601,7 +5605,7 @@
       "executable": false
     },
     "src/chat/Composer.tsx": {
-      "sha256": "3301c6ff568364a11b78879c196e1ab6875c244f9764fd15ae393fe3d043d12a",
+      "sha256": "a6c790fa35e1b7bb9c1e8def90cdb72517bcfaceee6df479a8d0dd2da6012076",
       "executable": false
     },
     "src/chat/composition/composition.css": {
@@ -5621,7 +5625,7 @@
       "executable": false
     },
     "src/chat/composition/useCompositionDelivery.ts": {
-      "sha256": "3227add33103cd4ec42712c139584bc401ef5480f7d2e1a4442624222d59966e",
+      "sha256": "ed5b50d567065194d8424c6a6ec7122021724db8eaae0d397811195a2bc76bc0",
       "executable": false
     },
     "src/chat/composition/useFormatting.ts": {
@@ -5829,7 +5833,7 @@
       "executable": false
     },
     "src/ChatScreen.tsx": {
-      "sha256": "6f48864123cbc9376423addc60664b43845f1ec7a5569ae34d8670343b634ec5",
+      "sha256": "4b90ed9e5f7ec51a416ccdf63c2fc3a9823b4ddc28a84b43e5050bb4aed4a791",
       "executable": false
     },
     "src/client.tsx": {
@@ -5905,11 +5909,11 @@
       "executable": false
     },
     "src/commands/BuiltinSuggestions.tsx": {
-      "sha256": "b29c544a9225d6493e574bc32ab2ef82ade0846274348e469cec7b1eebdbfae6",
+      "sha256": "5e2f81bbcabc15cd282c64dbd4ee3a090b907641764175d5d1e8e91ff8e422a0",
       "executable": false
     },
     "src/commands/catalog.ts": {
-      "sha256": "b0cdc8134688beb84b065be4ad725d2c5bf3ee31e5affcc91b70a22cc99feb1f",
+      "sha256": "94114fb73054b9058568e260ebbf28d721925c048c76d317d3de1bcc4113d222",
       "executable": false
     },
     "src/commands/intents.ts": {
@@ -5917,7 +5921,7 @@
       "executable": false
     },
     "src/commands/useCommands.tsx": {
-      "sha256": "473a8751db1eb3b3f155cbdf2bebd8765adc24497a9ec16a770663bf719937fc",
+      "sha256": "c7e3d5c1f6fd6a6ee10e827c79fcf6bfb81140aaf188463507b9e7e69258b6fb",
       "executable": false
     },
     "src/demo.ts": {
@@ -6973,15 +6977,23 @@
       "executable": false
     },
     "src/notification-apps/archive.mjs": {
-      "sha256": "fb148982ac33f38ab753d5be5712a6b80b0cc3466631e19bca770c05f8f5b916",
+      "sha256": "b082b4fb6a9a0c5746994c552fee41771a3d04c1ffc3cf505c6091be750b58b6",
       "executable": false
     },
     "src/notification-apps/body.ts": {
-      "sha256": "bc2efeb6ff5e43326001e0d9e3728c3e17b801581952da73674bb370db472676",
+      "sha256": "5ef70997a482049a990b42aa83d20a4f7dfe60a5fbdaea44d924173dd75fa729",
+      "executable": false
+    },
+    "src/notification-apps/CommandRegistration.tsx": {
+      "sha256": "92a09fb8e4736ea9278f8b5d791ecca3714e4adfa3e08bfde4110be65608d208",
+      "executable": false
+    },
+    "src/notification-apps/commands.ts": {
+      "sha256": "d82398d6dd9d265134ff37a4690d9d7dceb1b96111387dc36162fc0a7b749b9d",
       "executable": false
     },
     "src/notification-apps/context.ts": {
-      "sha256": "3cc64baf1738da91014e38684bbacf35d2b3d5c91bac0ebafbba5e6c85cf6317",
+      "sha256": "92617e619b8e98bdad9c173d614b927379c4639cc5e6ceee4f35cbc47d2f56b5",
       "executable": false
     },
     "src/notification-apps/door.ts": {
@@ -6993,7 +7005,7 @@
       "executable": false
     },
     "src/notification-apps/manage.ts": {
-      "sha256": "d9fc329cdaee8e9b235817ab9dc84d6b3f55cfc04acd7bc987732e88a2c5861d",
+      "sha256": "4ada62373a2e472f9358bae20cea4d5e421119fa4fb5ce30491d6de622c09963",
       "executable": false
     },
     "src/notification-apps/message-reads.ts": {
@@ -7001,7 +7013,7 @@
       "executable": false
     },
     "src/notification-apps/NotificationApps.tsx": {
-      "sha256": "39ad208ab4bbe1f311b518de565cecdc2146e83bd4057799be9e463be957d82f",
+      "sha256": "abfafb757407af393b93f6d816ad0b645d62881c41d002c13cf58edb5010c0bb",
       "executable": false
     },
     "src/notification-apps/public.ts": {
@@ -7597,7 +7609,7 @@
       "executable": false
     },
     "src/server.ts": {
-      "sha256": "2dc0213e19e395964a1adf52be52e5aecc4a77f59edb8d07fa430ea5c59350fc",
+      "sha256": "3bce886185a4dd1cf96b8d70cf95627e68ba4e893b1650f72fdaba45d88755a3",
       "executable": false
     },
     "src/site/contract-context.ts": {
@@ -7781,7 +7793,7 @@
       "executable": false
     },
     "src/team/erasure/graph.ts": {
-      "sha256": "34732627379da7b4cbc869ccd8f797ee2f0cb630c1ee63587a66955def460e0e",
+      "sha256": "6b1832e96ff57f1db1f933f61591c63e77cd23ea0dbe67a7e090c0346e5a24ec",
       "executable": false
     },
     "src/team/erasure/identity.ts": {
@@ -7985,7 +7997,7 @@
       "executable": false
     },
     "src/team/TeamBindings.tsx": {
-      "sha256": "cd68e447907b00badbcd291862e3fa95bf6c1d87e72b92dea7c6a0a0dc3a43eb",
+      "sha256": "8f99254d400bc889cb1fc354dc254e4229a945b9bb94976f2bcb9fd3d502f48b",
       "executable": false
     },
     "src/team/TeamPanel.tsx": {

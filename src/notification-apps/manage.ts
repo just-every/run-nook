@@ -1,3 +1,4 @@
+import {registerCommand} from './commands'
 import {sealSigning} from './signing'
 import type {Context} from '../platform/storage/context'
 import {fail,text} from '../family/team-chat/domain'
@@ -8,9 +9,10 @@ import {audit} from './context'
 const approver=`EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=? AND o.status='active' AND o.role IN ('owner','admin') AND ${fullMember('o.id')})`
 export async function manageApps(c:Context,method:string,p:string[],input:Record<string,unknown>){
  if(p[1]!=='notification-apps')return null
+ if(p.length===4&&p[3]==='commands'&&method==='POST')return registerCommand(c,p[2],input)
  if(p.length===2&&method==='GET'){
   if(!await c.one(`SELECT 1 WHERE ${approver}`,[c.uid]))fail(403,'Only owners and admins list app approvals')
-  return {approvals:await c.rows('SELECT app.id,app.name,app.conversation,app.creator,app.created,app.state,app.ended,room.name AS channelName FROM nook_notification_apps app JOIN nook_conversations room ON room.id=app.conversation WHERE EXISTS(SELECT 1 FROM nook_members m WHERE m.conversation=app.conversation AND m.user=?) ORDER BY app.created DESC',[c.uid])}
+  return {approvals:await c.rows('SELECT app.id,app.name,app.conversation,app.creator,app.created,app.state,app.ended,room.name AS channelName,(SELECT group_concat(cmd.name,\', \') FROM nook_app_commands cmd WHERE cmd.app=app.id) AS commands FROM nook_notification_apps app JOIN nook_conversations room ON room.id=app.conversation WHERE EXISTS(SELECT 1 FROM nook_members m WHERE m.conversation=app.conversation AND m.user=?) ORDER BY app.created DESC',[c.uid])}
  }
  if(p.length===2&&method==='POST'){
   if(!await c.one(`SELECT 1 WHERE ${approver}`,[c.uid]))fail(403,'Only owners and admins approve apps')

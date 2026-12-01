@@ -532,6 +532,12 @@
       "name": "0108_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0109_app_commands.sql",
+      "sha256": "7eca58bdf7bb395e0748b50f2e50c99e5f7349a5f96759e7cf98af5f03c5c143",
+      "sql": "-- A command and its outbound-only signing secret belong to one approval.\nCREATE TABLE nook_app_commands (\n app TEXT NOT NULL REFERENCES nook_notification_apps(id) ON DELETE CASCADE,\n conversation TEXT NOT NULL, name TEXT NOT NULL, endpoint TEXT NOT NULL, signing TEXT NOT NULL,\n PRIMARY KEY(conversation,name)\n);\nCREATE INDEX nook_app_commands_approval ON nook_app_commands(app);\nCREATE TRIGGER nook_app_commands_exit AFTER UPDATE OF state,creator ON nook_notification_apps\n WHEN NEW.state <> 'active' OR NEW.creator IS NULL BEGIN\n DELETE FROM nook_app_commands WHERE app=NEW.id;\nEND;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

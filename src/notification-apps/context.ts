@@ -7,8 +7,8 @@ import {channelWritable} from '../team/channel-policy'
 import {fail} from '../family/team-chat/domain'
 export type Approval={id:string;name:string;conversation:string;creator:string|null;state:string;hash:string}
 export const available=`EXISTS(SELECT 1 FROM nook_notification_apps app JOIN nook_notification_secrets secret ON secret.app=app.id JOIN nook_conversations room ON room.id=app.conversation WHERE app.id=? AND app.state='active' AND secret.hash=? AND room.kind IN ('channel','private') AND NOT EXISTS(SELECT 1 FROM nook_import_channels ch JOIN nook_imports j ON j.id=ch.job WHERE ch.conversation=room.id AND (j.state<>'complete' OR NOT (${publishedImport}))))`
-export function audit(c:Pick<Context,'sql'>,app:string,channel:string,actor:string|null,kind:string,outcome='confirmed',source=''){
- return c.sql('INSERT INTO nook_audit VALUES(?,?,?,?,?,?,?,?,?,?)',crypto.randomUUID(),actor,'notification-app:'+app,Date.now(),'notification-app.'+kind,channel,1,kind+(source?': '+source:''),outcome,1)
+export function audit(c:Pick<Context,'sql'>,app:string,channel:string,actor:string|null,kind:string,outcome='confirmed',source='',id=crypto.randomUUID()){
+ return c.sql('INSERT INTO nook_audit VALUES(?,?,?,?,?,?,?,?,?,?)',id,actor,'notification-app:'+app,Date.now(),'notification-app.'+kind,channel,1,kind+(source?': '+source:''),outcome,1)
 }
 // Deliberately no person session and no arbitrary conversation access. All SQL
 // snapshots use the exact approval and installation-keyed token hash.

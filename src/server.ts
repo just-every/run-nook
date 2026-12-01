@@ -8,6 +8,7 @@ import {recapRoute} from './recaps/server'
 import {aiRoute} from './ai-search/server'
 import {isAppRequest,appRequest} from './notification-apps/door'
 import {isWebhookRequest,webhookRequest} from './notification-apps/webhook'
+import {channelCommands} from './notification-apps/commands'
 import {manageApps} from './notification-apps/manage'
 import {noteRoute} from './notes/route'
 import {mattermostEmojiRoute} from './imports/mattermost-emoji'
@@ -82,6 +83,7 @@ api.all('/api/*', async c => {
  const forwarded=await forwardingRoute(session,req.method,p,input as Record<string,unknown>);if(forwarded)return c.json(forwarded)
  const recap=await recapRoute(session,req.method,p,input as Record<string,unknown>);if(recap)return c.json(recap)
  const ai=await aiRoute(session,req.method,p,input as Record<string,unknown>);if(ai)return c.json(ai)
+ if(action==='conversations'&&p.length===4&&sub==='app-commands')return c.json(await channelCommands(session,id,req.method,input as Record<string,unknown>))
  const apps=await manageApps(session,req.method,p,input as Record<string,unknown>);if(apps)return c.json(apps)
  const tokens=await tokenRoute(session,req.method,p,input as Record<string,unknown>);if(tokens)return c.json(tokens)
  if(action==='messages'&&id&&sub==='broadcast-recipients'&&p.length===4&&req.method==='GET')return c.json(await broadcastRecipients(session,id,url.searchParams.get('after')??''))
