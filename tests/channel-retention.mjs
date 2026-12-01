@@ -18,6 +18,7 @@ test('NOOK-038 previews channel retention and the restarted alarm erases due con
  const member=await app.invite('reader',room.id)
  const other=await post('/api/conversations',{kind:'channel',name:'Keep this history'})
  const outsider=await app.invite('outsider',other.id)
+ const unreadable=await post('/api/conversations',{kind:'private',name:'Private without owner'},member.cookie)
  const dm=await post('/api/conversations',{kind:'dm',name:'Direct',participants:[member.user.id]})
  const policy=`/api/channels/${room.id}/retention`,history=`/api/conversations/${room.id}/messages`
  const preview=(days,cookie=ownerCookie)=>post(policy,{days},cookie)
@@ -32,6 +33,7 @@ test('NOOK-038 previews channel retention and the restarted alarm erases due con
   await save(1,'unused',actor.cookie,403)
  }
  await call(policy,'GET',undefined,'',401)
+ await call(`/api/channels/${unreadable.id}/retention`,'POST',{days:1},ownerCookie,403)
  await call(`/api/channels/${dm.id}/retention`,'POST',{days:1},ownerCookie,403)
  await call(policy,'POST',{days:1.5},ownerCookie,400)
  await save(1,undefined,ownerCookie,400)
@@ -49,7 +51,7 @@ test('NOOK-038 previews channel retention and the restarted alarm erases due con
 
  // Only the fixture ages stored posts. Every write, preview and assertion of
  // visibility goes through the same application doors participants use.
- const expiry=Date.now()+60_000
+ const expiry=Date.now()+10_000
  await db.prepare('UPDATE nook_messages SET created=? WHERE id IN (?,?,?)')
   .bind(new Date(expiry-day).toISOString(),old.id,keep.id,direct.id).run()
  const review=await preview(1)
@@ -70,8 +72,9 @@ test('NOOK-038 previews channel retention and the restarted alarm erases due con
  const current=await preview(1)
  assert.deepEqual(await save(1,current.token),{days:1,version:3})
  assert.ok((await get(history,member.cookie)).some(row=>row.id===old.id&&!row.deleted))
- // Reload the emitted Worker at the exact expiry boundary. The persisted
- // alarm must erase the data without a client opening chat or nudging the hub.
+ // Reload the emitted Worker at the exact expiry boundary. Depending on when
+ // the first hint ran, the persisted alarm is either an immediate wakeup or
+ // one already armed for the fixture's expiry time on the host clock.
  await app.restartAt(expiry)
  const bucket=await app.mf.getR2Bucket('FILES')
  await until(async()=>await bucket.head(object.object_key)===null,'expired attachment bytes removed by the alarm')

@@ -8189,7 +8189,7 @@
       "executable": false
     },
     "tests/channel-retention.mjs": {
-      "sha256": "87ed308238a20ed519a14caaa18864afd4cd237b4ce8e1b29f5079f7e6d702f8",
+      "sha256": "4f76cdee3ea4384e9efcb6bafd7cd6059677d8ae98f2e9207e80caaf21a68ec5",
       "executable": false
     },
     "tests/cloudflare-account.mjs": {
