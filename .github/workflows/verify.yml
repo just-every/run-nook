@@ -1,7 +1,6 @@
 name: Verify
 on:
   push:
-  pull_request:
   schedule:
     # Twice weekly, within the fleet's 02:00-08:00 UTC window.
     - cron: '17 3 * * 1,4'
@@ -9,60 +8,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: verify-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.event.pull_request.number || github.ref }}
+  group: verify-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
-  plan:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      skip: ${{ steps.reuse.outputs.skip }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - id: reuse
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          WF_REF: ${{ github.workflow_ref }}
-        run: |
-          set -euo pipefail
-          wf="${WF_REF%@*}"; wf="${wf##*/}"
-          # Only the newest same-repository push of this workflow is evidence.
-          # PR merge refs, subset dispatches and this run cannot authorize reuse.
-          newest_push() {
-            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$1&event=push&per_page=100" \
-              --jq "[.workflow_runs[] | select(.head_repository.full_name == \"$GITHUB_REPOSITORY\" and .id != $GITHUB_RUN_ID)] | max_by(.id) | select(. != null) | \"\(.status) \(.conclusion)\"" || true
-          }
-          green() { [ "$(newest_push "$1")" = "completed success" ]; }
-          skip=false
-          if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ] && green "$GITHUB_SHA"; then skip=true; fi
-          # Tag doors must still run the release/installer journeys, even on an unchanged tree.
-          if [ "$skip" = false ] && [ "$EVENT" = push ] && [[ "$REF" == refs/heads/* ]] && parent=$(git rev-parse -q --verify HEAD~1) \
-             && [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'HEAD~1^{tree}')" ] && green "$parent"; then skip=true; fi
-          if [ "$EVENT" = pull_request ] && [ "$SAME_REPO" = true ]; then
-            for _ in $(seq 1 50); do
-              state=$(newest_push "$PR_HEAD")
-              case "$state" in
-                'completed success') skip=true; break ;;
-                ''|completed\ *) break ;;
-                *) sleep 30 ;;
-              esac
-            done
-          fi
-          echo "skip=$skip" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: plan
-    if: needs.plan.outputs.skip != 'true' && (github.event_name == 'push' || github.event_name == 'pull_request')
+    if: github.event_name == 'push'
     uses: ./.github/workflows/verify-stage.yml
     with:
       browser: false
@@ -70,9 +20,9 @@ jobs:
       upload-build: true
 
   fast:
-    needs: [plan, build]
+    needs: build
     name: verify (${{ matrix.stage }})
-    if: needs.plan.outputs.skip != 'true' && (github.event_name == 'push' || github.event_name == 'pull_request')
+    if: github.event_name == 'push'
     strategy:
       fail-fast: false
       matrix:
@@ -114,9 +64,8 @@ jobs:
       timeout: 30
 
   slow:
-    needs: plan
     name: verify (${{ matrix.stage }})
-    if: needs.plan.outputs.skip != 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     strategy:
       fail-fast: false
       matrix:
@@ -135,24 +84,21 @@ jobs:
       timeout: 120
 
   installer:
-    needs: plan
     name: verify (installer)
-    if: needs.plan.outputs.skip != 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/verify-stage.yml
     with:
       command: pnpm build:app && pnpm test:runtime --suite=installer
 
 
   verify:
-    needs: [plan, build, fast, slow, installer]
+    needs: [build, fast, slow, installer]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 1
     steps:
-      - name: Require the plan and every applicable stage
+      - name: Require every applicable stage
         env:
-          PLAN: ${{ needs.plan.result }}
-          SKIP: ${{ needs.plan.outputs.skip }}
           BUILD: ${{ needs.build.result }}
           FAST: ${{ needs.fast.result }}
           SLOW: ${{ needs.slow.result }}
@@ -161,9 +107,7 @@ jobs:
           REF: ${{ github.ref }}
         run: |
           set -euo pipefail
-          test "$PLAN" = success
-          if [ "$SKIP" = true ]; then exit 0; fi
-          if [ "$EVENT" = push ] || [ "$EVENT" = pull_request ]; then
+          if [ "$EVENT" = push ]; then
             test "$BUILD" = success
             test "$FAST" = success
           fi
