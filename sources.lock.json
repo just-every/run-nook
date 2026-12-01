@@ -2753,7 +2753,7 @@
       "executable": false
     },
     "src/app-style/conversation.css": {
-      "sha256": "644c83dbb7ddbae056e7554b9731a81bf8f0f43a67574d7cf69f35db6b3890a7",
+      "sha256": "70c63ab950adc05211c093e51a051c52749d7c86eef767094c14b66dce8e6b72",
       "executable": false
     },
     "src/app-style/dialogs.css": {
@@ -5693,7 +5693,7 @@
       "executable": false
     },
     "src/chat/MessageRow.tsx": {
-      "sha256": "fcae24108acb9a44d8b415f983a7c52b1dbee512ed3946fb44809711af569897",
+      "sha256": "4def64bbde8a369bf335d05f330211e86b44d99c9c84fd9743a829efdf49c786",
       "executable": false
     },
     "src/chat/Navigation.tsx": {
@@ -5789,7 +5789,7 @@
       "executable": false
     },
     "src/chat/types.ts": {
-      "sha256": "49a2d864d918799418328d1caea12e5ddd50af337b03f58ca18f83c81ac7568f",
+      "sha256": "373b4bdb1fd65f3140be6e868afc4446a735894050fd74dd736b3a98a823672f",
       "executable": false
     },
     "src/chat/useAttachmentUpload.ts": {
@@ -5829,7 +5829,7 @@
       "executable": false
     },
     "src/ChatScreen.tsx": {
-      "sha256": "6f48864123cbc9376423addc60664b43845f1ec7a5569ae34d8670343b634ec5",
+      "sha256": "ab7de110ee09a41a9a4cc3bd1e9d37fb421f17421c3992fa617a672cf0edbef7",
       "executable": false
     },
     "src/client.tsx": {
@@ -7269,11 +7269,11 @@
       "executable": false
     },
     "src/platform/storage/workspace-signature.ts": {
-      "sha256": "889f2cfc7034ec149d87a6aa6f4f92d0f5127bf0b28e961bbbc7c81e683f9d8e",
+      "sha256": "ce8e79c24d48aacfa87f24b35219a2e151be19ee899bf74b63ed18ca43f6749e",
       "executable": false
     },
     "src/platform/storage/workspace.ts": {
-      "sha256": "627237955f982723b3045abf6583bde12480c432a78d2e32442e2e82657e8bdf",
+      "sha256": "30c402793abe60aab63af20e22073cb242f5e733837578651ec0f36303e46203",
       "executable": false
     },
     "src/portability/download.ts": {
@@ -7597,7 +7597,7 @@
       "executable": false
     },
     "src/server.ts": {
-      "sha256": "2dc0213e19e395964a1adf52be52e5aecc4a77f59edb8d07fa430ea5c59350fc",
+      "sha256": "8c263f59589304f492ff32a84cf30b6790ce7bc7c8fd9435a9f058ea3eddcdad",
       "executable": false
     },
     "src/site/contract-context.ts": {
@@ -7781,7 +7781,7 @@
       "executable": false
     },
     "src/team/erasure/graph.ts": {
-      "sha256": "34732627379da7b4cbc869ccd8f797ee2f0cb630c1ee63587a66955def460e0e",
+      "sha256": "2b2275653218a161e6a5bc14532bb7be59bff9f988be781066e1d23506232ff3",
       "executable": false
     },
     "src/team/erasure/identity.ts": {
@@ -7985,7 +7985,7 @@
       "executable": false
     },
     "src/team/TeamBindings.tsx": {
-      "sha256": "cd68e447907b00badbcd291862e3fa95bf6c1d87e72b92dea7c6a0a0dc3a43eb",
+      "sha256": "1d99b55b272383cf1aaa10f63cbc7d09aa105aea671cb7eb80f6bfa55ee69db2",
       "executable": false
     },
     "src/team/TeamPanel.tsx": {
