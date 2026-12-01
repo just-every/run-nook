@@ -26,7 +26,7 @@ import {defaultChannels,updateDefaultChannels} from './default-channels.server'
 import {browseChannels,joinChannel} from './channels.server'
 import {channelDetails,updateChannel,transferChannel,archiveChannel,leaveChannel} from './channel-lifecycle.server'
 import {reactions,react,reactionActors} from './reactions.server'
-import {prepareInvitation,teamDirectory,regrant,removeAccess,cancelPreparation} from './invitations.server'
+import {prepareInvitation,teamDirectory,regrant,removeAccess,cancelPreparation,invitationRequests,requestInvitation,reviewInvitationRequest} from './invitations.server'
 import {previewBulk,sendBulk,resendInvitation} from './bulk-invitations.server'
 import {preview} from './preview.server'
 import {listSaved,save,deleteSaved,pins,pin,deletePin,messageCollections} from './saved.server'
@@ -45,6 +45,10 @@ export async function teamRoute(c:Context,request:Request,input:Record<string,an
  if(url.pathname==='/api/personal/workspace'){if(method==='GET')return Response.json(await personalWorkspace(c));if(method==='POST')return Response.json(await updatePersonalWorkspace(c,input))}
  if(url.pathname==='/api/profile'){if(method==='GET')return Response.json(await readProfile(c,url.searchParams.get('user')??c.uid));if(method==='POST')return Response.json(await writeProfile(c,input))}
  if(url.pathname==='/api/people'&&method==='GET')return Response.json(await listPeople(c,url.searchParams))
+ if(url.pathname==='/api/people/invitation-requests'){
+  if(method==='GET')return Response.json(await invitationRequests(c,false,url.searchParams.get('before')))
+  if(method==='POST')return Response.json(await requestInvitation(c,input))
+ }
  if(url.pathname==='/api/profile/fields'){if(method==='GET')return Response.json(await listFields(c));if(method==='POST')return Response.json(await writeFields(c,input))}
  if(parts.length===4&&parts[1]==='conversations'&&parts[3]==='mark-unread'&&method==='POST')return Response.json(await markUnread(c,parts[2]))
  if(url.pathname==='/api/files'&&method==='GET')return Response.json(await listFiles(c,Object.fromEntries(url.searchParams)))
@@ -95,6 +99,8 @@ export async function teamRoute(c:Context,request:Request,input:Record<string,an
  if(parts[1]==='erasures'&&parts.length===3&&method==='GET')return Response.json(await receipt(c,parts[2]))
  if(parts[1]==='erasures'&&parts.length===4&&parts[3]==='resume'&&method==='POST')return Response.json(await advance(c,parts[2]))
  if(url.pathname==='/api/team'&&method==='GET')return Response.json(await teamDirectory(c))
+ if(url.pathname==='/api/team/invitation-requests'&&method==='GET')return Response.json(await invitationRequests(c,true,url.searchParams.get('before')))
+ if(parts.length===4&&parts[1]==='team'&&parts[2]==='invitation-requests'&&method==='PATCH')return Response.json(await reviewInvitationRequest(c,request,parts[3],input))
  if(url.pathname==='/api/team/invitations'&&method==='POST')return Response.json(await prepareInvitation(c,input))
  if(url.pathname==='/api/team/invitations/preview'&&method==='POST')return Response.json(await previewBulk(c,input))
  if(url.pathname==='/api/team/invitations/bulk'&&method==='POST')return Response.json(await sendBulk(c,request,input))

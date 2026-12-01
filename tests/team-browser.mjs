@@ -28,6 +28,25 @@ export async function runTeamBrowser({browser,origin,ownerCookie,destination}){
    await clickMessageAction(row.getByRole('button',{name:/^Add 👍 reaction/}));await row.getByRole('button',{name:/^Remove 👍 reaction/}).waitFor();await row.getByAltText('team-preview.png',{exact:true}).waitFor();assert.equal(await row.getByAltText('team-preview.png',{exact:true}).evaluate(img=>img.complete&&img.naturalWidth>0),true);
    await member.reload();await member.locator('.message').filter({hasText:'Ready to work together'}).getByRole('button',{name:/^Remove 👍 reaction/}).waitFor();
    assert.equal(await member.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await member.screenshot({path:join(destination,`team-journey-${width}.png`),fullPage:true});
+   const requested='Requested '+stamp;
+   await member.goto(origin+'/app?view=people');
+   const ownRequests=member.getByRole('region',{name:'Invitation requests',exact:true});
+   await ownRequests.getByRole('button',{name:'Request an invitation',exact:true}).click();
+   await ownRequests.getByLabel('Invitee name',{exact:true}).fill(requested);
+   await ownRequests.getByLabel('Invitee email',{exact:true}).fill(`request-ui-${stamp}@example.test`);
+   await ownRequests.getByRole('button',{name:'Submit request',exact:true}).click();
+   const ownRow=ownRequests.getByRole('listitem').filter({hasText:requested});
+   await ownRow.getByText('Awaiting review',{exact:true}).waitFor();
+   const queue=owner.getByRole('region',{name:'Invitation requests',exact:true});
+   await queue.getByRole('button',{name:'Refresh requests',exact:true}).click();
+   await queue.getByRole('listitem').filter({hasText:requested}).getByRole('button',{name:'Review request',exact:true}).click();
+   const grant=queue.getByRole('group',{name:'Channels for '+requested,exact:true});
+   await grant.getByRole('checkbox',{name:review.name,exact:true}).check();
+   await queue.getByRole('button',{name:'Approve and send invitation',exact:true}).click();
+   await queue.getByText('Invitation approved and sent.',{exact:true}).waitFor();
+   await ownRequests.getByRole('button',{name:'Refresh requests',exact:true}).click();
+   await ownRow.getByText('Approved',{exact:true}).waitFor();
+   assert.equal(await member.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    const discover=await ownerContext.request.post(origin+'/api/conversations',{data:{name:'Discover '+stamp,kind:'channel'}});const publicChannel=await discover.json();await member.goto(origin+'/app?view=channels');const item=member.locator('.team-channel-list li').filter({hasText:publicChannel.name});
    await member.locator('.team-channels form button:enabled').waitFor();
    // Earlier paging fixtures legitimately put this new channel beyond page one.
@@ -39,7 +58,7 @@ export async function runTeamBrowser({browser,origin,ownerCookie,destination}){
    const prepare=await ownerContext.request.post(origin+'/api/team/invitations',{data:{email:guestEmail,role:'member',mode:'guest',scopes:[review.id]}});assert.equal(prepare.status(),200);assert.equal((await ownerContext.request.post(origin+'/auth/invite',{headers:{Origin:origin},data:{email:guestEmail,displayName:'Guest '+stamp,role:'member',returnTo:'/app?conversation='+review.id}})).status(),202);await accept(guest,guestEmail);
    await guest.getByLabel('Message '+review.name,{exact:true}).waitFor();assert.equal((await guestContext.request.get(origin+`/api/conversations/${channel.id}/messages`)).status(),403);assert.equal((await guestContext.request.get(origin+'/api/channels')).status(),403);await guest.screenshot({path:join(destination,`team-guest-${width}.png`),fullPage:true});
    const who=await (await memberContext.request.get(origin+'/api/me')).json();assert.equal((await ownerContext.request.post(origin+'/auth/operator/status',{headers:{Origin:origin},data:{operatorId:who.id,status:'inactive'}})).status(),200);await member.waitForURL(url=>url.pathname==='/signin');assert.equal(await member.getByText('Ready to work together',{exact:true}).count(),0);assert.equal((await memberContext.request.get(origin+'/auth/session')).status(),401);await member.screenshot({path:join(destination,`team-deactivated-${width}.png`),fullPage:true});
-   checks.push({width,status:'passed',flows:['owner UI actual Base invitation','provider link GET preview and one-use native confirmation','native image upload and inline private preview','reaction add and persistence','public unjoined directory and join','guest scope denial','existing client clears after deactivation'],credentialsCaptured:false});
+   checks.push({width,status:'passed',flows:['owner UI actual Base invitation','provider link GET preview and one-use native confirmation','People invitation request and status after Team approval','native image upload and inline private preview','reaction add and persistence','public unjoined directory and join','guest scope denial','existing client clears after deactivation'],credentialsCaptured:false});
   }finally{await Promise.all([ownerContext.close(),memberContext.close(),guestContext.close()])}
  }
  const report={checks,notificationEvidence:'Separate browser permission/constructor journey required; no OS toast observation claimed',runtime:'parent-owned actual Worker/D1/R2/React',resourcesClosed:true};await writeFile(join(destination,'team-browser-results.json'),JSON.stringify(report,null,2)+'\n');return report;

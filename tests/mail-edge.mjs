@@ -6,6 +6,7 @@ export const mailBindings={MAIL_PROVIDER:'rer',MAIL_FROM:'nook@example.test',MAI
 const edges=new Map();
 export function registerMailEdge(origin,edge){edges.set(origin,edge);return ()=>{if(edges.get(origin)===edge)edges.delete(origin)}}
 export function deliveredMail(origin){const edge=edges.get(origin);assert.ok(edge,'test runtime registered its mail provider edge');return edge.messages}
+export function setMailStatus(origin,status){const edge=edges.get(origin);assert.ok(edge,'test runtime registered its mail provider edge');edge.setStatus(status)}
 export function confirmationLink(origin,email){
  const message=deliveredMail(origin).findLast(message=>message.to.toLowerCase()===email.toLowerCase()&&message.text.includes('/auth/confirm?'));
  assert.ok(message,'fake provider accepted a message for the requested person');

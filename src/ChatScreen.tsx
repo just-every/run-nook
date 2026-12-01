@@ -14,6 +14,7 @@ import './notes/notes.css'
 import {ReadableExport} from './exit/ReadableExport'
 import {ProfileEditor} from './profiles/ProfileEditor'
 import {PeopleDirectory} from './profiles/PeopleDirectory'
+import {InvitationRequests} from './team/InvitationRequests'
 import {ProfileFieldSettings} from './profiles/FieldSettings'
 import {WorkspaceSettings} from './personal/WorkspaceSettings'
 import {useDeviceWorkspaces,WorkspacesMenu,WorkspacesSection,WorkspaceHandoffPrompt} from './workspaces/WorkspacesMenu'
@@ -137,7 +138,7 @@ function Workspace({initial}:{initial:InitialWorkspace}) {
      {route.view==='saved'&&<SavedView key={w.accessEpoch} user={w.user} conversations={w.conversations} revision={w.revision} privateSignal={w.privateSignal} onOpen={(id,focus,thread)=>void open(id,focus,thread)} onError={w.onError}/>}
      {route.view==='files'&&<FilesView key={w.accessEpoch} users={w.users} privateSignal={w.privateSignal} conversations={w.conversations} user={w.user} revision={w.revision} onOpen={(id,focus,thread)=>void open(id,focus,thread)} onError={w.onError}/>}
      {route.view==='search'&&<SearchView key={w.accessEpoch} users={w.users} privateSignal={w.privateSignal} conversations={w.conversations} user={w.user} query={route.q} revision={w.revision} onQuery={q=>navigate({q})} onOpen={(id,focus,thread)=>void open(id,focus,thread)} onError={w.onError}/>}
-     {route.view==='people'&&<section className="page-content"><div className="page-column"><PeopleDirectory userId={w.user.id} revision={w.revision} privateSignal={w.privateSignal} onSelect={person=>{if(person.id===w.user.id){nav('you');return}void openDirect(person,{conversations:w.conversations,request,signal:w.privateSignal,refresh:w.refresh,select}).catch(w.onError)}}/></div></section>}
+     {route.view==='people'&&<section className="page-content"><div className="page-column"><PeopleDirectory userId={w.user.id} revision={w.revision} privateSignal={w.privateSignal} onSelect={person=>{if(person.id===w.user.id){nav('you');return}void openDirect(person,{conversations:w.conversations,request,signal:w.privateSignal,refresh:w.refresh,select}).catch(w.onError)}}/>{canCreate&&!canManage&&!initial.localDevelopment&&<div className="team-surface"><InvitationRequests key={w.accessEpoch} request={request}/></div>}</div></section>}
     </HostPage>
     {route.view==='unreads'&&<AllUnreads key={w.accessEpoch} user={w.user} conversations={w.conversations} revision={w.revision} privateSignal={w.privateSignal} onOpen={(id,message,thread)=>void open(id,message,thread)} onError={w.onError} mark={unreadActions.mark} busy={unreadActions.busy}/>}
     {route.view==='threads'&&<ThreadsView onEditLast={message=>setDialog({kind:'edit',message})} key={w.accessEpoch} user={w.user} conversations={w.conversations} revision={w.revision} privateSignal={w.privateSignal} refresh={w.refresh} beginWrite={w.beginWrite} onOpen={(id,focus,thread)=>void open(id,focus,thread)} onError={w.onError}/>}
