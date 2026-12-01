@@ -609,7 +609,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "7d9a2aa446a2717f0e54cebdc925ad29f479434ff7429c21f3f4195e14a1825d",
+      "sha256": "132b9fc3521a9bd21fa51043d53c85a359d2603af9ffdf1840c5a93aca5bc9f3",
       "executable": false
     },
     ".gitignore": {
@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "b708e4877d7c80c63ca8cabc16b0ec6d41fbdca74c6f41fbbf281fc9af44eefe",
+      "sha256": "167aa65410314421e9358a397c4306c5fb4d6f909ece73d8abe7f1993700aa30",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1d9c414a7044c5594767fef74b56a429f9d09f5cd70f9ea99bed70c985ef27b8",
+      "sha256": "f24db4ba07ef54cdfe7383e8e8c2537fa86ae604f5973f0dfb9a1b0d1c6f6114",
       "executable": false
     },
     "DEMO.md": {
@@ -778,6 +778,10 @@
     },
     "docs/site.json": {
       "sha256": "dc25495e17f6422c8a7a6144e98541e7edac0fcbbd40ea799a1a161e04fd6e09",
+      "executable": false
+    },
+    "docs/teams-import.md": {
+      "sha256": "33f33d6e388402f123be64885e8cb52332471df4f8c11f1c127d7d1bca45121f",
       "executable": false
     },
     "docs/updating.md": {
@@ -6876,6 +6880,14 @@
       "sha256": "021377276bef5a816759850f6b046d3d616277ed8f827ae46a4aa3e6d3753200",
       "executable": false
     },
+    "src/imports/teams.d.mts": {
+      "sha256": "6ed5e2689eeb46311cda2d10ebdc48f9d5496e23d54726e02f8006b9f6296699",
+      "executable": false
+    },
+    "src/imports/teams.mjs": {
+      "sha256": "c386d7c9ee7d03c3b69f349b7032cb0d5c146c8c236c21fe0453dda2ab7abaa0",
+      "executable": false
+    },
     "src/imports/timestamps.d.mts": {
       "sha256": "2ab65bda1bbc3a0733cada7b1b423055f2caa144eb2c9aedb2ee80f1d7759a7f",
       "executable": false
@@ -8269,7 +8281,7 @@
       "executable": false
     },
     "tests/import-door-support.mjs": {
-      "sha256": "24add647609bc213c99f54aa3b9c4580ab5b55b3d0d89d34b3afe7e2cbeec9d1",
+      "sha256": "0757ebe695c0a8061027d2b29df7fc662ddd85ad907bff70f0744ddc18bfd605",
       "executable": false
     },
     "tests/import-fixture.mjs": {
@@ -8681,7 +8693,7 @@
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "1f8848c5670a7e3b4468fd3c5c0192b06c776eef9cda696a724dfff7db567e7a",
+      "sha256": "e1558304415dc50cc6652548d012cf9dac26daeabc0f22758bab27a8a3c1a405",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {

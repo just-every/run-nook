@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 87 | 52 | 140 |
+| Core | 1 | 88 | 51 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 104 | 54 | 159 |
+| Full target | 1 | 105 | 53 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -849,7 +849,7 @@ Core · target · **partial** · From NOOK-041 · Rules D-1
 
 #### NOOK-042 — Microsoft Teams migration
 
-Core · target · **missing** · Rules D-1 · Register R-8
+Core · target · **partial** · Rules D-1 · Register R-8
 
 **Requirement.** Import an authorized Microsoft Graph Teams extraction with paginated channel, chat and meeting-chat messages, replies, edits/deletions/reactions, users, membership/history-access limits and permitted SharePoint/OneDrive attachments. Record source IDs, timestamps, source tenant, export authority and omissions. Preview all mappings and count reconciliation; unknown historical audience stays unpublished. Source roles/meeting attendance never imply Nook admin or DM membership. Apply the same inert history, resumability, file accounting and safe batch undo guarantees as NOOK-041.
 
@@ -857,8 +857,8 @@ Core · target · **missing** · Rules D-1 · Register R-8
 1. Extract a real test tenant containing channels, private/shared channels, 1:1/group/meeting chats and protected files; page every source set, preview, import and verify counts, chronology and visibility.
 2. Revoke an export scope, interrupt/resume and undo without deleting later native work; show each omission.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `src/imports/teams.mjs`; `src/imports/formats.mjs`; `src/imports/DoorWizard.tsx`; `docs/teams-import.md`; `tests/teams-import.mjs`
+**Gap.** The offline channel door reviews identities, exact historical rosters and omissions, then imports read-only messages and replies. A synthetic saved Graph export exercises private access, no unread or Attention effects, stable retries, and guarded undo after a later native reply. Live tenant extraction, scope revocation, shared channels, chats and meeting chats, reaction and edit-history fidelity, and protected file bytes remain pending.
 
 #### NOOK-043 — Google Chat migration
 

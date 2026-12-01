@@ -18,7 +18,7 @@ export function importDoorClient({origin,owner,source='slack',users,transport=fe
   const response=await transport(base()+path,{method:action.startsWith('history')?'GET':'POST',headers:{Connection:'close',Origin:base(),Host:new URL(base()).host,cookie:actor.cookie,'X-Import-Source':source,...(namespace?{'X-Import-Namespace':namespace}:{}),'Content-Type':'application/json'},body:action.startsWith('history')?undefined:JSON.stringify(body)});
   const result=await response.json();assert.equal(response.status,status,`${path}: ${JSON.stringify(result)}`);return result;
  }
- async function inspect(bytes){const {inspectLocal}=await import('../src/imports/local-source.ts');return inspectLocal(new File([bytes],source==='campfire'?'source.tar.gz':'source.zip'),source,await users())}
+ async function inspect(bytes){const {inspectLocal}=await import('../src/imports/local-source.ts');return inspectLocal(new File([bytes],source==='teams'?'source.json':source==='campfire'?'source.tar.gz':'source.zip'),source,await users())}
  async function prepare(inspection,review){const {prepareLocal}=await import('../src/imports/local-source.ts');return prepareLocal(inspection.handle,review,owner.user.id,await users())}
  async function upload(packet){const bytes=Buffer.from(JSON.stringify(packet)),totalChunks=Math.ceil(bytes.length/65536);let uploadId;
   for(let index=0;index<totalChunks;index++){const chunk=bytes.subarray(index*65536,(index+1)*65536);const result=await request('uploads',{uploadId,name:source+'-reviewed-history.json',bundleSha256:hash(bytes),totalBytes:bytes.length,totalChunks,index,chunkSha256:hash(chunk),base64:chunk.toString('base64')},{namespace:packet.namespace});uploadId=result.uploadId}return uploadId;

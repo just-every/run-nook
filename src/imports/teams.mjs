@@ -88,6 +88,9 @@ export function inspectTeamsExport(bytes, localUsers = []) {
         function add(message, root = null) {
             check(object(message) && graphId(message.id) && (message.replyToId ?? null) === (root?.sourceRecord.microsoftTeams.id ?? null),
                 'invalid Graph reply relationship');
+            const identity = message.channelIdentity;
+            check(message.chatId == null && (identity == null || identity.teamId === channel.teamId && identity.channelId === channel.id),
+                'Graph message belongs to a different conversation');
             const parent = message.replyToId ?? null;
             const key = teamsMessageKey(namespace, id, message.id, parent);
             check(!seenMessages.has(key), 'duplicate Graph message or reply');
