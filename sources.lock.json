@@ -6121,7 +6121,7 @@
       "executable": false
     },
     "src/exit/policy.ts": {
-      "sha256": "02e2ac7afed4c7507f2206bf60c56b3a5c07ccb5c25e86e701c713d9c9c1d99a",
+      "sha256": "5f653eb506eb86f112e45da576c9fd9bb0863c2380e95d351e8747e49b908d84",
       "executable": false
     },
     "src/exit/readable-export.css": {
@@ -6245,7 +6245,7 @@
       "executable": false
     },
     "src/files/scanner.server.ts": {
-      "sha256": "da6e74e44ed5967f91b4f9779000bd945f1a234c18fe6ae4930eac960fb9572f",
+      "sha256": "211fe02c558f67a8f8a20aa1ff37441a2522894eec93c9a8ffb8d9b02acc950e",
       "executable": false
     },
     "src/files/server.ts": {
@@ -7181,11 +7181,11 @@
       "executable": false
     },
     "src/platform/portability-policy.mjs": {
-      "sha256": "1a9072cf4211b094b20845334d71472727b67028fd43118051683c75ff9e0408",
+      "sha256": "9472870c590102c8dee5aedd356690c83a3b1920f4647049aea14f5d6b7c39ea",
       "executable": false
     },
     "src/platform/portability.server.ts": {
-      "sha256": "ac4c3e7d86de2964a3e80598834a7268cba9fb074daaead35841aba01ee679cd",
+      "sha256": "abd72648b55d44c3435600a63710a0bab9118e2c1ed3e2f6a1f5fddd58fd02a0",
       "executable": false
     },
     "src/platform/repository.server.ts": {
@@ -7237,7 +7237,7 @@
       "executable": false
     },
     "src/platform/storage/live.ts": {
-      "sha256": "6490fb649c49da7dca610058b361944898126cf13869207879dc1ad376d160d7",
+      "sha256": "36de315a9f358aa2deb14e98831409f143d6704b78f8367bcc02419a793e3a67",
       "executable": false
     },
     "src/platform/storage/message-statements.ts": {
@@ -7293,7 +7293,7 @@
       "executable": false
     },
     "src/portability/download.ts": {
-      "sha256": "00e3a4082e1ba5339ed13a68312c9ebcd5e7467f2041a4b75766e9e831a36c10",
+      "sha256": "eeb002ed061d9e538a76960c54cb783b16bd4fc0fa8e6780d26f0c00da755506",
       "executable": false
     },
     "src/portability/ExportScreen.tsx": {
@@ -8249,7 +8249,7 @@
       "executable": false
     },
     "tests/files.mjs": {
-      "sha256": "2c50cab1f64b065ccdde79b7b4ea26c60d03ab95bacb229476db7c4ac0b4f973",
+      "sha256": "41a2c70ad312b8f0df54aee5efeebab54cbd238880e199b22d354ead0bf43606",
       "executable": false
     },
     "tests/google-chat-import/browser.mjs": {

@@ -16,6 +16,7 @@ export const omissions=[
  {code:'held-data',reason:'Protected legal-hold copies are not available through ordinary membership export. No hold inventory or compliance access is implied.'},
  {code:'personal-state',reason:'Other people’s drafts, reads, notifications, saved items, reminders, schedules and private preferences are excluded. This format exports conversation history, not an operational backup.'},
  {code:'unattached-files',reason:'Staged/reserved uploads, expired unattached files and scheduled-message templates have no posted conversation context and are excluded. Only attached conversation files and their structural deletion tombstones are indexed.'},
+ {code:'attachment-scans',reason:'Attachments held by malware scanning are listed with their scan status and file bytes omitted.'},
  {code:'directory',reason:'Only participant display names and source identity mappings referenced in the selected conversations are included. Directory emails, custom profile values, statuses and presence are excluded.'},
  {code:'external-artifacts',reason:'Unsupported external artifacts and unavailable source file references are named on their imported message. External URLs are references only; Nook never fetches them during export.'},
  {code:'future-features',reason:'Workflow/app definitions and agent run history are not implemented in this Nook release and have no records to export. Integration credentials and raw source archives are excluded.'},

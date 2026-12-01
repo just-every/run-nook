@@ -53,13 +53,19 @@ async function verdict(env: StorageBindings, config: Scanner, row: ScanRow): Pro
  return 'scanning'
 }
 
-async function scan(env: StorageBindings, config: Scanner, id: string) {
+async function scan(env: StorageBindings, config: Scanner, id: string, armRetry = false) {
  const now = Date.now()
  // Lease the immutable object before outbound work. A crashed request can be
  // retried once the lease expires, and its late verdict cannot overwrite a retry.
  const row = await env.DB.prepare(`UPDATE nook_attachments SET scan_after=? WHERE id=? AND ${pending}
   AND scan_after<=? RETURNING id,object_key,size,sha256,scan_after`).bind(now + retryDelay,id,now,now).first<ScanRow>()
  if (!row) return
+ if (armRetry) {
+  // Use the durable work door after leasing, so the alarm cannot take the
+  // upload's first scan and a dropped broadcast hint cannot strand retries.
+  const hub = env.CHAT_HUB.get(env.CHAT_HUB.idFromName('workspace'))
+  await hub.fetch('https://hub/reminders',{method:'POST'}).catch(()=>undefined)
+ }
  const status = await verdict(env,config,row)
  if (status === 'scanning') return
  await env.DB.prepare(`UPDATE nook_attachments SET scan_status=?,scan_after=0
@@ -70,10 +76,10 @@ async function scan(env: StorageBindings, config: Scanner, id: string) {
 export async function scanUpload(c: Context, id: string) {
  const config = scanner(c.env)
  if (!config) return
- await c.hint()
  // Scan failures must leave the completed upload available for messaging as
  // pending metadata. The same durable queue also handles interrupted requests.
- try { await scan(c.env,config,id) } catch { console.error('Attachment scan could not be recorded') }
+ try { await scan(c.env,config,id,true) } catch { console.error('Attachment scan could not be recorded') }
+ await c.hint()
 }
 
 export async function drainAttachmentScans(env: StorageBindings) {

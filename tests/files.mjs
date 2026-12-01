@@ -3,6 +3,7 @@ import {importedPreviewFiles} from './file-preview-fixture.mjs'
 import {zipFixture} from './slack-import/fixture.mjs'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
+import {setTimeout as delay} from 'node:timers/promises'
 import {sourceDoor} from './import-fixture.mjs'
 import {eicar} from './scanner-edge.mjs'
 
@@ -30,7 +31,7 @@ export async function filesJourney({owner,registered,post,patch,get,request,chec
     for(const [name,bytes,expected] of [['clean',clean,'clean'],['eicar',eicar,'quarantined'],['outage',clean,'scanning']]){
      setScannerAvailable(name!=='outage');
      const filename=path+'-'+name+'.txt',intent=crypto.randomUUID();
-     const uploaded=path==='binary'?{file:await binary(bytes,filename,intent),retry:()=>binary(bytes,filename,intent)}:await multipart(bytes,filename);
+     const uploaded=path==='binary'?{file:await binary(bytes,filename,intent)}:await multipart(bytes,filename);
      const {file}=uploaded;
      if(expected!=='clean')held.push(file.id);
      assert.equal(file.scan_status,expected);
@@ -50,17 +51,36 @@ export async function filesJourney({owner,registered,post,patch,get,request,chec
      }
      await get(attachment+'/download',outsider.cookie,404);
      await get(attachment+'/preview',outsider.cookie,404);
+     if(expected==='quarantined'){
+      const archived=await post('/api/portability/exports',{},owner.cookie,409);
+      assert.equal(archived.data.error,'resolve_attachment_scan_holds_before_export');
+      await post('/api/portability/exports',{},recipient.cookie,401);
+     }
      if(expected==='scanning'){
       await restart();
       assert.equal((await get('/api/messages/'+message.id,recipient.cookie)).data.attachments[0].scan_status,'scanning');
-      await setScannerAvailable(true);
-      // Advance only the persisted retry lease; the ordinary idempotent upload
-      // door still has to rescan the private R2 object before it can be read.
+      setScannerAvailable(true);
+      const {frontier}=(await get(conversation+'/replay',recipient.cookie)).data;
+      // Advance only the retry clock. Both the alarm and the upload retry must
+      // obtain a fresh verdict for the same stored object.
       await sql(`UPDATE nook_attachments SET scan_after=0 WHERE id='${file.id}'`);
-      const retried=await uploaded.retry();
-      assert.equal(retried.id,file.id);
-      assert.equal(retried.scan_status,'clean');
-      assert.equal((await get('/api/messages/'+message.id,recipient.cookie)).data.attachments[0].scan_status,'clean');
+      if(path==='binary'){
+       const {data:reservation}=await post(conversation+'/uploads',{name:'wake-scanner.txt',mime:'text/plain',size:clean.length,sha256:createHash('sha256').update(clean).digest('hex'),intent:crypto.randomUUID()});
+       await patch('/api/attachments/'+reservation.id,{delete:true});
+      }else{
+       const retried=await uploaded.retry();
+       assert.equal(retried.id,file.id);
+       assert.equal(retried.scan_status,'clean');
+      }
+      let status;
+      for(let count=0;count<40;count++){
+       status=(await get('/api/messages/'+message.id,recipient.cookie)).data.attachments[0].scan_status;
+       if(status==='clean')break;
+       await delay(250);
+      }
+      assert.equal(status,'clean');
+      const update=(await get(conversation+'/replay?after='+frontier,recipient.cookie)).data;
+      assert.ok(update.events.some(event=>event.kind==='attachment-scan'&&event.object===message.id));
       assert.equal((await get(attachment+'/preview',recipient.cookie)).raw,clean.toString());
      }
     }
