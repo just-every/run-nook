@@ -19,6 +19,11 @@
           "label": "Install"
         },
         {
+          "slug": "adapting",
+          "source": "docs/adapting.md",
+          "label": "Adapting Nook"
+        },
+        {
           "slug": "your-team",
           "source": "docs/your-team.md",
           "label": "Your team"

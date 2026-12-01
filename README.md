@@ -91,6 +91,8 @@ trying Nook. To use your own email instead, stop the app with `rer dev --stop`, 
 This keeps the same owner ID and your local data. You can also run setup before
 the first dev launch to choose the local owner from the start.
 
+### Enter the local workspace
+
 `dev` starts the app with live reload and prints `RER_READY http://127.0.0.1:P`,
 `RER_SIGNED_IN` with the development owner email and an `RER_OPEN` link. Open that link on this
 computer and Nook opens signed in as the local owner through a local-only dev session. The
@@ -115,9 +117,17 @@ Use the [attachment scanner setup](OPERATIONS.md#attachment-scanning) to test
 downloads and previews of new chat uploads. New uploads stay pending until
 the installation's ClamAV scanner returns a verdict.
 
+Stop this checkout's app with:
+
 ```sh
 rer dev --stop
-rer verify             # the complete test suite
+```
+
+Run contributor verification in a clean checkout of your changes so the local
+workspace you just created stays available. See [Tests](OPERATIONS.md#tests).
+
+```sh
+rer verify
 ```
 
 On a hosted installation, only people the owner invites can join; a sign-in
@@ -223,6 +233,51 @@ and then `rer deploy` again; to remove the deployment, run
 [Updating and deploying](docs/updating.md). `rer release --repo . --output DIR --dry-run`
 runs the Base release checks, including the publication scan.
 
+## Start an existing checkout
+
+From the root of the branch you are adapting, use the checkout's own commands.
+With Node 22 or later already on PATH, install the launcher once and run:
+
+```sh
+npx -y @runeditrun/rer cli install
+export PATH="$HOME/.local/bin:$PATH"
+rer dev
+```
+
+If rer cannot fetch its toolchain and npm can reach your registry, install
+only the pinned tools whose downloads failed. These are the versions in this
+checkout's `package.json`. The fallback installs into a user cache and puts
+the tools first on PATH for this terminal.
+
+```sh
+mkdir -p "$HOME/.cache"
+nook_toolchain="$(mktemp -d "$HOME/.cache/nook-toolchain.XXXXXX")"
+npm install --prefix "$nook_toolchain" --no-save node@22.20.0 pnpm@10.12.4
+export PATH="$nook_toolchain/node_modules/.bin:$HOME/.local/bin:$PATH"
+rer dev
+```
+
+In a Linux container whose PID 1 does not reap children, setup can report
+“Your application is running locally failed” after claiming the first owner.
+Run rer with a child reaper such as Tini. It can finish the existing setup
+without a reset. Keep dev in the foreground under the reaper.
+
+```sh
+tini -s -- rer dev --foreground
+```
+
+In that environment, also prefix standalone `rer setup` and `rer verify`
+with `tini -s --`. Use the container's bundled Tini or install it with the
+distribution's package manager.
+
+`rer dev --foreground` stays attached for logs. The app binds to loopback,
+including in a remote development container. Run browser checks in the same
+environment, or use a local port forward. Keep the `RER_OPEN` link private in
+either case. `rer verify` prepares the pinned Playwright Chromium automatically.
+To run browser test scripts directly, install it once with
+`node_modules/.bin/playwright install chromium` after dev has installed
+dependencies. See [verification methods](docs/verify.md).
+
 ## Update a local Nook
 
 Run these from your existing checkout:
@@ -245,57 +300,6 @@ hosted owner sign-in grants). Export before updating; `rer setup` applies them
 locally and `rer deploy` applies them to the existing hosted database. Keep your
 private settings and every previously applied migration; never reset populated
 state to update.
-
-## Working in an existing checkout
-
-With Node 22 or later and npm already available, install the launcher once and
-run the checkout's pinned commands from its root.
-
-```sh
-npx -y @runeditrun/rer cli install
-export PATH="$HOME/.local/bin:$PATH"
-rer dev
-```
-
-If the launcher's pnpm or Node download fails but npm can reach your registry,
-install the pinned versions into a user-owned directory and put them on `PATH`
-before retrying. Read the pins from `package.json` so these commands also work
-when the project changes versions. Keep this `PATH` for setup, dev and verify.
-
-```sh
-node_pin=$(node -p 'require("./package.json").engines.node')
-pnpm_pin=$(node -p 'require("./package.json").packageManager.split("@")[1]')
-tool_dir="$HOME/.local/share/nook-toolchain"
-npm install --prefix "$tool_dir" --no-save "node@$node_pin" "pnpm@$pnpm_pin"
-export PATH="$tool_dir/node_modules/.bin:$HOME/.local/bin:$PATH"
-node --version
-pnpm --version
-rer dev
-```
-
-`rer dev --foreground` stays attached for logs. The app binds to loopback,
-including in a remote development container. Run browser checks in the same
-environment, or use a local port forward. Keep the `RER_OPEN` link private in
-either case. `rer verify` prepares the pinned Playwright Chromium automatically.
-To run browser test scripts directly, install it once with
-`node_modules/.bin/playwright install chromium` after dev has installed
-dependencies. See [verification methods](docs/verify.md).
-
-In a minimal Linux container, setup can finish claiming the owner and then
-report `Your application is running locally failed (Error)` if the container's
-PID 1 leaves exited Worker processes unreaped. Check `ps -eo ppid,state,comm`
-for zombie `workerd` processes with parent 1. Retry under an init that reaps
-child processes. Where Linux user namespaces are available, run in a fresh
-PID namespace and stop the foreground server with Ctrl+C.
-
-```sh
-unshare --user --map-current-user --pid --fork --mount-proc \
-  bash -c '"$@" & wait "$!"' _ rer dev --foreground
-```
-
-The same wrapper can run `rer setup` or `rer verify`. If the container disables
-user namespaces, start the container with an init process, such as Docker's
-`--init` option.
 
 ## Adapt Nook for your team
 
@@ -332,6 +336,13 @@ try the same operation. The server enforces the saved policy.
 Before committing a business variant, run `node scripts/edition-authoring/cli.mjs lock`
 and `rer run test:base`. Apply the profile only to your business checkout when
 starting from an example.
+
+## Adapt Nook for your business
+
+Use your own name, accent, channel terminology and onboarding policy. Follow
+[Adapting Nook for your team](docs/adapting.md) or try the
+[Fernleaf Field Services example](examples/fernleaf-field-services/README.md)
+in a disposable worktree.
 
 ## Where things live
 

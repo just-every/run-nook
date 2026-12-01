@@ -7,6 +7,22 @@ export async function channelLifecycleJourney(h){
  const details=async(id,actor=a)=>(await get(`/api/channels/${id}/details`,actor.cookie)).data
  const publicRoom=(await post('/api/conversations',{name:'Launch operations',kind:'channel',participants:[b.user.id]},a.cookie)).data
  const privateRoom=(await post('/api/conversations',{name:'Leadership handoff',kind:'private',participants:[b.user.id]},a.cookie)).data
+ await check('Channel descriptions are stored at creation and searched only within the channel directory audience',async()=>{
+  const path='/api/conversations'
+  const field='Crew CODE-West'
+  const shared=(await post(path,{name:'Dispatch board',kind:'channel',description:'  '+field+'  '},a.cookie)).data
+  const limited=(await post(path,{name:'Irrigation handoff',kind:'private',description:field},a.cookie)).data
+  assert.equal(shared.description,field)
+  assert.equal((await details(limited.id)).description,field)
+  assert.equal((await get(path,a.cookie)).data.find(channel=>channel.id===shared.id).description,field)
+  assert.equal((await get(path,x.cookie)).data.some(channel=>channel.id===limited.id),false)
+  const directory=(await get('/api/channels?q=code-west',x.cookie)).data
+  assert.deepEqual(directory.items.map(({id,description})=>({id,description})),[{id:shared.id,description:field}])
+  assert.deepEqual((await get('/api/channels?q=Dispatch',x.cookie)).data.items.map(channel=>channel.id),[shared.id])
+  await post(path,{name:'Invalid description',kind:'channel',description:'x'.repeat(2001)},a.cookie,400)
+  await post(path,{name:'Invalid DM description',kind:'dm',participants:[b.user.id],description:field},a.cookie,400)
+  assert.equal((await get(path,a.cookie)).data.some(channel=>channel.name.startsWith('Invalid')),false)
+ })
  await check('NOOK-016 public/private leave, current access and manager transfer preserve history',async()=>{
   const message=(await post(`/api/conversations/${publicRoom.id}/messages`,{body:'The rollout checklist stays with the team',intent:crypto.randomUUID()},a.cookie)).data
   await post(`/api/channels/${privateRoom.id}/leave`,{version:(await details(privateRoom.id)).version},a.cookie,409)

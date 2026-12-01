@@ -1,7 +1,8 @@
 # Nook operations
 
-`rer` provides Node 22.20.0 and pnpm 10.12.4 for this checkout; install neither
-yourself. Every operation goes through
+`rer` provides Node 22.20.0 and pnpm 10.12.4 for this checkout. If their
+downloads fail, use the pinned npm fallback in
+[Start an existing checkout](README.md#start-an-existing-checkout). Every operation goes through
 `rer VERB` (also `pnpm run VERB`); README.md gives the journey
 and `rer describe` the flags. The guided installer
 (`node scripts/install.mjs`) runs the same lifecycle from
@@ -539,9 +540,22 @@ not erase old archives, WAL remnants or physical storage.
 
 ## Tests
 
+`rer run test:base` checks the source lock, Base copies offline and the
+first-party command contract. `rer run typecheck` checks application types.
+Run `node src/base/contract-docs.mjs check` to check the generated contract views.
+
 `rer verify` runs the complete suite. It creates isolated
 synthetic workspaces, refuses to run over an existing `.seed`, `.dev.vars` or
 `.wrangler/state`, and stops every Worker and browser it starts.
+After committing the changes you want to verify, add a detached worktree at
+an unused path. Leave your development checkout and its database in place.
+
+```sh
+git worktree add --detach ../nook-verify HEAD
+cd ../nook-verify
+rer verify
+```
+
 `scripts/workflow-proof.mjs` is the shared two-person workflow those tests drive;
 it creates labelled synthetic accounts on an explicit local origin, so never
 point it at a real workspace.

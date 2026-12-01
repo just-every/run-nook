@@ -6,6 +6,11 @@ Channels and direct conversations keep messages, replies, reactions and files to
 
 Public channels can be browsed and joined by workspace members. Private channels are limited to their current members. Direct conversations have fixed participants. Use **New message → Start a group message** to choose two or more teammates; only the selected people and you can read it. Owners and admins do not gain access to a direct conversation they are not part of.
 
+Use **Description** when creating a channel to record a crew, site or project
+reference. It appears in the Channels list. The quick switcher (Ctrl+K or
+Command+K) can find channels by their descriptions, and **Browse public
+channels** searches descriptions of public channels you have yet to join.
+
 ## Finding your way around
 
 The conversation is the page. The left rail lists **Attention**, **Threads**, **Saved**, **Channels**, **Search** and your conversations, and your profile sits at its foot. Hover over a **Channels** or **Direct messages** heading to reveal the **+** that creates a channel or starts a message. The header holds the conversation name, a **Decisions** button that opens the [Decisions and requests panel](decisions-and-commitments.md) beside the messages, the member avatars (choose them for **Details**, where members are added or removed) and a **Conversation options** menu to follow or mute the conversation or open its pinned messages. On a phone the same pieces appear on full screens, with Attention, Threads, Channels, Search and You in a bar along the bottom.

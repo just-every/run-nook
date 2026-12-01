@@ -1,5 +1,6 @@
 import {channelCategoryInput} from '../../team/channel-category'
 import {ChannelCreationDenied,creationAllowed} from '../../team/workspace-policy.server'
+import {channelDescription} from '../../family/team-chat/channel-description'
 import {actOnSavedReminder} from '../../team/saved-reminders.server'
 import {changeChannelMember} from '../../team/channel-membership.server'
 import {fullMember} from '../../team/access'
@@ -38,6 +39,8 @@ export async function write(c:Context,action:string,id:string,input:Record<strin
   if(!['channel','private','dm'].includes(kind)||input.participants!==undefined&&(!Array.isArray(input.participants)||input.participants.some((v:any)=>typeof v!=='string')))fail(400,'Invalid conversation')
   const members=[...new Set<string>([c.uid,...(input.participants??[])])]
   if(members.length>(kind==='dm'?50:1000)||kind==='dm'&&members.length<2)fail(400,'Invalid participants')
+  if(kind==='dm'&&input.description!==undefined)fail(400,'Only channels can have a description')
+  const description=input.description===undefined?'':channelDescription(input.description)
   const category=channelCategoryInput(input.category,kind)
   if(!await c.one(`SELECT 1 WHERE ${creationAllowed('?',kind)}`,[c.uid]))throw new ChannelCreationDenied()
   const cid=crypto.randomUUID()
@@ -46,10 +49,11 @@ export async function write(c:Context,action:string,id:string,input:Record<strin
    c.sql('INSERT INTO nook_members SELECT ?,value FROM json_each(?)',cid,JSON.stringify(members)),
    ...(kind==='dm'?[c.sql('INSERT INTO nook_dm_roster SELECT ?,value FROM json_each(?)',cid,JSON.stringify(members))]:[]),
    ...(category?[c.sql('INSERT INTO nook_channel_categories VALUES(?,?)',cid,category)]:[]),
+   ...(description?[c.sql('INSERT INTO nook_channel_descriptions VALUES(?,?)',cid,description)]:[]),
    ...c.attribution(cid),
   ],undefined,`${creationAllowed('?',kind)} AND NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=j.value AND o.status='active' AND ${fullMember('o.id')}))`,[c.uid,JSON.stringify(members)])
   await c.hint()
-  return {id:cid,name,kind,owner:c.uid,seq:0,version:1,manager:kind==='dm'?null:c.uid,topic:'',category,archived:false}
+  return {id:cid,name,kind,owner:c.uid,seq:0,version:1,manager:kind==='dm'?null:c.uid,topic:'',description,category,archived:false}
  }
  if(action==='conversationNotify')return updateConversationNotify(c,id,input)
  if(action==='members')return changeChannelMember(c,id,input)

@@ -6,8 +6,8 @@ Start the app in any checkout with `rer dev` (install `rer` once with
 `npx -y @runeditrun/rer cli install`). Nook runs in package mode: `rer` runs the
 exact `@runeditrun/rer` devDependency this checkout pins, with the Node and pnpm
 versions it declares. Put `$HOME/.local/bin` on `PATH` after installing `rer`.
-See README's **Working in an existing checkout** for a pinned npm fallback if
-runtime downloads fail and for the browser prerequisite for verify.
+See [Start an existing checkout](README.md#start-an-existing-checkout)
+for pinned toolchain recovery and browser prerequisites.
 
 ```sh
 rer dev          # installs, sets up a placeholder local owner on first launch, opens signed in through RER_OPEN (lands on /setup first); --as admin|member|guest|signed-out; --login uses the same automatic entry
@@ -20,6 +20,8 @@ rer deploy --dry-run
 ```
 
 `rer describe` lists every other command and flag.
+Run `rer verify` from a clean checkout of your changes.
+See [Tests](OPERATIONS.md#tests) for the fast checks and an isolated worktree.
 
 Mail settings (mail.sender's answer or the company's own provider) go only in an
 owned mode-0600 `--env-file`, never in `owner-deployment.json`: see OPERATIONS.md.
@@ -29,6 +31,10 @@ owned mode-0600 `--env-file`, never in `owner-deployment.json`: see OPERATIONS.m
 For business adaptations, start with README's **Adapt Nook for your team**
 and the runnable profile under `examples/juniper-legal/`. Use Workspace policy
 for channel permissions. The existing branding file belongs to the installer.
+
+To adapt a checkout for one business, start with
+[Adapting Nook for your team](docs/adapting.md). Keep sample settings and
+workflows in `examples/`, with generic defaults in the seed.
 
 Read README.md, CONTRACT.md, OPERATIONS.md and ACCEPTANCE.md first. Nook is a
 team workspace: every private read and write checks the caller's current session
