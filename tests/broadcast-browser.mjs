@@ -63,7 +63,7 @@ export async function broadcastBrowser({origin,owner,member,people,destination='
     await sender.reload()
     const designation=workspace.getByLabel('Organization-wide default channel')
     await expect(designation).toHaveValue(designated)
-    await expect(designation.getByRole('option',{name:'Previous designation is no longer a mandatory default'})).toBeDisabled()
+    await expect(designation.getByRole('option',{name:'Previous designation is no longer a mandatory default'})).toHaveJSProperty('disabled',true)
     await workspace.getByLabel('Who can use @channel, @here and @everyone?').selectOption('everyone');
     await workspace.getByLabel('Organization-wide default channel').selectOption('');await workspace.getByRole('button',{name:'Save broadcast policy'}).click();await expect(workspace.getByText('Broadcast policy saved.',{exact:true})).toBeVisible()
     const cleared=await call('/api/broadcast/policy',undefined,'GET')

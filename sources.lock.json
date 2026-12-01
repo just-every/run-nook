@@ -8113,7 +8113,7 @@
       "executable": false
     },
     "tests/broadcast-browser.mjs": {
-      "sha256": "f6ccd91be68f398357f044f82ebeb5e1257f997a3ce2c93e941bcb4b704bda9a",
+      "sha256": "58275b8db392652abd3d8fc9b728f11ee8eade02b7554640553c723ee7dd8a3c",
       "executable": false
     },
     "tests/broadcast.mjs": {
