@@ -1276,8 +1276,8 @@ Core · target · **partial** · From NOOK-069 · Cites BASE-SIGNIN-002, BASE-AC
 3. A captured magic link used from another browser opens no private access without the second factor.
 4. Use a recovery code and see it audited and emailed; an admin resets a member's factors and the audit log, revoked sessions and notice show it; repeated wrong TOTP codes lock out with audit.
 
-**Evidence.** `migrations/0109_member_authenticator.sql`; `src/platform/operator-auth.server.ts`; `src/platform/member-factor.server.mjs`; `src/platform/storage/context.ts`; `src/team/MemberAuthenticatorSettings.tsx`; `tests/operator-security.mjs`
-**Gap.** Owners can require web TOTP for full members. Existing sessions and new email confirmations reach only enrollment or challenge until a valid code. Runtime tests cover private chat, search, live connections, exports, writes, code reuse and audited lockout. Per-person and other-role policy, enrollment progress, passkeys, recovery codes, factor resets, recent-factor rules and native client journeys remain pending.
+**Evidence.** `migrations/0109_member_authenticator.sql`; `src/platform/operator-auth.server.ts`; `src/platform/member-factor.server.mjs`; `src/platform/storage/context.ts`; `src/team/MemberAuthenticatorSettings.tsx`; `tests/operator-security.mjs`; `tests/team-portability.test.mjs`
+**Gap.** Owners can require web TOTP for full members. Existing sessions and new email confirmations reach only enrollment or challenge until a valid code. Runtime tests cover browser enrollment after email confirmation, private chat, search, live connections, exports, writes, code reuse, audited lockout and retained Web Push registrations. Portable archives retain the requirement and exclude factor credentials and session proofs. Per-person and other-role policy, enrollment progress, passkeys, recovery codes, factor resets, recent-factor rules and native client journeys remain pending.
 
 #### NOOK-116 — Own sessions and device revocation
 

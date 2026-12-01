@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {subscribe} from '../scripts/storage/websocket.mjs';
-import {signIn,invite} from './auth-support.mjs';
+import {signIn,invite,browserEmailSignIn} from './auth-support.mjs';
 import {keyHeaders} from './dev-key.mjs'
+import {subscriber} from './push/packet.mjs';
 export async function runOperatorSecurity({origin,owner,member,setupToken,request,post,get,sql,facts,check,fnId,withoutBrowser}){
  await check('operator-auth has no registration, unknown admission, preview-only GET/HEAD and single-use native confirmation',async()=>{
   await request('/api/register',{method:'POST',body:{name:'forbidden',password:'not-a-path'},status:401});await request('/api/login',{method:'POST',body:{name:'forbidden',password:'not-a-path'},status:401});
@@ -47,15 +48,23 @@ export async function runOperatorSecurity({origin,owner,member,setupToken,reques
   const email='authenticatorfixture@example.test';
   const memberWithFactor=await invite(origin,owner.cookie,'AuthenticatorFixture',email);
   const channel=(await post('/api/conversations',{name:'Authenticator test',kind:'private',participants:[memberWithFactor.user.id]})).data;
+  const liveChannel=(await post('/api/conversations',{name:'Authenticator live test',kind:'private',participants:[memberWithFactor.user.id]})).data;
   const messages=`/api/conversations/${channel.id}/messages`,replay=`/api/conversations/${channel.id}/replay`;
   const marker='Authenticator private fixture',search='/api/search?q='+encodeURIComponent(marker);
   await post(messages,{body:marker,intent:'factor-fixture'});
   const existing=memberWithFactor.cookie;
+  const device=(await post('/api/devices',{transport:'webpush',deviceClass:'mobile',
+   subscription:subscriber('authenticator-fixture').subscription},existing)).data;
+  await request('/api/devices',{method:'PATCH',body:{id:device.id,mobileWhenActive:'always'},cookie:existing});
   assert.match((await get(messages,existing)).raw,/Authenticator private fixture/);
   assert.equal((await get(search,existing)).data.items.length,1);
   const exportJob=(await post('/api/readable-exports',{scope:'conversation',conversationId:channel.id,custodyAccepted:true},existing)).data;
   const exportPath='/api/readable-exports/'+exportJob.id;
-  await get(exportPath,existing);
+  let prepared=exportJob;
+  for(let i=0;i<100&&!prepared.counts.messages;i++)prepared=(await post(exportPath+'/step',{},existing)).data;
+  assert.equal(prepared.counts.messages,1);
+  const exportPage=exportPath+'/pages/'+(prepared.pages-1);
+  assert.ok((await get(exportPage,existing)).data.records.some(record=>record.data.body===marker));
   const policy=(await get(policyPath)).data;
   assert.equal(policy.enabled,false);
   const setPolicy=(enabled,version,cookie=owner.cookie,status=200,extra={})=>request(policyPath,{method:'PATCH',body:{enabled,version},cookie,status,extra});
@@ -70,13 +79,13 @@ export async function runOperatorSecurity({origin,owner,member,setupToken,reques
    else await enableInYou(origin,owner.cookie);
    const enabled=(await get(policyPath)).data;
    assert.equal(enabled.enabled,true);
-   const changed=await post(messages,{body:'After the policy changed',intent:'factor-policy-change'});
+   const changed=await post(`/api/conversations/${liveChannel.id}/messages`,{body:'After the policy changed',intent:'factor-policy-change'});
    for(let i=0;i<100&&!hints.some(hint=>hint.type==='refresh');i++)await delay(20);
    assert.ok(hints.some(hint=>hint.type==='refresh'),'existing live connection loses access');
-   assert.equal(hints.some(hint=>hint.conversation===channel.id&&hint.frontier>=changed.data.sequence),false);
+   assert.equal(hints.some(hint=>hint.conversation===liveChannel.id&&hint.frontier>=changed.data.sequence),false);
 
    const assertPending=async cookie=>{
-    for(const path of [messages,search,replay,'/api/readable-exports',exportPath,'/api/me','/auth/sessions']){
+    for(const path of [messages,search,replay,'/api/readable-exports',exportPath,exportPage,'/api/me','/api/devices','/auth/sessions']){
      const denied=await get(path,cookie,401);
      assert.equal(denied.data.error,'second_factor_required');
      assert.doesNotMatch(denied.raw,/Authenticator private fixture/);
@@ -116,6 +125,7 @@ export async function runOperatorSecurity({origin,owner,member,setupToken,reques
     assert.ok((await get(search,fresh)).data.items.length>0);
     await get(replay,fresh);
     await get('/api/readable-exports',fresh);
+    assert.ok((await get(exportPage,fresh)).data.records.some(record=>record.data.body===marker));
     const live=await subscribe(origin,fresh,()=>{});
     await live.close();
     return fresh;
@@ -131,6 +141,9 @@ export async function runOperatorSecurity({origin,owner,member,setupToken,reques
    await form(existing,{code:totp(key) },403,{Origin:'https://hostile.invalid'});
    const step=Math.floor(Date.now()/30_000);
    const enrolled=await upgraded(existing,totp(key,step-1));
+   const devices=(await get('/api/devices',enrolled)).data.devices;
+   assert.ok(devices.some(row=>row.id===device.id&&row.current===1&&row.mobileAlways===1),
+    'verification keeps the browser’s push subscription and routing preference');
 
    const fresh=await signIn(origin,email,{productStatus:401});
    assert.equal(fresh.location,factorPath);
@@ -148,18 +161,40 @@ export async function runOperatorSecurity({origin,owner,member,setupToken,reques
    const newKey=await setup(invited.cookie);
    for(let i=0;i<5;i++)await form(invited.cookie,{code:'bad'},400);
    const anotherInviteSession=await signIn(origin,'authenticatornewinvite@example.test',{productStatus:401});
+   const lockoutStarted=Date.now();
    await form(anotherInviteSession.cookie,{code:totp(newKey)},429);
    assert.equal((await sql("SELECT count(*) AS n FROM nook_audit WHERE kind='auth.authenticator-lockout'"))[0].n,1);
+   assert.equal((await sql(`SELECT count(*) AS n FROM oa_limits WHERE count=6 AND window>=${lockoutStarted}
+    AND window=(SELECT at FROM nook_audit WHERE kind='auth.authenticator-lockout')`))[0].n,1,
+    'the lockout window starts when the account first hits the limit');
    assert.equal((await sql("SELECT count(*) AS n FROM nook_messages WHERE body='Must not post'"))[0].n,0);
    await get('/api/me',owner.cookie);
    const disabled=(await setPolicy(false,enabled.version)).data;
    await get('/api/me',invited.cookie);
    const enabledAgain=(await setPolicy(true,disabled.version)).data;
    assert.equal((await get('/api/me',verified,401)).data.error,'second_factor_required');
+   if(!withoutBrowser)await enrollThroughEmailInBrowser(origin,'authenticatorbrowser@example.test',owner.cookie);
    await setPolicy(false,enabledAgain.version);
   }finally{await socket.close()}
  });
 
+}
+
+async function enrollThroughEmailInBrowser(origin,email,ownerCookie) {
+ await invite(origin,ownerCookie,'AuthenticatorBrowser',email,{productStatus:401});
+ const {chromium,expect}=await import('@playwright/test');
+ const browser=await chromium.launch({headless:true});
+ try {
+  const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await browserEmailSignIn(page,origin,email,{destination:'/auth/authenticator'});
+  await expect(page.getByRole('heading',{name:'Set up your authenticator app'})).toBeVisible();
+  const setupKey=await page.locator('#authenticator-setup-key').textContent();
+  assert.ok(setupKey,'the browser shows a manual setup key');
+  await page.getByLabel('Six-digit code').fill(totp(setupKey));
+  await page.getByRole('button',{name:'Verify and finish setup'}).click();
+  await expect(page).toHaveURL(origin+'/app');
+  await expect(page.locator('.workspace#primary')).toBeVisible();
+ }finally{await browser.close()}
 }
 
 async function enableInYou(origin,cookie) {

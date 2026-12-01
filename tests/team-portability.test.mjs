@@ -14,6 +14,38 @@ import {slackPortabilityFlow} from './slack-import/portability.mjs';
 import {normalizedPortability} from '../src/platform/storage/portability.mjs';
 const policy={product:'team-chat/team-workspace',replaceableTables:['schema_migrations','nook_storage'],...normalizedPortability};
 const emptyBucket={async list(){return {objects:[],truncated:false}},async get(){return null}};
+test('portability retains the authenticator requirement and excludes factor credentials',async()=>{
+ const f=await teamFixture();try{
+  await f.accept(await f.invite('factor-archive@example.test'));
+  const {session}=await f.authenticate('factor-archive@example.test');
+  f.db.prepare('UPDATE nook_member_factor_policy SET enabled=1,version=4 WHERE id=1').run();
+  f.db.prepare('INSERT INTO oa_nook_totp VALUES(?,?,?)').run(session.operatorId,'synthetic-sealed-key',123);
+  f.db.prepare('INSERT INTO oa_nook_totp_sessions VALUES(?,?)').run(session.id,4);
+  const records=await exportedArchive(f);
+  for(const table of ['oa_nook_totp','oa_nook_totp_sessions','oa_sessions']){
+   assert.ok(records[0].excludedTables.includes(table),table+' is excluded from the archive');
+   assert.ok(!records[0].tables.some(entry=>entry.name===table));
+  }
+  await restoredArchive(records,{inspect:target=>{
+   assert.deepEqual({...target.db.prepare('SELECT * FROM nook_member_factor_policy').get()},{id:1,enabled:1,version:4});
+   for(const table of ['oa_nook_totp','oa_nook_totp_sessions','oa_sessions']){
+    assert.equal(target.db.prepare('SELECT count(*) AS n FROM '+table).get().n,0);
+   }
+  }});
+ }finally{f.close()}
+});
+test('archives made before member authenticator support restore with the requirement off',async()=>{
+ const source=await teamFixture();try{
+  const migration='0109_member_authenticator.sql';
+  const {names}=await migrationHistory(policy)();
+  const before=names.slice(0,names.indexOf(migration));
+  source.db.exec('DROP TABLE oa_nook_totp_sessions; DROP TABLE oa_nook_totp; DROP TABLE nook_member_factor_policy');
+  recordAppliedMigrations(source.db,before);
+  await restoredArchive(await exportedArchive(source),{applied:names,inspect:target=>{
+   assert.deepEqual({...target.db.prepare('SELECT * FROM nook_member_factor_policy').get()},{id:1,enabled:0,version:1});
+  }});
+ }finally{source.close()}
+});
 test('recovery validates current guest scope and fixed DM attribution while preserving deactivated and regranted history',async()=>{
  const f=await teamFixture();try{
   await f.accept(await f.invite('recover@example.test',{mode:'guest',scopes:['review']}));
@@ -191,8 +223,14 @@ async function exportedArchive(f,bucket=emptyBucket){
   const records=[];for await(const record of readArchive(await exporter.exports.download(exportId)))records.push(record);return records;
  }finally{await exporter.exports.abort(exportId)}
 }
-async function restoredArchive(records,{inspect,rejection,label,bucket=emptyBucket}={}){
+function recordAppliedMigrations(db,names){
+ db.exec('CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+ const insert=db.prepare('INSERT INTO d1_migrations(name) VALUES(?)');
+ for(const name of names)insert.run(name);
+}
+async function restoredArchive(records,{inspect,rejection,label,bucket=emptyBucket,applied}={}){
  const target=await teamFixture({bootstrap:false});try{
+  if(applied)recordAppliedMigrations(target.db,applied);
   const importer=await createPortability({db:target.adapter,buckets:{FILES:bucket},policy,migrations:migrationHistory(policy)});let importId,closing;
   const source=new Blob([records.map(record=>JSON.stringify(record)).join('\n')+'\n']).stream();
   for await(const record of readArchive(source)){if(record.kind==='manifest')importId=await importer.imports.create(record);else if(record.kind==='part')await importer.imports.uploadPart(importId,record.index,record);else closing=record}

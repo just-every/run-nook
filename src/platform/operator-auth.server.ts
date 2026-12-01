@@ -10,17 +10,18 @@ import {safeReturnTo} from '../base/modules/operator-auth/policy.mjs'
 import {fail} from '../family/team-chat/domain'
 import {factorPath,factorRequired,pendingFactor} from './member-factor.server.mjs'
 import {factorLocation,factorRedirect,factorRoute} from './member-factor-page.server'
-import type {OperatorAuth,Session} from '../base/modules/operator-auth/index.mjs'
+import type {AuthHooks,OperatorAuth} from '../base/modules/operator-auth/index.mjs'
 import branding from '../branding.json'
 import {fontDocumentResponse} from '../base/font-response'
 export type Bindings={DB:D1Database;RER_DEMO?:string;RER_BUSINESS_TRUST?:string;RER_OWNER_CLAIM_ISSUER?:string;RER_OWNER_CLAIM_INSTALLATION_ID?:string;RER_OWNER_CLAIM_PUBLIC_KEYS?:string;RER_DEV_ORIGIN?:string;RER_DEV_KEY?:string;RER_DEV_IDENTITY?:string;RER_INSTALLATION_ID?:string;RER_MANAGEMENT_ORIGIN?:string;AUTH_ORIGIN:string;AUTH_LOCAL:string;OWNER_EMAIL:string;SESSION_SECRET:string;SETUP_TOKEN?:string;MAIL_PROVIDER:string;MAIL_FROM?:string;MAIL_RELAY_URL?:string;MAIL_API_KEY?:string;SENDGRID_API_KEY?:string;RESEND_API_KEY?:string;CLOUDFLARE_EMAIL_API_TOKEN?:string;CLOUDFLARE_EMAIL_ACCOUNT_ID?:string}
 export {authBindings,developmentMail,acceptsRequest}
 function baseAuth(bindings:Bindings,audited=bindings){
- return createConfiguredAuth(audited,branding,businessSettings(bindings as any),{
-  async afterConfirm({operator,session,returnTo}: {operator:Session['operator'];session:Session;returnTo:string}){
+ const hooks:AuthHooks={
+  async afterConfirm({operator,session,returnTo}){
    if(await pendingFactor(bindings.DB,{...session,operator,operatorId:operator.id}))return {returnTo:factorLocation(returnTo)}
   },
- }) as OperatorAuth
+ }
+ return createConfiguredAuth(audited,branding,businessSettings(bindings as any),hooks) as OperatorAuth
 }
 async function sessionState(env:Bindings,request:Request,auth=baseAuth(env)){
  const session=await auth.getSession(request)

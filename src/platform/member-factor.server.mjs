@@ -34,9 +34,9 @@ async function takeAttempt(db,key,session,pending,now) {
    SELECT ?,?,1 WHERE EXISTS(SELECT 1 ${pendingFrom} AND p.version=?)
    ON CONFLICT(key) DO UPDATE SET
     count=CASE WHEN window<=? THEN 1 ELSE count+1 END,
-    window=CASE WHEN window<=? THEN excluded.window ELSE window END
+    window=CASE WHEN window<=? OR count=? THEN excluded.window ELSE window END
    WHERE window<=? OR count<=? RETURNING count`)
-   .bind(key,now,...sessionKeys(session),pending.version,now-attemptWindow,now-attemptWindow,now-attemptWindow,attemptLimit),
+   .bind(key,now,...sessionKeys(session),pending.version,now-attemptWindow,now-attemptWindow,attemptLimit,now-attemptWindow,attemptLimit),
   db.prepare(`INSERT INTO nook_audit(id,actor,service,at,kind,scope,version,reason,outcome,count)
    SELECT ?,?,'operator-auth',?,'auth.authenticator-lockout','workspace',?, 'Too many authenticator code attempts','failed',?
    WHERE changes()=1 AND (SELECT count FROM oa_limits WHERE key=?)=?`)
@@ -72,6 +72,10 @@ export async function completeFactor(db,config,session,pending,code) {
    sql(`INSERT INTO oa_dev_credentials(credential,id,created_at)
      SELECT credential,?,? FROM oa_dev_credentials WHERE credential='oa_sessions' AND id=?`,id,now,session.id),
    sql('INSERT INTO oa_nook_totp_sessions VALUES(?,?)',id,pending.version),
+   // Keep this browser's registered devices and their preferences. The push
+   // fence blocks delivery until the verified replacement session commits.
+   sql('UPDATE nook_push_devices SET session=? WHERE session=? AND user=? AND version=?',
+    id,session.id,user,session.operator.version),
    sql('UPDATE oa_sessions SET revoked_at=? WHERE id=?',now,session.id),
    sql('DELETE FROM oa_limits WHERE key=?',limit),
    sql(`INSERT INTO nook_audit(id,actor,service,at,kind,scope,version,reason,outcome,count)

@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "89200930b50d71ca2be0f9ca6a534b86658544880773c04eb8961c7732b9277a",
+      "sha256": "902220209bd8cccb47111034e36a39e05980d3d01db3c96e660215a2ea2719d7",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "a0df0ffa89311df106d5f553607fbe97641774b6362155778e2bdbaffc185172",
+      "sha256": "4b38c505a0c4a6b85c64a47d53062468fc82e943ac75468416069af26d9c5ee6",
       "executable": false
     },
     "DEMO.md": {
@@ -677,7 +677,7 @@
       "executable": false
     },
     "docs/backups.md": {
-      "sha256": "85de4711e8bfa3ad449bb9ebbf65328267ec3a0e97292667156f051d1a6a23d2",
+      "sha256": "7b439af81036e8a27aca1be65bba9254c68bdfdb31e05057cde44ac3f2fd3cdd",
       "executable": false
     },
     "docs/campfire-import.md": {
@@ -789,7 +789,7 @@
       "executable": false
     },
     "docs/your-team.md": {
-      "sha256": "0f10d8ef02bf5b194585ac14d0a45973465336fb7bab5833afe7c4de2f7f3697",
+      "sha256": "a127940630626af0413974155589b6073d3661678834ed1b8416edb8ee8fd291",
       "executable": false
     },
     "edition.json": {
@@ -7157,7 +7157,7 @@
       "executable": false
     },
     "src/platform/member-factor-page.server.ts": {
-      "sha256": "524d9fea8c7da00526b472f18c9ef7e919373ff47825d5ddca8aee81a17a6c56",
+      "sha256": "4d58894aeefeacf9c0ec561064b844eeb27599d4735a14b1ea3cc9b8e3ac1b74",
       "executable": false
     },
     "src/platform/member-factor-policy.server.ts": {
@@ -7169,7 +7169,7 @@
       "executable": false
     },
     "src/platform/member-factor.server.mjs": {
-      "sha256": "bc485108329a55ceacc529519f8336a5e70bdb294347a0c4f0569564f9d9a8bd",
+      "sha256": "424f012a65de99f36e5e4f21377e29bc2e00796e9ac5ac74713c00c8ac15967c",
       "executable": false
     },
     "src/platform/operator-auth-runtime.mjs": {
@@ -7177,7 +7177,7 @@
       "executable": false
     },
     "src/platform/operator-auth.server.ts": {
-      "sha256": "12d2ff6dd2a3d051522099328249c40ca1eabfe3505c4e9cde031b56e8995891",
+      "sha256": "8c3304d27146a37b06a25b41cc5fc7fe2e73e544604f010ba5fac85ac76cc406",
       "executable": false
     },
     "src/platform/owner-claim.server.ts": {
@@ -7209,7 +7209,7 @@
       "executable": false
     },
     "src/platform/storage/archive-validation.mjs": {
-      "sha256": "c28b9e7f9a7f2de193b84576c4a7b4a54b4b9a230bd9459040a45bd3712f3fbd",
+      "sha256": "9cb4633f3f135312210586dde544a5dec9b07ba6ebc7fd000e769e8646447d82",
       "executable": false
     },
     "src/platform/storage/commands.ts": {
@@ -7261,7 +7261,7 @@
       "executable": false
     },
     "src/platform/storage/portability.mjs": {
-      "sha256": "b89e0c960d6b897d39e379e7c7828832cf17b76345082c1a643c5f2ce57c9c87",
+      "sha256": "aa976fd66e1e5d1dffe5a157382348e3d580b7917ef6edcb2b3783344a936d4d",
       "executable": false
     },
     "src/platform/storage/read.ts": {
@@ -7373,7 +7373,7 @@
       "executable": false
     },
     "src/push/activity.ts": {
-      "sha256": "852e89b8065059839bf1f9db1f8e5545c0c0667f8f4bce6914db0e0c841213b4",
+      "sha256": "cab4cae6f81d554bf2e8b6c01c8c7e539f18f7fb4da4f7a4ddeebed8cd7fa7cb",
       "executable": false
     },
     "src/push/archive.mjs": {
@@ -8129,7 +8129,7 @@
       "executable": false
     },
     "tests/auth-support.mjs": {
-      "sha256": "4a1644f5a639f4b1380de25499209b9aa62daee67dc08defdd347e0640e1c6d4",
+      "sha256": "0e1cc3f3d9a70d0088855985a9a8dcb50a7666d584d3af24c79cedf673eef74a",
       "executable": false
     },
     "tests/bookmarks-browser.mjs": {
@@ -8457,7 +8457,7 @@
       "executable": false
     },
     "tests/operator-security.mjs": {
-      "sha256": "4be84be543106f51ca32f2c0bbd781046384071e7a558a47008ef4c31ac6cc8c",
+      "sha256": "624c924608523f23bc62b68369631e81aea6ff12a6ec58d3e0464f85d233bf91",
       "executable": false
     },
     "tests/owner-deploy.test.mjs": {
@@ -8857,7 +8857,7 @@
       "executable": false
     },
     "tests/team-portability.test.mjs": {
-      "sha256": "0267b73fc3d0dcc7ae5014f3c56e6dc6110ed7ff437358c99d63b816c105d160",
+      "sha256": "4387326fdae82506fbde2231b37afe2dcff418887008e2edad5cea6470e3d7d5",
       "executable": false
     },
     "tests/team-runtime.mjs": {

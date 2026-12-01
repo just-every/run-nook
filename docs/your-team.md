@@ -21,9 +21,9 @@ To invite many people at once, owners and admins use **Invite many people** on t
 
 Owners can open **You → Member sign-in**, select **Require authenticator codes for members** and choose **Save sign-in settings**. The next workspace request asks already signed-in members to verify. On a new sign-in, the prompt opens after email confirmation.
 
-The first time, add a time-based account using Nook’s setup key in your authenticator app, then enter the six-digit code it generates. On later sign-ins, enter the current code for the same account. Wait for the next code if you already used the current one. Too many attempts pause verification for 15 minutes. Ask your workspace owner for help if you lose access to the app.
+The first time, add a time-based account using Nook’s setup key in your authenticator app, then enter the six-digit code it generates. On later sign-ins, enter the current code for the same account. Wait for the next code if you already used the current one. Too many attempts pause verification for 15 minutes. Keep a backup in your authenticator app. Account recovery depends on that backup until Nook supports recovery codes and individual factor resets.
 
-The setting applies to full members. Owners, admins and guests keep their usual sign-in, and organization SSO uses the identity provider’s settings. A portable restore starts with this requirement off and members enroll again when the owner turns it on.
+The setting applies to full members. Owners, admins and guests keep their usual sign-in, and organization SSO uses the identity provider’s settings. A portable restore keeps the setting. Authenticator keys and verified sessions stay out of the archive, so members enroll again if the requirement is on.
 
 ## Try a teammate locally
 

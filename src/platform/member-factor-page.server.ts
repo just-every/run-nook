@@ -41,6 +41,7 @@ async function factorPage(request:Request,config:FactorConfig,session:Session,pe
  const headers=securityHeaders()
  return new Response(request.method==='HEAD'?null:body,{status:error?.status??200,headers:{
   ...headers,'Content-Security-Policy':headers['Content-Security-Policy']+'; '+frame.policy,
+  // Match the Base confirmation form so browsers send Origin on native POSTs.
   'Referrer-Policy':'strict-origin','Content-Type':'text/html; charset=utf-8',
  }})
 }

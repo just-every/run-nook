@@ -26,11 +26,12 @@ export async function invite(origin,ownerCookie,name,email=name.toLowerCase()+'@
 }
 // Browser follows the native form, then the synthetic mail transport's link.
 // The person-facing flow never opens a captured-mail inbox.
-export async function browserEmailSignIn(page,origin,email){
+export async function browserEmailSignIn(page,origin,email,{destination='/app'}={}){
  await page.goto(origin+'/signin');await page.getByLabel('Email',{exact:true}).fill(email);
  await page.getByRole('button',{name:'Email a sign-in link',exact:true}).click();await page.waitForURL(url=>url.pathname==='/signin'&&url.searchParams.get('notice')==='sent');
  try{await page.goto(confirmationLink(origin,email).href)}catch{throw Error('Native email confirmation preview failed; credential-bearing browser diagnostics withheld')}
- await page.getByRole('button',{name:'Confirm',exact:true}).click();await page.waitForURL(origin+'/app');await page.locator('.workspace#primary').waitFor();
+ await page.getByRole('button',{name:'Confirm',exact:true}).click();await page.waitForURL(origin+destination);
+ if(destination==='/app')await page.locator('.workspace#primary').waitFor();
 }
 export async function browserSignIn(page,origin,name){
  const owner=await signIn(origin,'nativeowner@example.test');await invite(origin,owner.cookie,name);
