@@ -96,7 +96,8 @@ test('recovery validates current guest scope and fixed DM attribution while pres
     assert.deepEqual(target.db.prepare(query).all(),f.db.prepare(query).all());
    }
    assert.equal(target.db.prepare("SELECT count(*) AS total FROM nook_default_channels WHERE conversation='review'").get().total,0);
-   assert.equal(target.db.prepare("SELECT count(*) AS total FROM nook_members WHERE conversation='review' AND user=?").get(guest).total,1);
+   const members="SELECT user FROM nook_members WHERE conversation='review' ORDER BY user";
+   assert.deepEqual(target.db.prepare(members).all(),f.db.prepare(members).all());
    assert.equal(target.db.prepare('SELECT active FROM nook_actors WHERE id=?').get(creator).active,0);
    assert.equal(target.db.prepare('SELECT count(*) AS n FROM nook_members WHERE user=?').get(creator).n,0);
    assert.equal(target.db.prepare('SELECT author FROM nook_messages WHERE id=?').get('dm-message').author,creator);

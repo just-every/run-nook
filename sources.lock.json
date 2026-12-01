@@ -8113,7 +8113,7 @@
       "executable": false
     },
     "tests/broadcast-browser.mjs": {
-      "sha256": "dc441445be0a621179492f4a44b3a2dda3741edd69c639e8236b0d8b1d5a8cfb",
+      "sha256": "f6ccd91be68f398357f044f82ebeb5e1257f997a3ce2c93e941bcb4b704bda9a",
       "executable": false
     },
     "tests/broadcast.mjs": {
@@ -8829,7 +8829,7 @@
       "executable": false
     },
     "tests/team-portability.test.mjs": {
-      "sha256": "9d511ad4544b3193fa64c885d088cd2074a38bd5dc44333ca864e669ff5fe61f",
+      "sha256": "c9f9198b2a2aa88bc328dd8c4e55d293b71b94c1e8e4e49f001666d9a76ba741",
       "executable": false
     },
     "tests/team-runtime.mjs": {
