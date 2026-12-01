@@ -19,6 +19,9 @@ rer deploy --dry-run
 
 `rer describe` lists every other command and flag.
 
+Mail settings (mail.sender's answer or the company's own provider) go only in an
+owned mode-0600 `--env-file`, never in `owner-deployment.json`: see OPERATIONS.md.
+
 ## Working on Nook
 
 Read README.md, CONTRACT.md, OPERATIONS.md and ACCEPTANCE.md first. Nook is a

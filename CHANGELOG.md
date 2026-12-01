@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.2 — 2026-12-01
+
+Nook 0.6.2 pins rer 0.2.153. An outside agent deploys Nook with `mail.sender`'s answer in an owned 0600 `--env-file` and edits nothing: rer binds `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_RELAY_URL`, `TEXT_RELAY_URL` and `MAIL_API_KEY` as given, and a given `MAIL_FROM` wins over the checkout's default. AGENTS.md and OPERATIONS.md say mail settings go in the env file, never `owner-deployment.json`.
+
+There are no migrations. A redeploy keeps the Worker's held mail; to change it, run `rer deploy --env-file <file> --set-secret` with the names that change.
+
 ## 0.6.1 — 2026-11-30
 
 Nook 0.6.1 takes its mail provider and relay settings from the deploy env file. It pins rer 0.2.143.

@@ -47,8 +47,10 @@ assets, migrations and `owner-deployment.json` locally. For a real deploy, suppl
 or mail key. To deploy with SendGrid, supply a verified `MAIL_FROM` and
 `SENDGRID_API_KEY` instead of setting `MAIL_PROVIDER=none`. For a Run Edit Run
 Business sender, put `mail.sender`'s answer (`MAIL_PROVIDER=rer`, `MAIL_FROM`,
-`MAIL_RELAY_URL`, private `MAIL_API_KEY`) in the `--env-file` as it is; the
-declaration takes each from there. The deploy stages
+`MAIL_RELAY_URL`, `TEXT_RELAY_URL` when given, private `MAIL_API_KEY`) in an owned
+mode-0600 `--env-file` exactly as given, run `rer deploy --env-file FILE`, then
+delete the file; rer binds each name as given. Never edit `owner-deployment.json`
+or Wrangler vars for mail. The deploy stages
 the build and migrations under `.rer/deploy/product`
 and runs rer's deploy-kit owner controller: find-or-create the D1 database and
 Worker named after the project, apply pending migrations, upload, set secrets and
@@ -535,7 +537,7 @@ Upgrade the original installation and export again; a pre-0074 archive cannot
 be restored directly. Current archives retain valid history, exclude live
 queue/device/key/presence state, and refuse erased or unresolved record sources.
 
-The pinned `@runeditrun/rer@0.2.143` runner applies each migration file in one
+The pinned `@runeditrun/rer@0.2.153` runner applies each migration file in one
 transaction: local portability (`cli/portability.mjs`) calls Wrangler's `d1 migrations apply`.
 In pinned `wrangler@4.142.0`, the migration loop calls `executeSql` once
 per file and `executeLocally` uses `db.batch` for its statements. Hosted deployment's
