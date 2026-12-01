@@ -97,9 +97,12 @@ export async function sendBulk(c:Context,request:Request,input:Record<string,any
 /** Resending re-issues the pending member or guest invitation's single-use link through the same door. */
 export async function resendInvitation(c:Context,request:Request,input:Record<string,any>){
  if(Object.keys(input).some(k=>k!=='email'))fail(400,'Choose an invitation to resend')
- const email=normalizeEmail(input.email),plan=await c.one("SELECT p.role,p.guest_expires_at,o.display_name AS name FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
+ const email=normalizeEmail(input.email),plan=await c.one("SELECT p.role,p.issuer,p.issuer_version,p.guest_expires_at,o.display_name AS name FROM nook_invite_plans p JOIN oa_operators o ON lower(o.email)=p.email WHERE p.email=? AND p.state='prepared' AND o.status='invited'",[email])
  if(!plan)fail(404,'No pending invitation for this address')
  if(plan.guest_expires_at!==null&&plan.guest_expires_at<=Date.now())fail(409,'Guest access has expired. Revoke the invitation before sending one with a new expiry.')
+ // Base binds the replacement link to the current issuer. The product can
+ // honor the prepared scope only for the issuer and version that authorized it.
+ if(plan.issuer!==c.uid||plan.issuer_version!==c.session.operator.version)fail(409,'Ask the original inviter to resend, or cancel this invitation and send a new one.')
  const origin=new URL(request.url).origin,response=await authRoute(c.env as any,new Request(origin+'/auth/invite',{method:'POST',headers:internalHeaders(request),body:JSON.stringify({email,displayName:plan.name,role:plan.role,returnTo:'/app'})}))
  if(response?.status!==202)fail(response?.status===403?403:409,'The invitation could not be resent')
  return {resent:true,email}

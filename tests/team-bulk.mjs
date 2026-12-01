@@ -54,6 +54,10 @@ export async function runBulkInvitations({origin,call,json,launch,review,member,
  assert.deepEqual(await json('/api/team/invitations/bulk',{method:'POST',body:{csv:invalidCsv,confirm:true}}),{sent:0,failed:[],remaining:0});
  const dateOnly=await json('/api/team/invitations/preview',{method:'POST',body:{csv:row(54,futureDate)}});
  assert.equal(dateOnly.rows[0].guestExpiresAt,futureDate+'T00:00:00.000Z','a date expires at midnight UTC at its start');
+ const adminEmail=`bulk-admin-control-${stamp}@example.test`;
+ await post('/api/team/invitations',{email:adminEmail,role:'admin',mode:'member',scopes:[launch.id]});
+ await post('/auth/invite',{email:adminEmail,role:'admin',displayName:'Invitation admin'},{status:202});
+ const admin=await signIn(origin,adminEmail,{requestLink:false});
 
  // Accept one guest and leave the other pending. Both use the same absolute
  // deadline, including after a resend. Use the real authorization clock.
@@ -63,6 +67,8 @@ export async function runBulkInvitations({origin,call,json,launch,review,member,
  assert.deepEqual(reviewed.rows.map(r=>[r.status,r.guestExpiresAt]),[['ok',expiry],['ok',expiry]]);
  assert.deepEqual(await json('/api/team/invitations/bulk',{method:'POST',body:{csv:expiringCsv,confirm:true}}),{sent:2,failed:[],remaining:0});
  await post('/api/team/invitations/resend',{email:email(55)});
+ const otherResend=await post('/api/team/invitations/resend',{email:email(55)},{cookie:admin.cookie,status:409});
+ assert.match((await otherResend.json()).error,/original inviter/);
  const first=await signIn(origin,email(55),{requestLink:false}),second=await signIn(origin,email(55));
  const messages=`/api/conversations/${review.id}/messages`;
  const marker=await json(messages,{method:'POST',body:{body:'Guest access before expiry '+stamp,intent:crypto.randomUUID()}});
