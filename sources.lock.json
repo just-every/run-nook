@@ -8169,7 +8169,7 @@
       "executable": false
     },
     "tests/channel-lifecycle.mjs": {
-      "sha256": "7ef0d125b779afb8874e63aa1a2bd0b816935abb7965bf029f011167d3c30ba7",
+      "sha256": "5cf955089f7d63aab11da8762db6b64340380afa59595f1d55bf772cbc855b92",
       "executable": false
     },
     "tests/cloudflare-account.mjs": {
