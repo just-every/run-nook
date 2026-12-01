@@ -46,7 +46,7 @@ jobs:
             command: node scripts/ci-stage.mjs 'pnpm test:runtime --suite=core-browser' 'pnpm test:runtime --suite=readable-export && pnpm test:runtime --suite=conversion'
           - stage: push and storage
             browser: true
-            command: node scripts/ci-stage.mjs 'node --test --test-concurrency=1 tests/push-journey.mjs' 'pnpm test:runtime --suite=core-api-storage && node --test --test-concurrency=1 tests/thread-delivery.mjs && node --test tests/audit-runtime.mjs'
+            command: node scripts/ci-stage.mjs 'node --test --test-concurrency=1 tests/push-journey.mjs' 'pnpm test:runtime --suite=core-api-storage && node --test --test-concurrency=1 tests/thread-delivery.mjs && node --test tests/audit-runtime.mjs && pnpm test:retention && node --test tests/sessions-journey.mjs'
           - stage: imports and navigation
             browser: true
             command: node scripts/ci-stage.mjs 'pnpm test:runtime --suite=mattermost-imports && pnpm test:runtime --suite=teams-imports' 'pnpm test:runtime --suite=campfire-imports && node tests/workspaces-browser.mjs && pnpm test:runtime --suite=keyboard'

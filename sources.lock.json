@@ -610,7 +610,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "c333bf8e7b4218ba1e2ebedd01df16726553a7ee15da7d6831a094d7312a25df",
+      "sha256": "d5ab866cac520e176c7b26cd5ab11cd4711130423b7251081eb6cd11c08a5de9",
       "executable": false
     },
     ".gitignore": {
@@ -1730,7 +1730,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "be3a9232f1e5a01dbddccf8c775dd09d02e8555e8627c9419b76efe8efff4319",
+      "sha256": "b4a8090e4f70e3c9d7c20350a0aa972600f350f782b68d44f4019b8236cb588e",
       "executable": false
     },
     "pnpm-lock.yaml": {
@@ -8730,7 +8730,7 @@
       "executable": false
     },
     "tests/notify.test.mjs": {
-      "sha256": "c995a7bee1dd9e352daa18508efb2ce4946f752b6b65d2ace307421b6db04cd3",
+      "sha256": "3056669f027db5af9277f38cf644e8912618f953cd034afc71ccfbf6239eff6c",
       "executable": false
     },
     "tests/notify/broadcast.mjs": {
@@ -9106,7 +9106,7 @@
       "executable": false
     },
     "tests/slack-import.test.mjs": {
-      "sha256": "f1d73c3fdf6b0093e8eea0fa1e44e50228b954f243109020e4bbe3aa0fa185c6",
+      "sha256": "1d90de7f51095e6602ad395ed59fe379ce1deb24992c3a0f5c6f8d1a3ac0431e",
       "executable": false
     },
     "tests/slack-import/archive-roundtrip.mjs": {
