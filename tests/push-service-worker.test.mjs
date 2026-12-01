@@ -39,16 +39,56 @@ test('service worker keeps every push visible and opens its conversation on acti
  await Promise.resolve();assert.equal(finished,false,'waitUntil includes notification display');release();await pending;releaseDisplay=null;
 
  const client=(id,url,navigable=true)=>({url,focus:async()=>{calls.push(['focus',id]);return {navigate:async destination=>{calls.push(['navigate',id,destination]);return navigable?{url:destination}:null}}}});
- const click=async url=>{let closed=false;await dispatch('notificationclick',{notification:{data:{url},close:()=>{closed=true}}});assert.equal(closed,true);return calls.splice(0)};
+ const click=async (url,action='')=>{let closed=false;await dispatch('notificationclick',{action,notification:{data:{url},close:()=>{closed=true}}});assert.equal(closed,true);return calls.splice(0)};
  windows=[client('other',origin+'/app?conversation=other'),client('launch',origin+'/app?conversation=launch')];
  assert.deepEqual(await click(target),[['focus','launch'],['navigate','launch',target]]);
  windows=[client('other',origin+'/app?conversation=other')];
  assert.deepEqual(await click(target),[['focus','other'],['navigate','other',target]]);
  windows=[];assert.deepEqual(await click(target),[['open',target]]);
+ assert.deepEqual(await click(target,'open'),[['open',target]]);
  windows=[client('gone',origin+'/app',false)];
  assert.deepEqual(await click(target),[['focus','gone'],['navigate','gone',target],['open',target]]);
  windows=[client('external','https://elsewhere.example.test/app')];
  for(const unsafe of ['https://elsewhere.example.test/app','/signin','javascript:alert(1)'])assert.deepEqual(await click(unsafe),[['open',origin+'/app']]);
+});
+
+test('NOOK-112 notification actions fit the browser and reflect the read response',async()=>{
+ const handlers=new Map(),shown=[],requests=[],badges=[];
+ const origin='https://nook.example.test',url=origin+'/app?conversation=launch&focus=message';
+ const data={url,user:'recipient',ids:['delivery']};
+ let accepted=false,closed=0;
+ const self={location:{origin},Notification:{maxActions:2},navigator:{clearAppBadge:async()=>badges.push(0)},addEventListener:(name,fn)=>handlers.set(name,fn),registration:{
+  showNotification:async(title,options)=>shown.push({title,...options}),
+  getNotifications:async()=>{throw new Error('Browser cleanup unavailable')},
+ }};
+ const fetch=async(path,options)=>{requests.push({path,options});return {ok:accepted,json:async()=>({active:[],badge:0})}};
+ runInNewContext(await readFile(new URL('../public/sw.js',import.meta.url),'utf8'),{self,URL,fetch});
+ const dispatch=(name,fields)=>{let lifetime;handlers.get(name)({...fields,waitUntil:promise=>{lifetime=promise}});assert.ok(lifetime);return lifetime};
+ const actions=async payload=>{
+  await dispatch('push',{data:{json:()=>payload}});
+  return Array.from(shown.at(-1).actions,({action})=>action);
+ };
+ assert.deepEqual(await actions({...data,url:origin+'/app?panel=outcomes'}),['threads','open']);
+ assert.deepEqual(await actions(data),['mark-read','open']);
+ assert.deepEqual(await actions({...data,thread:'root'}),['mark-read','unfollow']);
+ self.Notification.maxActions=3;
+ assert.deepEqual(await actions({...data,thread:'root'}),['mark-read','unfollow','open']);
+ self.Notification.maxActions=0;
+ assert.deepEqual(await actions(data),[]);
+
+ const click=()=>dispatch('notificationclick',{action:'mark-read',notification:{data,close:()=>{closed++}}});
+ await click();
+ assert.equal(closed,0,'a refused action leaves the original alert available');
+ assert.equal(shown.at(-1).title,'Message not marked as read');
+ assert.equal(requests[0].path,'/api/devices/mark-read');
+ assert.equal(requests[0].options.credentials,'same-origin');
+ assert.deepEqual(JSON.parse(requests[0].options.body),{delivery:'delivery',message:'message'});
+ accepted=true;
+ const before=shown.length;
+ await click();
+ assert.equal(closed,1);
+ assert.deepEqual(badges,[0]);
+ assert.equal(shown.length,before,'browser cleanup failure cannot report that the saved read failed');
 });
 
 // NOOK-072: action uses the ordinary session-bound follow door, including a

@@ -21,6 +21,7 @@ import {withDemo} from './base/modules/demo/index.mjs'
 import {seedDemo} from './demo'
 import {devices,register,remove,presence,revokeSession,setMobile} from './push/devices'
 import {authorizedPushSnapshot} from './push/snapshot'
+import {markNotificationRead} from './push/mark-read'
 import start from '@tanstack/react-start/server-entry'
 import { Hono } from 'hono'
 import { dispatch } from './base/dispatch'
@@ -123,6 +124,7 @@ api.all('/api/*', async c => {
   if(p.length===2&&req.method==='PATCH')return c.json(await setMobile(session,input))
   if(p.length===3&&id==='presence'&&req.method==='POST')return c.json(await presence(session,input))
   if(p.length===3&&id==='sync'&&req.method==='GET'){return c.json(await authorizedPushSnapshot(session))}
+  if(p.length===3&&id==='mark-read'&&req.method==='POST')return c.json(await markNotificationRead(session,input as Record<string,unknown>))
  }
  if(action==='notify'&&p.length===2&&req.method==='GET')return c.json(await notifySettings(session))
  if(action==='notify'&&p.length===2&&req.method==='PATCH')return c.json(await updateNotifySettings(session,input))

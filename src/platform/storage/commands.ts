@@ -11,13 +11,29 @@ import {followThread,readThread} from './threads'
 import {muteConversationNotify,updateConversationNotify} from '../../team/conversation-notify.server'
 import {PUSH_GATHER_MS} from '../../push/queue'
 const future=(value:any)=>Number.isSafeInteger(value)&&value>Date.now()&&value<=Date.now()+7*86400000?value:fail(400,'Choose a future time within seven days')
+
+export async function readConversation(c:Context,id:string,seq:number){
+ if(!Number.isSafeInteger(seq)||seq<0)fail(400,'Invalid read frontier')
+ // The transaction admits the frontier; only a refusal needs classification.
+ try{
+  await c.batch([
+   c.sql('UPDATE nook_read_generations SET generation=generation+1 WHERE conversation=? AND user=? AND EXISTS(SELECT 1 FROM nook_reads WHERE conversation=? AND user=? AND seq>=?)',id,c.uid,id,c.uid,seq),
+   c.sql(`INSERT INTO nook_reads SELECT ?,?,?,COALESCE((SELECT ordinal FROM nook_message_history WHERE conversation=? AND sequence<=? ORDER BY sequence DESC LIMIT 1),0),COALESCE((SELECT author_ordinal FROM nook_message_history WHERE conversation=? AND author=? AND sequence<=? ORDER BY sequence DESC LIMIT 1),0) ON CONFLICT(conversation,user) DO UPDATE SET seq=excluded.seq,total=excluded.total,own=excluded.own WHERE excluded.seq>nook_reads.seq`,id,c.uid,seq,id,seq,id,c.uid,seq),
+  ],id,'? <= (SELECT seq FROM nook_conversations WHERE id=?)',[seq,id])
+ }catch(error){
+  if(seq>(await c.one('SELECT seq FROM nook_conversations WHERE id=?',[id],id)).seq)fail(400,'Invalid read frontier')
+  throw error
+ }
+ await c.hint()
+ return {ok:true}
+}
+
 export async function write(c:Context,action:string,id:string,input:Record<string,any>):Promise<any>{
  if(action==='messages')return send(c,id,input);if(action==='edit')return edit(c,id,input);if(action==='outcomes')return createOutcome(c,id,input);if(action==='reviseOutcome')return reviseOutcome(c,id,input)
  if(action==='conversations'){if(!await c.one(`SELECT 1 WHERE ${fullMember('?')}`,[c.uid]))fail(403,'Guests cannot create conversations');const name=text(input.name,80),kind=input.kind??'channel';if(!['channel','private','dm'].includes(kind)||input.participants!==undefined&&(!Array.isArray(input.participants)||input.participants.some((v:any)=>typeof v!=='string')))fail(400,'Invalid conversation');const members=[...new Set<string>([c.uid,...(input.participants??[])])];if(members.length>(kind==='dm'?50:1000)||kind==='dm'&&members.length<2)fail(400,'Invalid participants');if(!await c.one(`SELECT 1 WHERE ${creationAllowed('?',kind)}`,[c.uid]))fail(403,'Workspace channel policy does not allow you to create this channel type');const cid=crypto.randomUUID();await c.batch([c.sql('INSERT INTO nook_conversations(id,name,kind,owner) VALUES(?,?,?,?)',cid,name,kind,c.uid),c.sql('INSERT INTO nook_members SELECT ?,value FROM json_each(?)',cid,JSON.stringify(members)),...(kind==='dm'?[c.sql('INSERT INTO nook_dm_roster SELECT ?,value FROM json_each(?)',cid,JSON.stringify(members))]:[]),...c.attribution(cid)],undefined,`${creationAllowed('?',kind)} AND NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=j.value AND o.status='active' AND ${fullMember('o.id')}))`,[c.uid,JSON.stringify(members)]);await c.hint();return {id:cid,name,kind,owner:c.uid,seq:0,version:1,manager:kind==='dm'?null:c.uid,topic:'',archived:false}}
  if(action==='conversationNotify')return updateConversationNotify(c,id,input)
  if(action==='members')return changeChannelMember(c,id,input)
- // The transaction admits the frontier; only a refusal needs classification.
- if(action==='read'){if(!Number.isSafeInteger(input.seq)||input.seq<0)fail(400,'Invalid read frontier');try{await c.batch([c.sql('UPDATE nook_read_generations SET generation=generation+1 WHERE conversation=? AND user=? AND EXISTS(SELECT 1 FROM nook_reads WHERE conversation=? AND user=? AND seq>=?)',id,c.uid,id,c.uid,input.seq),c.sql(`INSERT INTO nook_reads SELECT ?,?,?,COALESCE((SELECT ordinal FROM nook_message_history WHERE conversation=? AND sequence<=? ORDER BY sequence DESC LIMIT 1),0),COALESCE((SELECT author_ordinal FROM nook_message_history WHERE conversation=? AND author=? AND sequence<=? ORDER BY sequence DESC LIMIT 1),0) ON CONFLICT(conversation,user) DO UPDATE SET seq=excluded.seq,total=excluded.total,own=excluded.own WHERE excluded.seq>nook_reads.seq`,id,c.uid,input.seq,id,input.seq,id,c.uid,input.seq)],id,'? <= (SELECT seq FROM nook_conversations WHERE id=?)',[input.seq,id])}catch(error){if(input.seq>(await c.one('SELECT seq FROM nook_conversations WHERE id=?',[id],id)).seq)fail(400,'Invalid read frontier');throw error}await c.hint();return {ok:true}}
+ if(action==='read')return readConversation(c,id,input.seq)
  if(action==='preferences'){
   if(Object.entries(input).some(([k,v])=>!['muted','followed'].includes(k)||typeof v!=='boolean'))fail(400,'Only boolean muted/followed preferences are supported')
   await c.batch([c.sql('INSERT INTO nook_preferences(user,conversation,muted,followed) VALUES(?,?,COALESCE(?,0),COALESCE(?,0)) ON CONFLICT(user,conversation) DO UPDATE SET muted=COALESCE(?,muted),followed=COALESCE(?,followed)',c.uid,id,input.muted===undefined?null:+input.muted,input.followed===undefined?null:+input.followed,input.muted===undefined?null:+input.muted,input.followed===undefined?null:+input.followed),...(input.muted?[muteConversationNotify(c,id)]:[])],id)

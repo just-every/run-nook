@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 1 | 91 | 48 | 140 |
+| Core | 1 | 92 | 47 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 1 | 108 | 50 | 159 |
+| Full target | 1 | 109 | 49 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -1110,7 +1110,7 @@ Core · target · **missing** · From NOOK-062 · Rules D-1
 
 #### NOOK-112 — Notification reply and mark-read actions
 
-Core · target · **missing** · From NOOK-062
+Core · target · **partial** · From NOOK-062
 
 **Requirement.** Native notifications offer Reply and Mark as read (iOS text-input action, Android RemoteInput, macOS/Windows/Linux desktop actions; Web Push offers Mark as read and Open where the browser supports actions). A reply posts through the ordinary message API with an intent key derived from the delivery ID and device, so a retried action posts exactly once, and it rechecks the device session, current membership, NOOK-066 posting permission and NOOK-069 second-factor state at send; a refused reply raises a visible failure notification instead of vanishing. Owners may require device unlock before a notification reply (required by default on phone lock screens). Mark as read advances the read frontier to the notified message and clears that notice and the badge on the member's other devices.
 
@@ -1119,8 +1119,8 @@ Core · target · **missing** · From NOOK-062
 2. Remove the member from the channel and reply from a stale notification: the reply is refused with a visible failure.
 3. Mark as read from a notification and see unread, badge and the other device's notice clear.
 
-**Evidence.** None.
-**Gap.** No implementing source/test; acceptance journey above is pending.
+**Evidence.** `public/sw.js`; `src/push/mark-read.ts`; `tests/push-journey.mjs` and `tests/push/mark-read.mjs` — two Chromium sessions, conversation and thread frontiers, notice and badge synchronization including zero unread, later unread messages, and refusal after revocation; `tests/push-service-worker.test.mjs` — action limits, Open and read feedback
+**Gap.** Web Push mark-read is covered while browser clients are active. Where action slots are limited, the notification body opens the message. Native Reply and Mark as read, real-device notification actions and clearing while devices sleep remain unproved.
 
 #### NOOK-063 — Slack-compatible incoming webhooks
 

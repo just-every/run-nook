@@ -41,6 +41,8 @@ In **You → Your device delivery**, choose **Always send to mobile, even when I
 
 Only you can see your device delivery view. It shows activity, last input, unavailable web lock state, routing and, from the last seven days, up to the latest 100 alerts. Every Web Push alert held while you are active on desktop, waiting for your mobile delay, in quiet time or snoozed, and every release and cancellation, is kept with its reasons in your own readable export (`device_deliveries`) and in backups, so older records remain available there. Email entries in this view follow email's rules: problems are shown for seven days and email delivery rows are removed after thirty days. Native activity and OS lock state remain NOOK-097 obligations; delivery-bar measurements remain NOOK-098 obligations; call invites follow NOOK-022. Opening Nook synchronizes read notifications and badges. Sleeping devices may keep old notifications until opened; no silent background clear is sent.
 
+Where your browser offers notification actions, choose **Mark as read** on a Web Push message alert. Nook marks the conversation or thread read through the message the alert opens. The alert clears and the badge updates on your open sessions. Later messages stay unread, including later messages grouped into the same alert. To open the message, tap the alert itself or choose **Open** when there is room for that action.
+
 ## Keep up with threads
 
 Open **Threads** to see discussions you started, replied to, were mentioned in or explicitly followed. Both people in a one-to-one DM follow its threads automatically. Imported history creates no follows; replying to an imported thread starts following it.
