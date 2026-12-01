@@ -32,10 +32,16 @@ export async function filesBrowser({origin,owner,member,destination,sql}){
      await uploadPage.goto(base+'/app?conversation='+room.id);
      const interrupted=uploadPage.waitForEvent('requestfailed',{predicate:request=>/\/api\/uploads\/[^/]+\/parts\/2$/.test(new URL(request.url()).pathname)});
      await uploadPage.getByLabel('Attach file',{exact:true}).setInputFiles({name:filename,mimeType:'application/zip',buffer:content});
-     await interrupted;await expect(uploadPage.getByRole('button',{name:'Retry upload',exact:true})).toBeEnabled();assert.equal(dropped,true);
+     const failedPart=await interrupted;
+     await expect(uploadPage.getByRole('button',{name:'Retry upload',exact:true})).toBeEnabled();assert.equal(dropped,true);
      if(destination)await uploadPage.screenshot({path:resolve(destination,`upload-interrupted-${width}.png`),fullPage:true});
      await uploadPage.reload();await uploadPage.getByLabel('Attach file',{exact:true}).setInputFiles({name:filename,mimeType:'application/zip',buffer:content});
-     await uploadPage.getByRole('button',{name:'Retry upload',exact:true}).click();
+     const completionUrl=new URL('../complete',failedPart.url()).href;
+     const [completed]=await Promise.all([
+      uploadPage.waitForResponse(response=>response.url()===completionUrl&&response.request().method()==='POST'),
+      uploadPage.getByRole('button',{name:'Retry upload',exact:true}).click(),
+     ]);
+     assert.equal(completed.status(),200,'the interrupted upload completes after reload');
      await expect(uploadPage.locator('.staged-files')).toContainText(filename);assert.equal(firstParts,1,'reload resumes after the stored first part');
      await uploadPage.getByRole('textbox',{name:'Message '+room.name,exact:true}).fill('synthetic-nook resumed upload '+width);await uploadPage.getByRole('button',{name:'Send',exact:true}).click();
      await expect(uploadPage.locator('.file-row a[download="'+filename+'"]')).toBeVisible();
