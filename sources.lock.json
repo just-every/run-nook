@@ -5529,7 +5529,7 @@
       "executable": false
     },
     "src/broadcast/audience.ts": {
-      "sha256": "3ebd2fdb55c9154dd3eee61cc1fdf0bdb93bfd9a6360faa9893d0e4dc0dfce56",
+      "sha256": "6351626bb460f9d0dabb0ee0614a5695b47e1782374c98e7c5faf193ca76c9e7",
       "executable": false
     },
     "src/broadcast/Availability.tsx": {
@@ -5572,6 +5572,10 @@
       "sha256": "881d96da9b7bb1af937118180fe475441e45300cf82ae6cea98f3cbde818cbb0",
       "executable": false
     },
+    "src/broadcast/syntax.ts": {
+      "sha256": "96dbef18e958adc3d387eea12f2f3d355cf91ba4287792dd13937fc4d0ab6103",
+      "executable": false
+    },
     "src/broadcast/usePresence.ts": {
       "sha256": "d5251734fcd48aece041be2e521a042745e2cfe4e9f40abbf92e137ff09b7784",
       "executable": false
@@ -5605,7 +5609,7 @@
       "executable": false
     },
     "src/chat/Composer.tsx": {
-      "sha256": "1f0272e3efbe2bb19dc0f3273e163274bee6f0f11736ac0aa8820f23414a4983",
+      "sha256": "7285b50d90d8e75aa3c96d9877309b2e90bdd806ed6cde15cfc8acad15d0dd24",
       "executable": false
     },
     "src/chat/composition/composition.css": {
@@ -7261,11 +7265,11 @@
       "executable": false
     },
     "src/platform/storage/read.ts": {
-      "sha256": "cd5cf6a3c3fa205759b28085d8f02a2b964e1f7dd4a82acb5a08bcba4e52d7dd",
+      "sha256": "db664fa76c7e3264d2e0cc7eb84e2a57006677b9da3efaea20633929e5aa4b0f",
       "executable": false
     },
     "src/platform/storage/thread-badge.ts": {
-      "sha256": "50018416b641877c6dc46173d87507649939600d069f1e1b2eff8f944d6d16db",
+      "sha256": "f18cc6856962b7a8ae98edab72e65b1739706cb09f8c54e33d2fc86f78dbf6c9",
       "executable": false
     },
     "src/platform/storage/thread-broadcast.ts": {
@@ -8881,7 +8885,7 @@
       "executable": false
     },
     "tests/user-groups.mjs": {
-      "sha256": "6f85211451f121454984b4beddc997d4850d7286aedbaf1ae67263cd990c9d8c",
+      "sha256": "6f9908cbf555acd92d0b29392fc4b88e88930f97919f6fdc115ca21c25c240a2",
       "executable": false
     },
     "tests/worker-environment.mjs": {

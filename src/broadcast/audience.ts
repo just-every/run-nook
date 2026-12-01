@@ -2,9 +2,10 @@ import {allowedGrant,fullMember} from '../team/access'
 import {Fault,fail} from '../family/team-chat/domain'
 import type {Context,MessageWriter} from '../platform/storage/context'
 import {broadcastSuppressed,canBroadcast,everyoneAllowed,literal} from './policy'
-export type BroadcastKind='channel'|'here'|'everyone'
+import {broadcastKinds,type BroadcastKind} from './syntax'
+export type {BroadcastKind} from './syntax'
 export function broadcastKind(body:string):BroadcastKind|null{
- const kinds=[...new Set([...body.matchAll(/(?:^|[^\p{L}\p{N}_])@(channel|here|everyone)(?![\p{L}\p{N}_])|<!(channel|here|everyone)>/gu)].map(match=>match[1]??match[2]))]
+ const kinds=broadcastKinds(body)
  if(kinds.length>1)fail(400,'Use one channel-wide mention type per message')
  return kinds.length?kinds[0] as BroadcastKind:null
 }

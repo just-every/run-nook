@@ -34,7 +34,14 @@ async function messageMetadata(c:Context,conversation:string,items:any[]){
  (SELECT COUNT(*) FROM nook_message_history reply WHERE reply.conversation=? AND reply.parent=p.id AND reply.deleted=0)+
  (SELECT COUNT(*) FROM nook_import_history reply JOIN nook_imports j ON j.id=reply.job WHERE reply.conversation=? AND reply.parent=p.id AND (reply.erased=0 OR reply.retained_body=1) AND j.state='complete' AND ${publishedImport}) AS replyCount,
  COALESCE(json_extract(n.routing,'$.adminOverride'),0) AS adminOverride,COALESCE(json_extract(n.routing,'$.urgent'),0) AS urgent,json_extract(n.routing,'$.urgentReason') AS urgentReason,
- (SELECT json_group_array(json_object('id',a.id,'name',a.name)) FROM json_each(n.routing,'$.mentions') recipient JOIN nook_actor_history a ON a.id=recipient.value) AS notified
+ (SELECT json_group_array(json_object('id',a.id,'name',a.name)) FROM (
+  SELECT value AS user FROM json_each(n.routing,'$.mentions')
+  UNION ALL
+  SELECT routed.user FROM nook_attention routed
+  WHERE json_type(n.routing,'$.groupMentions')='array' AND routed.id>p.id||'.' AND routed.id<p.id||'/'
+   AND routed.message=p.id AND routed.reason='mention'
+   AND routed.user NOT IN (SELECT value FROM json_each(n.routing,'$.mentions'))
+ ) recipient JOIN nook_actor_history a ON a.id=recipient.user) AS notified
  FROM requested p LEFT JOIN native n ON n.id=p.id`,[ids,conversation,conversation,conversation],conversation),
   messageReactions(c,conversation,items.filter(m=>!m.immutable&&!m.deleted).map(m=>m.id)),
  ])

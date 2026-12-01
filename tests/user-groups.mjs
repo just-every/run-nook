@@ -36,10 +36,18 @@ export async function userGroupsJourney({get,post,owner,member,outsider,register
   assert.equal(concurrent.data.id,first.data.id)
   const expected=[['mention'],[],[],[],['mention'],[]]
   assert.deepEqual(await Promise.all(actors.map(actor=>attention(actor,first.data.id))),expected)
+  const posted=async id=>(await get(roomPath+'/messages',other.cookie)).data.find(message=>message.id===id)
+  assert.deepEqual((await posted(first.data.id)).notified,people(owner,recipient),'another channel member sees the committed recipients without duplicates')
   await post(roomPath+'/members',{user:departed.user.id})
   assert.equal((await send()).data.id,first.data.id)
   assert.deepEqual(await Promise.all(actors.map(actor=>attention(actor,first.data.id))),expected)
+  assert.deepEqual((await posted(first.data.id)).notified,people(owner,recipient),'a rejoined member is not added to the old audience')
   await post(roomPath+'/messages',{...intent,groupMentions:[]},member.cookie,409)
+
+  await post(groupsPath,{handle:'channel-design',members:[recipient.user.id]})
+  const hyphenated=(await post(roomPath+'/messages',{body:'A narrower note for @channel-design',groupMentions:['channel-design'],intent:crypto.randomUUID()},member.cookie)).data
+  assert.equal((await posted(hyphenated.id)).broadcast,null)
+  assert.deepEqual(await Promise.all(actors.map(actor=>attention(actor,hyphenated.id))),[[],[],[],[],['mention'],[]])
  })
 }
 
@@ -49,7 +57,7 @@ export async function userGroupsBrowser({post,origin,owner,member,outsider,check
   const browser=await keyed(chromium).launch({headless:true})
   try{
    for(const width of [1440,390]){
-    const handle='design-'+width
+    const handle='channel-design-'+width
     const channel=(await post('/api/conversations',{name:'User groups '+width,kind:'private',participants:[member.user.id]})).data
     const settings=await browser.newPage({viewport:{width,height:900}}),chat=await browser.newPage({viewport:{width,height:900}})
     try{
@@ -69,7 +77,7 @@ export async function userGroupsBrowser({post,origin,owner,member,outsider,check
 
      await chat.goto(origin+'/app?conversation='+channel.id)
      const composer=chat.locator('form.composer'),text=composer.getByRole('textbox',{name:'Message '+channel.name})
-     await text.fill('Can you review this? @des')
+     await text.fill('Can you review this? @channel-des')
      await composer.getByText('Format, mention or emoji',{exact:true}).click()
      await composer.getByLabel('Find a mention').fill(handle)
      await composer.getByRole('group',{name:'User group mentions'}).getByRole('button',{name:'@'+handle,exact:true}).click()
@@ -82,7 +90,9 @@ export async function userGroupsBrowser({post,origin,owner,member,outsider,check
      const response=chat.waitForResponse(r=>r.url().includes(`/api/conversations/${channel.id}/messages?`)&&r.request().method()==='POST')
      await composer.getByRole('button',{name:'Send',exact:true}).click()
      assert.equal((await response).status(),200)
-     await expect(chat.locator('.message').getByText('Can you review this? @'+handle,{exact:true})).toBeVisible()
+     const message=chat.locator('.message').filter({hasText:'Can you review this? @'+handle})
+     await expect(message.getByText('Can you review this? @'+handle,{exact:true})).toBeVisible()
+     await expect(message.getByText('Notified: '+owner.user.name,{exact:true})).toBeVisible()
      await settings.goto(origin+'/app?view=attention')
      await expect(settings.getByText('Can you review this? @'+handle,{exact:true})).toBeVisible()
     }finally{await Promise.all([settings.close(),chat.close()])}
