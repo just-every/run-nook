@@ -6,6 +6,8 @@ Start the app in any checkout with `rer dev` (install `rer` once with
 `npx -y @runeditrun/rer cli install`). Nook runs in package mode: `rer` runs the
 exact `@runeditrun/rer` devDependency this checkout pins, with the Node and pnpm
 versions it declares.
+Use the PATH and download recovery steps in
+[Start an existing checkout](README.md#start-an-existing-checkout).
 
 ```sh
 rer dev          # installs, sets up a placeholder local owner on first launch, opens signed in through RER_OPEN (lands on /setup first); --as admin|member|guest|signed-out; --login uses the same automatic entry
@@ -18,6 +20,8 @@ rer deploy --dry-run
 ```
 
 `rer describe` lists every other command and flag.
+Run the complete verification suite from a clean checkout of your changes.
+See [Tests](OPERATIONS.md#tests) for the fast checks and an isolated worktree.
 
 Mail settings (mail.sender's answer or the company's own provider) go only in an
 owned mode-0600 `--env-file`, never in `owner-deployment.json`: see OPERATIONS.md.

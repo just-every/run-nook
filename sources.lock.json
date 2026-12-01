@@ -633,7 +633,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "27534b100d4f827d5a64e5e92c4ae49f5a4c348fbed636874c9387badcd3dc74",
+      "sha256": "cc15fc8fe44f5e8a0e6482d03c33d389a2702c4f5780f53d1acfc7f9efa675c1",
       "executable": false
     },
     "base-copies.json": {
@@ -1629,7 +1629,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "db83c69a13214392a09f608f92b8dd39820801254ec284c9ce545a300da0d394",
+      "sha256": "1f0fb3359cd80ceb1d4e275e286c4b1821627344deb439ea43b9a2051a3cea54",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1701,7 +1701,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "cce272ea2904a9f9ebef74c17377e7683fdb62fecc66ee32a83f14fcd5f01898",
+      "sha256": "c7a7a25b71f576917e6b3cb671337928a1d1253835c9d8ecd243f19e4bee2289",
       "executable": false
     },
     "release-history/0.4.0.json": {
