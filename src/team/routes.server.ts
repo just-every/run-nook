@@ -30,7 +30,7 @@ import {browseChannels,joinChannel} from './channels.server'
 import {channelDetails,updateChannel,transferChannel,archiveChannel,leaveChannel,privateChannelPreview,makeChannelPrivate} from './channel-lifecycle.server'
 import {reactions,react,reactionActors} from './reactions.server'
 import {changeReactionWorkflow,previewReactionWorkflow,reactionWorkflow} from '../reaction-workflows/service'
-import {prepareInvitation,teamDirectory,regrant,removeAccess,cancelPreparation,invitationRequests,requestInvitation,reviewInvitationRequest,resendInvitation} from './invitations.server'
+import {prepareInvitation,teamDirectory,regrant,removeAccess,cancelPreparation,invitationRequests,requestInvitation,reviewInvitationRequest,resendInvitation,invitationLinks,createInvitationLink,revokeInvitationLink} from './invitations.server'
 import {previewBulk,sendBulk} from './bulk-invitations.server'
 import {preview} from './preview.server'
 import {listSaved,save,deleteSaved,pins,pin,deletePin,messageCollections} from './saved.server'
@@ -111,6 +111,11 @@ export async function teamRoute(c:Context,request:Request,input:Record<string,an
  if(url.pathname==='/api/team'&&method==='GET')return Response.json(await teamDirectory(c))
  if(url.pathname==='/api/team/invitation-requests'&&method==='GET')return Response.json(await invitationRequests(c,true,url.searchParams.get('before')))
  if(parts.length===4&&parts[1]==='team'&&parts[2]==='invitation-requests'&&method==='PATCH')return Response.json(await reviewInvitationRequest(c,request,parts[3],input))
+ if(url.pathname==='/api/team/invitation-links'){
+  if(method==='GET')return Response.json(await invitationLinks(c))
+  if(method==='POST')return Response.json(await createInvitationLink(c,input),{status:201})
+ }
+ if(parts[1]==='team'&&parts[2]==='invitation-links'&&parts.length===5&&parts[4]==='revoke'&&method==='POST')return Response.json(await revokeInvitationLink(c,parts[3]))
  if(url.pathname==='/api/team/invitations'&&method==='POST')return Response.json(await prepareInvitation(c,input))
  if(url.pathname==='/api/team/invitations/preview'&&method==='POST')return Response.json(await previewBulk(c,input))
  if(url.pathname==='/api/team/invitations/bulk'&&method==='POST')return Response.json(await sendBulk(c,request,input))

@@ -16,7 +16,7 @@ import {mailEdge} from './mail-edge.mjs'
 
 const withoutBrowser=process.argv.includes('--without-browser');
 const suite=process.argv.find(arg=>arg.startsWith('--suite='))?.slice('--suite='.length)??'all';
-const focusedSuites=['unreads','scheduled','reaction-workflows','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','teams-imports','integrations','user-groups','translation'];
+const focusedSuites=['unreads','scheduled','reaction-workflows','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','teams-imports','integrations','user-groups','translation','team'];
 assert.ok(['all','core','core-api','core-api-storage','core-api-product','core-browser','installer',...focusedSuites].includes(suite),'unknown runtime suite');
 const root = process.cwd();let state = await mkdtemp(resolve(tmpdir(),'team-chat-d1-'));const states=[state]
 const env = {...process.env,WRANGLER_LOG_PATH:resolve(state,'wrangler.log'),WRANGLER_SEND_METRICS:'false',X_LOCAL_EXPLORER:'false',CI:'true'}
@@ -131,7 +131,11 @@ try {
 if(!withoutBrowser&&['all','core','core-browser','translation'].includes(suite))await check('NOOK-120 Spanish-to-English translation and original at both widths',()=>import('./translation-browser.mjs').then(m=>m.translationBrowser({origin,owner,member,outsider,request,sql})))
  if(focusedSuites.includes(suite)&&!['reaction-workflows','translation'].includes(suite)){
  const post=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get=(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status});
- if(suite==='user-groups'){
+ if(suite==='team'){
+  await check('actual team invitations, invitation requests, scopes, reactions, preview and revocation',async()=>{await(await import('./team-runtime.mjs')).runTeamSurfaces({origin,ownerCookie:owner.cookie})})
+  if(!withoutBrowser)await check('team day-one desktop/mobile journey and native notification API',async()=>{await(await import('./team-browser.mjs')).runTeamBrowserSuite({origin,ownerCookie:owner.cookie,sql,destination:resolve(process.env.TEAM_CHAT_EVIDENCE_DIR||resolve(root,'evidence/nook-1'))})})
+ }
+ else if(suite==='user-groups'){
   const {userGroupsJourney,userGroupsBrowser}=await import('./user-groups.mjs')
   await userGroupsJourney({post,get,owner,member,outsider,registered,check})
   if(!withoutBrowser)await userGroupsBrowser({post,origin,owner,member,outsider,check})
@@ -221,7 +225,7 @@ if(!withoutBrowser&&['all','core','core-browser','translation'].includes(suite))
   await check('keyboard focus, routing drafts and visible read frontier',async()=>{await(await import('./keyboard.mjs')).runKeyboard(origin,resolve(root,'evidence/nook-1'))})
   if(suite==='all'||suite==='core')await check('NOOK-052 authoritative last edit and current-ACL quick navigation at both widths',()=>import('./keyboard-gaps.mjs').then(m=>m.keyboardGaps({origin,owner,member})))
   await(await import('./user-groups.mjs')).userGroupsBrowser({post:(path,body)=>request(path,{method:'POST',body,cookie:owner.cookie}),origin,owner,member,outsider,check})
-  await check('team day-one desktop/mobile journey and native notification API',async()=>{await(await import('./team-browser.mjs')).runTeamBrowserSuite({origin,ownerCookie:owner.cookie,destination:resolve(root,'evidence/nook-1')})})
+  await check('team day-one desktop/mobile journey and native notification API',async()=>{await(await import('./team-browser.mjs')).runTeamBrowserSuite({origin,ownerCookie:owner.cookie,sql,destination:resolve(root,'evidence/nook-1')})})
   await check('installed Nook opens its own app window at desktop/mobile widths',async()=>{await(await import('./pwa-install.mjs')).runPwaInstall({origin,ownerCookie:owner.cookie,destination:resolve(root,'evidence/nook-1/install')})})
   await check('Slack wizard and imported history desktop/mobile',async()=>{await(await import('./slack-import-browser.mjs')).runSlackBrowser(origin)})
   await check('NOOK-017 [NOOK-091, NOOK-092, NOOK-135, NOOK-136, NOOK-137] composition and personal workspace at both widths',()=>import('./composition-browser.mjs').then(m=>m.compositionBrowser({origin,owner,member,outsider,sql,destination:'evidence/composition'})))

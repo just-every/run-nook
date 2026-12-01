@@ -1,6 +1,6 @@
 // Invitation admission is credential-coupled ephemeral state. Durable product
 // access, historical actors, fixed DM rosters and reactions survive recovery.
-export const teamExcludedTables=['nook_invite_plans','nook_invitation_requests'];
+export const teamExcludedTables=['nook_invite_plans','nook_invitation_requests','nook_invitation_links','nook_invitation_link_pending'];
 const pair=(a,b)=>JSON.stringify([a,b]);
 const check=(value,code)=>{if(!value)throw Error(code)};
 async function rows(input,name){

@@ -4,6 +4,8 @@ import {createAuthHandler,AuthError} from '../base/modules/operator-auth/index.m
 import type {AuthHooks,OperatorAuth} from '../base/modules/operator-auth/index.mjs'
 // @ts-ignore Product configuration uses the portable Base JavaScript API.
 import {authBindings,developmentMail,acceptsRequest,createConfiguredAuth} from './operator-auth-runtime.mjs'
+// @ts-ignore Product invitation constraints use the Base JavaScript store.
+import {sharedInvitationPreviewAvailable,sharedInvitationRefused} from './shared-invitation-auth.mjs'
 import {workspaceBrand as branding} from '../brand/workspace-profile.mjs'
 import {fontDocumentResponse} from '../base/font-response'
 import {fail} from '../family/team-chat/domain'
@@ -84,6 +86,20 @@ export async function authRoute(env:Bindings,request:Request,audit?:AuthHooks['a
   }
   const session=await operatorAuth(env).getSession(request)
   const audited={...env,DB:auditDatabase(env.DB,session?.operatorId??null)}
-  return fontDocumentResponse(await createAuthHandler(operatorAuth(audited,audit))(request))
+  const auth=operatorAuth(audited,audit)
+  return fontDocumentResponse(await createAuthHandler({
+   ...auth,
+   async previewLink(request,token){
+    const preview=await auth.previewLink(request,token)
+    if(preview?.kind==='invite'&&token&&!await sharedInvitationPreviewAvailable(env,token))return null
+    return preview
+   },
+   async confirmLink(request,input){
+    try{return await auth.confirmLink(request,input)}catch(error){
+     if(sharedInvitationRefused(error))throw new AuthError('invalid_or_expired',400)
+     throw error
+    }
+   },
+  })(request))
  }catch(error){return Response.json({error:error instanceof AuthError?error.code:'auth_unavailable'},{status:error instanceof AuthError?error.status:503,headers:{'Cache-Control':'no-store'}})}
 }

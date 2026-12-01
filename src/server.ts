@@ -34,6 +34,7 @@ import {ownerClaim} from './platform/owner-claim.server'
 import {editorRoute,editorDocument} from './platform/editor.server'
 import {importDoor} from './imports/door'
 import {portabilityRoute} from './platform/portability.server'
+import {joinRoute} from './team/join.server'
 import {signInRoute} from './platform/signin.server'
 import {teamRoute} from './team/routes.server'
 import {tokenRoute} from './integrations/tokens.server'
@@ -197,6 +198,7 @@ export default withDemo({
   const url = new URL(request.url),repository=new Repository(env)
   const aliases:Record<string,string>={'/settings':'/app?view=you','/app/settings':'/app?view=you','/app/channels':'/app?view=channels','/app/people':'/app?view=people','/login':'/signin','/sign-in':'/signin'}
   if((request.method==='GET'||request.method==='HEAD')&&aliases[url.pathname])return new Response(null,{status:307,headers:{Location:aliases[url.pathname],'Cache-Control':'no-store'}})
+  if(url.pathname==='/join')return joinRoute(publicEnv,request)
   if(url.pathname==='/signin')return await signInRoute(env,request)??new Response('Not found',{status:404})
   if(url.pathname==='/notify/off') return unsubscribeRoute(env,request)
   if(isWebhookRequest(request)) return webhookRequest(env,request)
