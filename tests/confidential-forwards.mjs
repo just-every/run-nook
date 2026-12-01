@@ -106,12 +106,36 @@ test('NOOK-040 confidential channel forwards recheck the current audience before
   assert.equal((await details()).confidential,true);
   assert.deepEqual(await footprint(),beforeStaging,'an in-flight refusal discards staged attachment copies');
   assert.equal((await label(false)).confidential,false);
+
+  const mixedInput={...input,destinations:[{conversation:wider.id},{conversation:same.id}]};
+  const mixedAt=new Date(Date.now()+7200000).toISOString().slice(0,16);
+  const mixed=await submit(mixedInput,await preview(mixedInput),{schedule:{...schedule,localAt:mixedAt}});
+  const beforeMixed=await footprint();
+  await db.prepare(`CREATE TRIGGER test_label_during_scheduled_staging AFTER UPDATE OF state ON nook_attachments
+   WHEN NEW.conversation='${wider.id}' AND NEW.state='staged'
+   BEGIN INSERT INTO nook_confidential_channels VALUES('${channel.id}'); END`).run();
+  try{await withForwardClock(app,async drain=>{await drain(Date.parse(mixedAt+'Z'));await drain(Date.parse(mixedAt+'Z'))})}
+  finally{await db.prepare('DROP TRIGGER test_label_during_scheduled_staging').run()}
+  const mixedResult=(await call('/api/scheduled','GET',undefined,member.cookie)).items.find(row=>row.id===mixed.id);
+  assert.equal(mixedResult.state,'complete','a refusal at commit still delivers to the approved subset');
+  assert.equal(mixedResult.occurrences.length,1);
+  assert.ok(mixedResult.reason.startsWith(wider.id+': '));
+  assert.match(mixedResult.reason,refusal);
+  const mixedCopy=await call('/api/messages/'+mixedResult.occurrences[0].message,'GET',undefined,member.cookie);
+  assert.equal(mixedCopy.conversation,same.id);
+  assert.equal(mixedCopy.forward.body,source.body);
+  assert.equal(mixedCopy.attachments.length,1);
+  const afterMixed=await footprint();
+  assert.equal(afterMixed.objects.length,beforeMixed.objects.length+1);
+  assert.deepEqual({...afterMixed,objects:afterMixed.objects.filter(key=>beforeMixed.objects.includes(key))},beforeMixed);
+
+  assert.equal((await label(false)).confidential,false);
   const email='budget-admin@example.test';
   await call('/api/team/invitations','POST',{email,role:'admin',mode:'member',scopes:[channel.id]},ownerCookie);
   await call('/auth/invite','POST',{email,role:'admin',displayName:'Budget admin'},ownerCookie,202);
   const admin=await app.signIn(email);
   assert.equal((await label(true,admin.cookie)).confidential,true);
-  const audit=(await call('/api/team/audit','GET',undefined,ownerCookie)).items.filter(row=>row.kind==='policy.confidentiality');
+  const audit=(await call('/api/team/audit?kind=policy.confidentiality','GET',undefined,ownerCookie)).items;
   assert.ok(audit.some(row=>row.reason==='Confidential label removed'));
   assert.ok(audit.some(row=>row.actor===admin.user.id&&row.reason==='Confidential label added'));
 

@@ -49,3 +49,8 @@ export async function previewForward(c:Context,input:Record<string,unknown>){
  await c.check(original.conversation)
  return {original,rules,destinations,audiences,files,binding,confirmation:await confirmation(c,binding),mode:mode as 'link'|'show',note,showGuard}
 }
+
+type ForwardBinding=Awaited<ReturnType<typeof previewForward>>['binding']
+export function forwardProofs(c:Context,binding:ForwardBinding){
+ return Promise.all(binding.audiences.map(audience=>confirmation(c,{...binding,audiences:[audience]})))
+}

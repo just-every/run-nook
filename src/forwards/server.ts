@@ -9,7 +9,7 @@ import {fullMember,allowedGrant} from '../team/access'
 import {fail,text} from '../family/team-chat/domain'
 import {copyFiles,discardForwardFiles} from './files'
 import {forwardProjection,effectiveBody} from './projection'
-import {policy,digest,previewForward,checkForwardAudience} from './plan'
+import {policy,digest,previewForward,checkForwardAudience,forwardProofs} from './plan'
 export async function forwardingRoute(c:Context,method:string,p:string[],input:Record<string,unknown>){
  if(p[1]!=='forwards')return null
  if(!await c.one(`SELECT 1 WHERE ${fullMember('?')}`,[c.uid]))fail(403,'Forwarding is for signed-in members')
@@ -31,9 +31,13 @@ export async function forwardingRoute(c:Context,method:string,p:string[],input:R
  return sendForward(c,input)
 }
 
-export async function sendForward(c:Context,input:Record<string,unknown>,completion?:{condition:string;values:any[];statements:(ids:string[])=>D1PreparedStatement[]}){
+export async function sendForward(c:Context,input:Record<string,unknown>,completion?:{proofs:string[];condition:string;values:any[];statements:(ids:string[])=>D1PreparedStatement[]}){
  const v=await previewForward(c,input)
- if(v.mode==='show'&&input.confirmation!==v.confirmation)fail(409,'Review the current disclosure preview before sending')
+ if(completion){
+  const proofs=await forwardProofs(c,v.binding)
+  if(proofs.length!==completion.proofs.length||proofs.some((proof,index)=>proof!==completion.proofs[index]))
+   fail(409,'Source, audience or forwarding policy changed; review disclosure again')
+ }else if(v.mode==='show'&&input.confirmation!==v.confirmation)fail(409,'Review the current disclosure preview before sending')
  const intent=text(input.intent,128),requestHash=await digest({source:input.source,mode:v.mode,note:v.note,destinations:v.destinations}),prior=await c.rows('SELECT f.message,f.request_hash FROM nook_forwards f JOIN nook_messages m ON m.id=f.message WHERE m.author=? AND f.intent=?',[c.uid,intent])
  if(prior.length){if(prior.some(p=>p.request_hash!==requestHash)||prior.length!==v.destinations.length)fail(409,'Forward intent changed');return {messages:await Promise.all(prior.map(async p=>(await forwardProjection(c,[await message(c,p.message)]))[0]))}}
  const statements=[],conditions=[`${fullMember('?')} AND COALESCE((SELECT version FROM nook_forward_policy WHERE id=1),0)=?`,`(SELECT json_group_array(user) FROM (SELECT user FROM nook_members m WHERE conversation=? AND ${allowedGrant('m.user','m.conversation')} ORDER BY user))=?`],values:any[]=[c.uid,v.rules.version,v.original.conversation,JSON.stringify(v.binding.sourceAudience)],ids=[]
