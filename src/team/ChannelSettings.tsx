@@ -1,4 +1,5 @@
 import {ChannelPublic} from './ChannelPublic'
+import {ChannelPrivate} from './ChannelPrivate'
 import {WorkspacePolicy} from './WorkspacePolicy'
 import {BroadcastPolicySettings} from '../broadcast/PolicySettings'
 import {useEffect,useId,useState} from 'react'
@@ -7,7 +8,7 @@ import {api} from '../chat/api'
 import type {Conversation,Person} from '../chat/types'
 import './channel-settings.css'
 
-type Details={id:string;name:string;kind:string;version:number;manager:string|null;topic:string;description:string;archived:boolean;canManage:boolean;canArchive:boolean;canLeave:boolean;leaveReason:string|null;archiveReason?:string|null;transferCandidates?:Person[]}
+type Details={id:string;name:string;kind:string;version:number;manager:string|null;topic:string;description:string;archived:boolean;defaultChannel:boolean;canManage:boolean;canArchive:boolean;canLeave:boolean;leaveReason:string|null;archiveReason?:string|null;transferCandidates?:Person[]}
 type Props={conversation:Conversation;members:Person[];user:Person;refresh:()=>Promise<void>;onLeft:()=>void}
 
 export function ChannelSettings({conversation,members,user,refresh,onLeft}:Props){
@@ -41,6 +42,9 @@ export function ChannelSettings({conversation,members,user,refresh,onLeft}:Props
    {!details.archived&&<button className="text-button" disabled={busy||!details.canArchive||!!details.archiveReason} onClick={()=>setConfirm('archive')}>Archive channel</button>}
    {(user.role==='owner'||user.role==='admin')&&user.mode!=='guest'&&<WorkspacePolicy/>}
    {details.kind==='private'&&details.manager===user.id&&!details.archived&&<ChannelPublic id={conversation.id} refresh={async()=>{await load();await refresh()}}/>}
+   {details.kind==='channel'&&details.manager===user.id&&!details.archived&&(details.defaultChannel
+    ? <p className="dialog-note">Remove this channel from Team → Default channels before making it private.</p>
+    : <ChannelPrivate key={conversation.id} id={conversation.id} refresh={async()=>{await load();await refresh()}}/>)}
    <BroadcastPolicySettings conversation={conversation.id}/>
    <PostingSettings id={conversation.id} version={details.version} canManage={details.canManage} members={members} refresh={async()=>{await load();await refresh()}}/>
    {confirm==='archive'&&<div className="channel-confirm"><p>Archive #{details.name}? Members keep the history. New messages, replies and uploads stop until the channel is restored.</p><button className="danger-button" disabled={busy} onClick={()=>void change('/archive',{version:details.version,archived:true})}>Confirm archive</button><button className="soft-button" disabled={busy} onClick={()=>setConfirm(null)}>Keep channel open</button></div>}

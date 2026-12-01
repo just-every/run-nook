@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "b708e4877d7c80c63ca8cabc16b0ec6d41fbdca74c6f41fbbf281fc9af44eefe",
+      "sha256": "35c8b15ccaecf8a18bb6bda73fdcfa7ea5657ce296463591967ed7d99e76f0d4",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1d9c414a7044c5594767fef74b56a429f9d09f5cd70f9ea99bed70c985ef27b8",
+      "sha256": "e295431f3762167e27c7b34bebce14c8ea56d1a1c140beb7a6a6027ef877088c",
       "executable": false
     },
     "DEMO.md": {
@@ -685,7 +685,7 @@
       "executable": false
     },
     "docs/channel-policy.md": {
-      "sha256": "ccf0e18de13a554e9e374c7f288ab84041fd8d5aec7b50c73a711ed06909eef8",
+      "sha256": "fd9964a01e9f31ebb7dc1f9f8fd5f07828fc8302271d04e2233dfc6d8a5e8528",
       "executable": false
     },
     "docs/CLAIMS.md": {
@@ -7677,7 +7677,7 @@
       "executable": false
     },
     "src/team/channel-lifecycle.server.ts": {
-      "sha256": "b266db0c9797f6fb4aae0833de0e95b37cc0bf90601445269337f9d3996b831a",
+      "sha256": "0b4fab8aa0a1bc91280174e4c5efaa7c241a94e3556beb436c1ec1959cb50469",
       "executable": false
     },
     "src/team/channel-membership.server.ts": {
@@ -7689,19 +7689,23 @@
       "executable": false
     },
     "src/team/channel-public.server.ts": {
-      "sha256": "b64b0c63aaadb13d0656a4be3a8e061170c1019fe12cb3ed0567b8d782dc46d5",
+      "sha256": "e85570b0f1577fee344c3da7b31a0fbaf05500a38c508b74b4449c28329b93ab",
       "executable": false
     },
     "src/team/channel-settings.css": {
-      "sha256": "ec359aba86b0a791aa223fb95fbce2d6e1f834b249e20c91870dca34c621baa7",
+      "sha256": "12d0ca452f5b94819d046e4c71b32164d624628ed6be0ba998a57454fbf7494c",
       "executable": false
     },
     "src/team/ChannelBrowser.tsx": {
       "sha256": "7895df0c476d8001b4dbc40166bfe95e376043665c1680bbaf45b3d972bc3c37",
       "executable": false
     },
+    "src/team/ChannelPrivate.tsx": {
+      "sha256": "a7eb757a72c68bde680a350111c9141530f4f8e0700213d8e04df046b96c934e",
+      "executable": false
+    },
     "src/team/ChannelPublic.tsx": {
-      "sha256": "563cbba84230da5f080738aa4e110f44d24419d56a174b6884a29d8773d129f9",
+      "sha256": "32e77f68ac0b83223a64e98f2ea96da4f16c824fd494388f56cd3c42edab39e1",
       "executable": false
     },
     "src/team/channels.server.ts": {
@@ -7709,7 +7713,7 @@
       "executable": false
     },
     "src/team/ChannelSettings.tsx": {
-      "sha256": "ad7836c30156c3dc9244c804c873777c49b5aafa169aa5dea087c787d78a501e",
+      "sha256": "890bc11f883f02f8f64329b05d8cd41d6c717d830a09494a4e143bac959e1af5",
       "executable": false
     },
     "src/team/conversation-notify.server.ts": {
@@ -7961,7 +7965,7 @@
       "executable": false
     },
     "src/team/routes.server.ts": {
-      "sha256": "65b1971761ca705eed6b5132cf430c4dc0ac7b99405fcb059c41da57b69e6826",
+      "sha256": "fe85e3599c3a3288ceda1e14af70a62c6854eeea16cb7068fec06b640cda7e6d",
       "executable": false
     },
     "src/team/saved-archive.mjs": {
@@ -8165,7 +8169,7 @@
       "executable": false
     },
     "tests/channel-lifecycle.mjs": {
-      "sha256": "c9c5ff70ecefe84096f0915025b6e23a0703357ce9281d8ca28aa07d935f392a",
+      "sha256": "e429d57c7b5689dd9aaf40c8be39c442a297db14ae770c868e9a401ae69b77a9",
       "executable": false
     },
     "tests/cloudflare-account.mjs": {
@@ -8529,7 +8533,7 @@
       "executable": false
     },
     "tests/posting-browser.mjs": {
-      "sha256": "af8f32fe567ac28d9585979de023869fed7ccf780d6b83f67bf056f1f09f7e03",
+      "sha256": "5c2dabaed899f3d618d1968d2d06587c0f8c725b05548ffe50a5541ae443fb04",
       "executable": false
     },
     "tests/posting.mjs": {

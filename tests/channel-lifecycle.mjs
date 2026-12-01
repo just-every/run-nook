@@ -71,6 +71,7 @@ export async function channelLifecycleJourney(h){
  })
  await workspaceChannelPolicyJourney(h,a,publicRoom)
  await publicChannelJourney(h,a,b,x)
+ await privateChannelJourney(h,a,b,x)
  await defaultChannelsJourney(h)
 }
 export async function defaultChannelsJourney({post,patch,get,registered,check,owner,origin}){
@@ -93,6 +94,8 @@ export async function defaultChannelsJourney({post,patch,get,registered,check,ow
   await patch(policyPath,{version:policy.version,channels:[]},newcomer.cookie,403);
   const mandatory=(await get(`/api/channels/${one.id}/details`,newcomer.cookie)).data;
   assert.equal(mandatory.canLeave,false);
+  const privatePreview=await get(`/api/channels/${one.id}/private-preview`,owner.cookie,409);
+  assert.match(privatePreview.data.error,/Default channels/);
   await post(`/api/channels/${one.id}/leave`,{version:mandatory.version},newcomer.cookie,409);
   await post(`/api/channels/${one.id}/archive`,{version:(await get(`/api/channels/${one.id}/details`)).data.version,archived:true},owner.cookie,409);
   const loose=(await get(`/api/channels/${two.id}/details`,newcomer.cookie)).data;
@@ -194,6 +197,66 @@ async function publicChannelJourney(h,manager,member,outsider){
   assert.deepEqual(await sql(`SELECT user FROM nook_members WHERE conversation='${room.id}' ORDER BY user`),members);assert.deepEqual(await sql(`SELECT * FROM nook_erased_messages WHERE id='${erased.id}'`),erasureBefore)
   const history=(await get(`/api/conversations/${room.id}/messages`,manager.cookie)).data;assert.equal(history.filter(m=>!m.deleted).length,p.messages+1);assert.equal(history.filter(m=>m.body.startsWith('System notice: This channel is now public.')).length,1);assert.equal(history.filter(m=>!m.deleted).flatMap(m=>m.attachments).length,p.files);assert.equal((await facts()).audits,1)
   await post(path+'/make-public',{preview:p.version,confirmed:true},manager.cookie,403)
+  await h.validateArchive()
+ })
+}
+
+async function privateChannelJourney(h,manager,member,outsider){
+ const {post,get,check,registered,owner}=h
+ await check('NOOK-110 public-to-private conversion keeps members, messages and files and ends public discovery and joining',async()=>{
+  const room=(await post('/api/conversations',{name:'Synthetic private conversion',kind:'channel',participants:[member.user.id,owner.user.id]},manager.cookie)).data
+  const channel=`/api/channels/${room.id}`,conversation=`/api/conversations/${room.id}`
+  const directory=async()=>(await get('/api/channels?q='+encodeURIComponent(room.name),outsider.cookie)).data.items
+  const fileBody='Synthetic history before privacy changed'
+  const file=(await post(conversation+'/attachments',{name:'synthetic-nook-retained.txt',mime:'text/plain',data:Buffer.from(fileBody).toString('base64'),intent:crypto.randomUUID()},manager.cookie)).data
+  const message=(await post(conversation+'/messages',{body:'Synthetic history with a file',attachments:[file.id],intent:crypto.randomUUID()},manager.cookie)).data
+  const download=`/api/attachments/${file.id}/download`
+  const history=(await get(conversation+'/messages',member.cookie)).data
+  assert.ok(history.some(row=>row.id===message.id&&row.attachments.some(attachment=>attachment.id===file.id)))
+  assert.equal((await get(download,member.cookie)).raw,fileBody)
+  assert.ok((await directory()).some(row=>row.id===room.id))
+  for(const actor of [member,owner,outsider])await get(channel+'/private-preview',actor.cookie,403)
+
+  const guestEmail='privateconversionguest@example.test'
+  await post('/api/team/invitations',{email:guestEmail,role:'member',mode:'guest',scopes:[room.id]})
+  await post('/auth/invite',{email:guestEmail,role:'member',displayName:'Conversion guest'},owner.cookie,202)
+  const guest=await signIn(h.origin(),guestEmail,{requestLink:false})
+  const preview=async()=>(await get(channel+'/private-preview',manager.cookie)).data
+  const audience=actors=>actors.map(({user:{id,name}})=>({id,name})).sort((a,b)=>a.id.localeCompare(b.id))
+  const first=await preview()
+  assert.deepEqual(first.members,audience([manager,member,owner,guest]))
+  const apply=(version=first.version,actor=manager,status=200)=>post(channel+'/make-private',{preview:version,confirmed:true},actor.cookie,status)
+  const frontier=async()=>(await get(conversation+'/replay',manager.cookie)).data.frontier
+  const before=await frontier()
+  await post(channel+'/make-private',{preview:first.version},manager.cookie,400)
+  await post(channel+'/make-private',{preview:first.version,confirmed:false},manager.cookie,400)
+  for(const actor of [member,owner,outsider])await apply(first.version,actor,403)
+  assert.equal(await frontier(),before)
+  assert.ok((await directory()).some(row=>row.id===room.id))
+
+  const joiner=await registered('ChannelLateJoiner')
+  await post(channel+'/join',{},joiner.cookie)
+  const afterJoin=await frontier()
+  await apply(first.version,manager,409)
+  assert.equal(await frontier(),afterJoin)
+  const current=await preview()
+  assert.deepEqual(current.members,audience([manager,member,owner,guest,joiner]))
+  const converted=(await apply(current.version)).data
+  assert.equal(converted.id,room.id)
+  assert.equal(converted.kind,'private')
+  assert.equal(converted.manager,manager.user.id)
+  assert.equal(await frontier(),afterJoin+1)
+  await apply(current.version,manager,403)
+  for(const actor of [manager,member,owner,guest,joiner]){
+   assert.equal((await get(channel+'/details',actor.cookie)).data.kind,'private')
+   assert.deepEqual((await get(conversation+'/messages',actor.cookie)).data,history)
+   assert.equal((await get(download,actor.cookie)).raw,fileBody)
+  }
+  assert.ok(!(await directory()).some(row=>row.id===room.id))
+  await post(channel+'/join',{},outsider.cookie,404)
+  await get(channel+'/details',outsider.cookie,403)
+  await get(conversation+'/messages',outsider.cookie,403)
+  await get(download,outsider.cookie,404)
   await h.validateArchive()
  })
 }

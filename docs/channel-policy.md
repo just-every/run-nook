@@ -10,8 +10,14 @@ Choose separately who may create public channels, create private channels and ar
 
 ## Make a private channel public
 
-A native private channel’s current manager can preview conversion in Details. The preview names the exact visible message and attached-file counts, notes, earliest message date, and all current full members who can gain access by joining. All history becomes visible workspace-wide and cannot be re-hidden. Read the preview and explicitly confirm that disclosure to proceed. New history or a membership change requires a fresh preview.
+A native private channel’s current manager can preview conversion in Details. The preview shows the visible message, attached-file, and note counts, the earliest message date, and how many current full members can gain access by joining. Once the channel is public, full workspace members can join and read its entire history. People can keep copies of what they read. Read the preview and explicitly confirm the disclosure to proceed. New history or a membership change requires a fresh preview.
 
-Conversion keeps current members, posts a visible system notice and records an administrator audit entry. The manager must be permitted to post the notice. Erased content stays erased and is excluded from the visible counts. Imported channels, channels moved from group DMs and channels with retained-erasure bodies cannot currently be converted; their custody stays private. Legal holds remain unbuilt under NOOK-039. Public-to-private conversion is unavailable.
+Conversion keeps current members, posts a visible system notice and records an administrator audit entry. The manager must be permitted to post the notice. Erased content stays erased and is excluded from the visible counts. Imported channels, channels moved from group DMs and channels with retained-erasure bodies cannot currently be converted; their custody stays private. Legal holds remain unbuilt under NOOK-039.
+
+## Make a public channel private
+
+Open **Details** → **Make channel private** → **Preview who keeps access**, then confirm. The current channel manager can make this change. The preview lists everyone who will keep access, including guests with access to the channel. They keep the full history and its files. Other teammates can no longer find the channel in **Browse public channels** or join on their own. If the member list changes before you confirm, review it again.
+
+Restore an archived channel before changing its visibility. For a default channel, remove it from **Team** → **Default channels** before making it private.
 
 Delegated policy permissions, custom roles and groups, guest expiry, invitation/domain policy and links, message edit/delete windows, custom emoji, group defaults and organization notification defaults remain incomplete. Existing posting and broadcast settings retain their own controls.
