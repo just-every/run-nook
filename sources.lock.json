@@ -625,7 +625,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "b708e4877d7c80c63ca8cabc16b0ec6d41fbdca74c6f41fbbf281fc9af44eefe",
+      "sha256": "3e90ed89e174d9a14723b679b231e3fab53d0ca1756eeafbc895e8ea61bdfc1a",
       "executable": false
     },
     "agent-surface.json": {
@@ -653,7 +653,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1d9c414a7044c5594767fef74b56a429f9d09f5cd70f9ea99bed70c985ef27b8",
+      "sha256": "0a2f97e3f0f71c2a5a380a0ac4aa9dda3083ce06804c9f81b44d4de7349f8fca",
       "executable": false
     },
     "DEMO.md": {
@@ -749,7 +749,7 @@
       "executable": false
     },
     "docs/integration-tokens.md": {
-      "sha256": "7ce0ca8994ca8ecdb5c2837fd5bed3ae048ca33c03912e3a2bc076716b2b79cb",
+      "sha256": "2d79c6c9c8c800380877b101b341a2d2478e59d391f461778df402c25a66dace",
       "executable": false
     },
     "docs/mattermost-import.md": {
@@ -789,7 +789,7 @@
       "executable": false
     },
     "docs/your-team.md": {
-      "sha256": "8706e8975fe78518f6fe05646b700a596701a0e9bd3e94514bee601216244cc3",
+      "sha256": "773fa44ecc906996957bf9e5ba3b187f5a5a0c102503b89e03eec5957d93455e",
       "executable": false
     },
     "edition.json": {
@@ -1622,6 +1622,10 @@
     },
     "migrations/0108_business_retired.sql": {
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
+      "executable": false
+    },
+    "migrations/0109_app_channel_management.sql": {
+      "sha256": "b50ad3c9aa7d3df6e63468853c41431835ef7790c06078df22eed0d4bb597fe8",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -6980,6 +6984,10 @@
       "sha256": "bc2efeb6ff5e43326001e0d9e3728c3e17b801581952da73674bb370db472676",
       "executable": false
     },
+    "src/notification-apps/channel-management.ts": {
+      "sha256": "8e89c39d28b84b5a6df0b449aa65d6b30c9150c99c7ab3a3c5d42fac1a307451",
+      "executable": false
+    },
     "src/notification-apps/context.ts": {
       "sha256": "3cc64baf1738da91014e38684bbacf35d2b3d5c91bac0ebafbba5e6c85cf6317",
       "executable": false
@@ -7670,6 +7678,10 @@
     },
     "src/team/channel-browser.css": {
       "sha256": "c4646536b9ec8f6e06674e34b13855c69d6274af8eda84eec533036f6ade81bc",
+      "executable": false
+    },
+    "src/team/channel-creation.server.ts": {
+      "sha256": "4ccf6277d957e211479772becaa6a468528cb4fede8164b7390e48adf06bfced",
       "executable": false
     },
     "src/team/channel-departure.ts": {
@@ -8374,6 +8386,10 @@
     },
     "tests/notification-apps.mjs": {
       "sha256": "cc3ed9c1e527afc9ad984a9ba31adff427b7f72d72fc9a1bfbbcc8c916d62d1a",
+      "executable": false
+    },
+    "tests/notification-channel-management.mjs": {
+      "sha256": "cc592aaa3eb89366e025fe85c33ba6e445824a1e273ab462b2b5cf3a63b1c48c",
       "executable": false
     },
     "tests/notification-extension.mjs": {
