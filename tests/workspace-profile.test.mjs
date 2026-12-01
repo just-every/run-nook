@@ -10,26 +10,36 @@ import {teamFixture} from './team-sql-support.mjs'
 const profile = new URL('../examples/juniper-legal/workspace-profile.json', import.meta.url)
 const config = JSON.parse(await readFile(profile, 'utf8'))
 const [investigation, termination] = config.channelCategory.options
-const {outputFiles} = await build({
- stdin: {contents: `
-  export {Context} from './src/platform/storage/context'
-  export {read} from './src/platform/storage/read'
-  export {write} from './src/platform/storage/commands'
-  export {browseChannels} from './src/team/channels.server'
-  export {channelDetails,updateChannel} from './src/team/channel-lifecycle.server'
-  export {updateWorkspacePolicy} from './src/team/workspace-policy.server'
-  export {workspaceBrand,workspaceWelcome} from './src/brand/workspace-profile.mjs'
-  export {workspaceThemeResponse} from './src/brand/workspace-theme'
- `, resolveDir: process.cwd()},
- bundle: true, platform: 'node', format: 'esm', write: false,
- plugins: [{name: 'example-profile', setup(builder) {
-  builder.onLoad({filter: /[/\\]src[/\\]brand[/\\]workspace-profile\.json$/}, async () => ({
-   contents: await readFile(profile, 'utf8'), loader: 'json',
-  }))
- }}],
-})
-const app = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
+async function profileApp(profile) {
+ const {outputFiles} = await build({
+  stdin: {contents: `
+   export {Context} from './src/platform/storage/context'
+   export {read} from './src/platform/storage/read'
+   export {write} from './src/platform/storage/commands'
+   export {browseChannels} from './src/team/channels.server'
+   export {channelDetails,updateChannel} from './src/team/channel-lifecycle.server'
+   export {updateWorkspacePolicy} from './src/team/workspace-policy.server'
+   export {workspaceBrand,workspaceWelcome} from './src/brand/workspace-profile.mjs'
+   export {workspaceThemeResponse} from './src/brand/workspace-theme'
+  `, resolveDir: process.cwd()},
+  bundle: true, platform: 'node', format: 'esm', write: false,
+  plugins: [{name: 'example-profile', setup(builder) {
+   builder.onLoad({filter: /[/\\]src[/\\]brand[/\\]workspace-profile\.json$/}, () => ({
+    contents: JSON.stringify(profile), loader: 'json',
+   }))
+  }}],
+ })
+ return import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
+}
+const app = await profileApp(config)
 const denied = (operation, status) => assert.rejects(operation, error => error.status === status)
+
+test('a workspace profile uses the sign-in name rules and keeps light accents readable', async () => {
+ await assert.rejects(profileApp({brand: {...config.brand, name: '\u200b'}}), /brand name must be valid on the sign-in page/)
+ const light = await profileApp({brand: {...config.brand, primaryColor: '#777777'}})
+ const css = await light.workspaceThemeResponse(new Request('http://localhost/brand/workspace.css')).text()
+ assert.match(css, /--rer-accent:#777777;--rer-accent-text:#000000;--rer-focus:#2a1d21;/)
+})
 
 test('Juniper profile brands the workspace and validates channel categories within current access', async t => {
  assert.equal(app.workspaceBrand.name, config.brand.name)
@@ -58,24 +68,25 @@ test('Juniper profile brands the workspace and validates channel categories with
  assert.equal((await list(owner)).find(c => c.id === matter.id).category, investigation)
  assert.ok(!(await list(member)).some(c => c.id === matter.id))
  await denied(app.channelDetails(member, matter.id), 403)
+ await app.write(owner, 'members', matter.id, {user: member.uid})
+ assert.equal((await app.channelDetails(member, matter.id)).category, investigation)
+ await denied(app.updateChannel(member, matter.id, {version: matter.version, category: termination}), 403)
+ await app.write(owner, 'members', matter.id, {user: member.uid, remove: true})
+ await denied(app.channelDetails(member, matter.id), 403)
  const matches = await app.browseChannels(member, '', 'WORKPLACE INVESTIGATION')
  assert.deepEqual(matches.items.map(c => [c.id, c.category]), [[directory.id, investigation]])
- const revised = await app.updateChannel(owner, matter.id, {version: matter.version, category: termination})
+ const {version} = await app.channelDetails(owner, matter.id)
+ const revised = await app.updateChannel(owner, matter.id, {version, category: termination})
  assert.equal(revised.category, termination)
- await denied(app.updateChannel(owner, matter.id, {version: matter.version, category: null}), 409)
+ await denied(app.updateChannel(owner, matter.id, {version, category: null}), 409)
  assert.equal((await app.updateChannel(owner, matter.id, {version: revised.version, category: null})).category, null)
  const memberMatter = await create(member, {name: 'MAT-2026-015', kind: 'private', category: investigation})
  assert.equal(memberMatter.category, investigation)
 })
 
-test('channel category survives a native backup with the generic profile', async t => {
- const source = await teamFixture()
- t.after(() => source.close())
- const target = await teamFixture({bootstrap: false})
- t.after(() => target.close())
- source.db.prepare("INSERT INTO nook_channel_categories VALUES('review',?)").run(investigation)
- const policy = {product: 'team-chat/team-workspace', replaceableTables: ['schema_migrations','nook_storage'], ...normalizedPortability}
- const buckets = {FILES: {async list(){return {objects: [], truncated: false}}, async get(){return null}}}
+const policy = {product: 'team-chat/team-workspace', replaceableTables: ['schema_migrations','nook_storage'], ...normalizedPortability}
+const buckets = {FILES: {async list(){return {objects: [], truncated: false}}, async get(){return null}}}
+async function restore(source, target) {
  const exporter = await createPortability({db: source.adapter, buckets, policy})
  const exportId = await exporter.exports.create()
  let progress
@@ -93,5 +104,35 @@ test('channel category survives a native backup with the generic profile', async
   else closing = record
  }
  await importer.imports.finalize(importId, {contentHash: closing.contentHash, archiveHash: closing.archiveHash})
+}
+
+test('channel category survives a native backup with the generic profile', async t => {
+ const source = await teamFixture()
+ t.after(() => source.close())
+ const target = await teamFixture({bootstrap: false})
+ t.after(() => target.close())
+ source.db.prepare("INSERT INTO nook_channel_categories VALUES('review',?)").run(investigation)
+ await restore(source, target)
  assert.equal(target.db.prepare("SELECT category FROM nook_channel_categories WHERE conversation='review'").get().category, investigation)
+})
+
+test('a backup taken before channel categories restores into the migrated schema', async t => {
+ const source = await teamFixture()
+ t.after(() => source.close())
+ const target = await teamFixture({bootstrap: false})
+ t.after(() => target.close())
+ // Removing the new table also removes all three of its attached triggers.
+ source.db.exec('DROP TABLE nook_channel_categories')
+ const {names} = await migrationHistory(policy)()
+ for (const f of [source, target]) {
+  f.db.exec('CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY, name TEXT, applied_at TEXT)')
+  const record = f.db.prepare("INSERT INTO d1_migrations (name,applied_at) VALUES (?, '2026-12-01')")
+  for (const name of names) {
+   if (f === source && name === '0109_channel_categories.sql') break
+   record.run(name)
+  }
+ }
+ await restore(source, target)
+ assert.equal(target.db.prepare("SELECT name FROM nook_conversations WHERE id='review'").get().name, 'Review')
+ assert.deepEqual(target.db.prepare('SELECT * FROM nook_channel_categories').all(), [])
 })

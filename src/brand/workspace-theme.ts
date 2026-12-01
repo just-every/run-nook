@@ -6,7 +6,7 @@ export function workspaceThemeResponse(request: Request) {
      !['GET', 'HEAD'].includes(request.method)) return null
  const css = "@import url('/brand/pages.css');\n:root{" +
   `--rer-accent:${accentStyle['--brand-accent']};--rer-accent-text:${accentStyle['--brand-accent-text']};` +
-  ' --rer-focus:var(--rer-accent);--rer-link:var(--rer-accent);}'
+  `--rer-focus:${accentStyle['--brand-focus']};}`
  return new Response(request.method === 'HEAD' ? null : css, {
   headers: {'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache'},
  })

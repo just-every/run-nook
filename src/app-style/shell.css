@@ -15,7 +15,7 @@ body:has(.nook-app) { margin: 0; overflow: hidden; background: var(--brand-paper
 .nook-app button, .nook-app input, .nook-app textarea, .nook-app select { font: inherit; }
 .nook-app button { cursor: pointer; border: 0; background: transparent; color: inherit; }
 .nook-app button:disabled { opacity: .5; cursor: default; }
-.nook-app :is(button, a, summary, input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nook-app :is(button, a, summary, input, textarea, select):focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
 .nook-app a { color: var(--ink); text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .nook-app :is(h1, h2, h3, p) { margin-top: 0; }
 .nook-app :is(p, h2, h3, label, legend) { text-wrap: pretty; }
@@ -32,6 +32,7 @@ body:has(.nook-app) { margin: 0; overflow: hidden; background: var(--brand-paper
 .nook-app .workspace-brand { display: block; padding: 20px 22px 14px; color: var(--ink); text-decoration: none; }
 .nook-app .nook-wordmark { display: flex; align-items: center; gap: 8px; font: 680 24px/1.1 var(--brand-font-display); font-variation-settings: 'opsz' 48; letter-spacing: -.035em; }
 .nook-app .nook-wordmark svg { width: 22px; height: 24px; flex: none; }
+.nook-app .nook-wordmark span { overflow-wrap: anywhere; }
 .nook-app .workspace-nav { padding: 0 12px; }
 .nook-app .workspace-nav button { display: flex; width: 100%; min-height: 36px; align-items: center; gap: 10px; margin: 1px 0; padding: 0 10px; border-radius: var(--r-control); font-size: var(--fs-body); text-align: left; }
 .nook-app :is(.workspace-nav button, .unreads-row, .group-link, .conversation-link, .profile):hover { background: var(--wash); }

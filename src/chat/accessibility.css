@@ -2,6 +2,6 @@
    (the rest of the focus rings are in app-style/controls.css, app-style/shell.css and brand/controls.css). */
 .nook-app .message-log:focus-visible,
 .nook-app #primary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand-focus);
   outline-offset: -2px;
 }

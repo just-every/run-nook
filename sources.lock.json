@@ -2766,7 +2766,7 @@
       "executable": false
     },
     "src/app-style/conversation.css": {
-      "sha256": "644c83dbb7ddbae056e7554b9731a81bf8f0f43a67574d7cf69f35db6b3890a7",
+      "sha256": "38630424161bc061dae36f25a2f539ab5936d22b131cda023e00a0d23314ada7",
       "executable": false
     },
     "src/app-style/dialogs.css": {
@@ -2798,7 +2798,7 @@
       "executable": false
     },
     "src/app-style/shell.css": {
-      "sha256": "ea1d5728c15ae0b6386d30dc63b356ef9bd0d0c3db0c844e6f8ffde444a43d3d",
+      "sha256": "4de4fbdf811676f1c0f9957de8af4fdea989020934d65b87bdc58afb0cd30b46",
       "executable": false
     },
     "src/app-style/threads.css": {
@@ -5478,15 +5478,15 @@
       "executable": false
     },
     "src/brand/accent.ts": {
-      "sha256": "7e24744a66a9e565c0c7f7a524f773b1dfe91c3587713e02061d8fb0212b4268",
+      "sha256": "0756f26884024868a1dcc0d1144e575327b8688e73c84dfa36ffb05c9138875c",
       "executable": false
     },
     "src/brand/controls.css": {
-      "sha256": "4e828876e198a6b092644a90571ee89104585e7800ff7456234963e864342e13",
+      "sha256": "b26a92f48da205f1b75050f23c0a05612621e21f419a770f4a056251b4ffbf8e",
       "executable": false
     },
     "src/brand/frame.css": {
-      "sha256": "b0a042bef53d61dcc0a0105647bd7853431f877edc638cb08f73d40908a0b920",
+      "sha256": "b5ecd6422761041161de57156f4dd3cf37707b90b154eec0c2841c5c72f13b21",
       "executable": false
     },
     "src/brand/links.ts": {
@@ -5530,7 +5530,7 @@
       "executable": false
     },
     "src/brand/workspace-profile.d.mts": {
-      "sha256": "37dcb6b83b46dc9d63360ee8bffcf61ed9b430a7bcc1c28d4b1df661abadf999",
+      "sha256": "8b00957d57897f80983a4e4a5b21aff3dd982920bb37d4a928a22d74ded30b19",
       "executable": false
     },
     "src/brand/workspace-profile.json": {
@@ -5538,11 +5538,11 @@
       "executable": false
     },
     "src/brand/workspace-profile.mjs": {
-      "sha256": "24980b9deef39037102daa0d9209faea6769da11830c60e7588dbaf763b3dc23",
+      "sha256": "4464ca011b326bd9cd3388e3fb5deb01730207523d56e1f3f007846b9298e270",
       "executable": false
     },
     "src/brand/workspace-theme.ts": {
-      "sha256": "97aceab9f670aa0e82b4c9d34a91df42a385e9223fe42fbe3642d73507c7d69b",
+      "sha256": "cdf09a2b3d5e8d953bdeea400aeb7e0529f5d32147e5c1c03adde08a9ecb6c01",
       "executable": false
     },
     "src/branding.json": {
@@ -5602,7 +5602,7 @@
       "executable": false
     },
     "src/chat/accessibility.css": {
-      "sha256": "0971ed3fc77244ead1b3341a509e31bf73e59dd5875d2a2b0a21bb4506ad7b1e",
+      "sha256": "3c775be7fb9d8c5d6b8850044c76ee4874f1ad350b60de0ecdb65348de221cb1",
       "executable": false
     },
     "src/chat/AllUnreads.tsx": {
@@ -6974,7 +6974,7 @@
       "executable": false
     },
     "src/notes/notes.css": {
-      "sha256": "ae354d46535f8cc6cf212f9c2d37c6da06b5401b7b6ee59c3e6b1142043b65ca",
+      "sha256": "c897290a69d1ce23e2f153ede397f8e0691ea7327c847f1404d6d17f32211edd",
       "executable": false
     },
     "src/notes/NotesPanel.tsx": {
@@ -8906,7 +8906,7 @@
       "executable": false
     },
     "tests/workspace-profile.test.mjs": {
-      "sha256": "e9bb17b3c5a9c8c242a4e13dc99835a763ce9ece9062341c62fafae1bfc7a4f5",
+      "sha256": "d3cb71e8f8b33e548e732bcc16bd445465361da22810556ac8b93110da0f06e9",
       "executable": false
     },
     "tests/workspaces-browser.mjs": {
