@@ -17,11 +17,12 @@ export async function workspaceSnapshot(c:Context,query:URLSearchParams){
   identity,namedConversations(c),read(c,'users'),read(c,'attention'),
   notifySettings(c),authorizedPushSnapshot(c),
   query.get('conversation')?conversationProjection(c,query).then(data=>({data,error:null})).catch((error:unknown)=>{if(error instanceof Fault&&[403,404].includes(error.status))return {data:null,error:{status:error.status,message:error.message}};throw error}):null,
-  c.one(attentionSignature,[c.uid,c.uid]),
+  c.one<{v:string;translation_enabled:number;translation_version:number}>(attentionSignature,[c.uid,c.uid]),
   (query.get('view')??'channels')==='channels'?identity.then(user=>user.mode==='member'?browseChannels(c):null):null,
  ])
  // Every returned database projection carries its own current SQL fence.
- return {user,conversations,users,attention,notify,pushSync,channelPage,data:projection?.data??null,dataError:projection?.error??null,signature:signature.v}
+ const translation={enabled:signature?.translation_enabled===1,version:signature?.translation_version??0}
+ return {user,conversations,users,attention,notify,pushSync,channelPage,translation,data:projection?.data??null,dataError:projection?.error??null,signature:signature?.v??''}
 }
 export async function readAcknowledgement(c:Context,id:string){
  const [conversations,pushSync]=await Promise.all([read(c,'conversations'),authorizedPushSnapshot(c,id)])

@@ -14,6 +14,7 @@ export const retained = [
  {table:'nook_user_groups',reason:'Workspace group handles are shared labels. The erased person’s group memberships are removed.'},
  {table:'nook_forward_policy',reason:'Installation forwarding policy contains no person attribution.'},
  {table:'nook_ai_settings',reason:'Installation AI policy has no member attribution; restored disabled.'},
+ {table:'nook_translation_policy',reason:'On-device translation policy contains no person or message data; changes use the independently anonymized audit log.'},
  {table:'nook_ai_secrets',reason:'Sealed installation provider key; excluded from archives and exports.'},
  {table:'nook_ai_calls',reason:'Anonymous daily cost-control counts; excluded from archives.'},
  {table:'nook_transcript_settings',reason:'Installation provider-transcript policy has no member attribution; restored disabled.'},

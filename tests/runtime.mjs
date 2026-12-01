@@ -16,7 +16,7 @@ import {mailEdge} from './mail-edge.mjs'
 
 const withoutBrowser=process.argv.includes('--without-browser');
 const suite=process.argv.find(arg=>arg.startsWith('--suite='))?.slice('--suite='.length)??'all';
-const focusedSuites=['unreads','scheduled','reaction-workflows','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','teams-imports','integrations','user-groups'];
+const focusedSuites=['unreads','scheduled','reaction-workflows','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','teams-imports','integrations','user-groups','translation'];
 assert.ok(['all','core','core-api','core-api-storage','core-api-product','core-browser','installer',...focusedSuites].includes(suite),'unknown runtime suite');
 const root = process.cwd();let state = await mkdtemp(resolve(tmpdir(),'team-chat-d1-'));const states=[state]
 const env = {...process.env,WRANGLER_LOG_PATH:resolve(state,'wrangler.log'),WRANGLER_SEND_METRICS:'false',X_LOCAL_EXPLORER:'false',CI:'true'}
@@ -128,7 +128,8 @@ try {
  })
  if(['core-api-product','core-browser'].includes(suite)){const harness={post:(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get:(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status}),request,owner,member,registered,sql,check,origin:()=>origin};const fixture=reportFixture=await(await import('./reports.mjs')).reportsJourney(harness);if(suite==='core-browser'&&!withoutBrowser)await check('Report filters, current source drill-through and CSV at 1440 and 390',()=>import('./reports-browser.mjs').then(m=>m.reportsBrowser({origin,owner,fixture})))}
  assert.ok(fnId,'private generated transport must exist in emitted artifact')
- if(focusedSuites.includes(suite)&&suite!=='reaction-workflows'){
+if(!withoutBrowser&&['all','core','core-browser','translation'].includes(suite))await check('NOOK-120 Spanish-to-English translation and original at both widths',()=>import('./translation-browser.mjs').then(m=>m.translationBrowser({origin,owner,member,outsider,request,sql})))
+ if(focusedSuites.includes(suite)&&!['reaction-workflows','translation'].includes(suite)){
  const post=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get=(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status});
  if(suite==='user-groups'){
   const {userGroupsJourney,userGroupsBrowser}=await import('./user-groups.mjs')
@@ -240,7 +241,7 @@ try {
  if(['all','core','core-api','core-api-product','core-browser'].includes(suite)&&!(suite==='core-browser'&&withoutBrowser)){
   const flags=suite==='core-browser'?['--browser-only']:withoutBrowser||['core-api','core-api-product'].includes(suite)?['--without-browser']:[]
   const destination=resolve(process.env.TEAM_CHAT_EVIDENCE_DIR||resolve(root,'evidence/nook-1'),'reaction-workflows')
-  await check('Isolated NOOK-026 reaction workflow journey',()=>isolated('reaction-workflows',flags,{...env,TEAM_CHAT_EVIDENCE_DIR:destination}))
+  await isolated('reaction-workflows',flags,{...env,TEAM_CHAT_EVIDENCE_DIR:destination})
  }
  const isolatedSuites=withoutBrowser?['conversion','teams-imports']:['conversion','readable-export','teams-imports']
  if(suite==='all'||suite==='core')for(const name of isolatedSuites)await isolated(name,withoutBrowser?['--without-browser']:[])

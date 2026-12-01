@@ -3,7 +3,8 @@ import {conversationAccess} from './context'
 // Personal choices change no conversation event frontier. Include their values
 // so open sessions refresh Threads, badges and notification settings together.
 // A flat JSON array keeps the expanded ACL predicates within SQLite's expression depth limit.
-export const attentionSignature=`WITH viewer AS (SELECT ? AS user), quiet AS (SELECT ? AS user)
+export const attentionSignature=`WITH viewer AS (SELECT ? AS user), quiet AS (SELECT ? AS user),
+ translation AS (SELECT enabled,version FROM nook_translation_policy WHERE id=1)
  SELECT json_array(
  (SELECT json_group_array(json_array(enabled,version,updated)) FROM nook_digest_schedules WHERE user=(SELECT user FROM viewer)),
  (SELECT json_group_array(json_array(id,state,updated)) FROM nook_digest_deliveries WHERE user=(SELECT user FROM viewer)),
@@ -25,5 +26,8 @@ export const attentionSignature=`WITH viewer AS (SELECT ? AS user), quiet AS (SE
  (SELECT json_group_array(json_array(message,seq)) FROM (SELECT * FROM nook_thread_reads WHERE user=(SELECT user FROM viewer) ORDER BY message)),
  (SELECT json_group_array(json_array(p.user,p.updated,CASE WHEN p.status_expires>CAST(unixepoch('subsec')*1000 AS INTEGER) THEN p.status_expires ELSE NULL END)) FROM nook_profiles p WHERE ${visibleIdentity('(SELECT user FROM viewer)','p.user')} AND ${productAccess('p.user')}),
  (SELECT json_group_array(json_array(id,version,visibility)) FROM nook_profile_fields),
- (SELECT json_group_array(json_array(conversation,section,position)) FROM nook_personal_conversations WHERE user=(SELECT user FROM viewer))
- ) AS v`
+ (SELECT json_group_array(json_array(conversation,section,position)) FROM nook_personal_conversations WHERE user=(SELECT user FROM viewer)),
+ COALESCE((SELECT version FROM translation),0)
+ ) AS v,
+ COALESCE((SELECT enabled FROM translation),0) AS translation_enabled,
+ COALESCE((SELECT version FROM translation),0) AS translation_version`

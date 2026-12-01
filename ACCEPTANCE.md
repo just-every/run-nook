@@ -8,10 +8,10 @@ The primary journey: Install Nook, invite the team, review and import their hist
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 2 | 97 | 41 | 140 |
+| Core | 2 | 98 | 40 | 140 |
 | Agent surface | 0 | 17 | 2 | 19 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 2 | 114 | 43 | 159 |
+| Full target | 2 | 115 | 42 | 159 |
 
 Judged from the code and tests at commit `8c1d000d00209b6a2d951a12bcd575c9822290ae` (29 October 2026). Field proof register: 11 rows; 0 passed, 0 failed, 11 not run.
 
@@ -770,7 +770,7 @@ Core · target · **partial** · Cites BASE-SECRET-001, BASE-DATA-004, BASE-AGEN
 2. Exercise an approved override and revoke it; inspect policy history and deletion of derived content after source erasure.
 
 **Evidence.** `src/platform/storage/context.ts`; `src/platform/storage/files.ts`; `src/push/crypto.ts`; `tests/team-security.test.mjs`
-**Gap.** Current-membership private-message/file access and encrypted push exist; labels, DLP, organization AI policy and cross-tool enforcement are missing.
+**Gap.** Current-membership private-message/file access and encrypted push exist; on-device translation has an owner-controlled workspace policy (NOOK-120). Labels, DLP and broader cross-tool AI policy enforcement are missing.
 
 #### NOOK-041 — Slack export import and guarded undo
 
@@ -1346,15 +1346,15 @@ Core · target · **partial** · From NOOK-070 · Rules D-1
 
 #### NOOK-120 — On-request message translation
 
-Core · target · **missing** · From NOOK-070
+Core · target · **partial** · From NOOK-070
 
 **Requirement.** On demand a member translates a message into their chosen language with the original one tap away; translation follows the organization's AI policy (NOOK-040), keeps no copy beyond the message's retention and never edits the source.
 
 **Acceptance.**
 1. Translate a Spanish message into English and return to the original.
 
-**Evidence.** None.
-**Gap.** Message translation and original-language return are absent.
+**Evidence.** `tests/translation-browser.mjs` (Spanish to English and Show original at 1440 and 390 through the emitted Worker, with a browser Translator fixture, first-use activation, unchanged stored body and revision history, current message access, workspace policy enforcement and unsupported-browser coverage); `tests/exit-export.test.mjs` (translation policy survives a hosted backup and restore); `tests/readable-export.test.mjs` (owner-scoped policy export); `src/chat/MessageRow.tsx`; `src/team/translation-policy.server.ts`
+**Gap.** A run using the browser’s downloaded translation model is unverified. Broader organization AI policy remains under NOOK-040.
 
 #### NOOK-071 — Followed Threads view
 
