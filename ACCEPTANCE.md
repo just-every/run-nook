@@ -738,10 +738,11 @@ Core · target · **partial** · Cites BASE-DATA-002, BASE-DATA-006 · Rules D-1
 6. A note Ana wrote alone, and Lee's note on a thread Ana started, clear for participants while the custodian copy keeps every snapshot of both; deleting another held note clears it for participants the same way.
 7. Ana's erasure receipt names the hold exception and the pending disposition.
 8. Releasing the hold completes the pending anonymization and clearing of the preserved copies with audited counts and restores nothing to chat. Preview a retention policy for routing records (NOOK-073, NOOK-125) and see which records would expire.
-9. In Channel details, an owner with current access previews native messages and their expiry times, then saves a retention window. At expiry after a Worker restart, the old message and revisions are cleared from chat and search, its attachment is unavailable and its bytes are removed, and newer replies stay readable.
+9. In Channel details, an owner with current access previews native messages and their expiry times, then saves a retention window. If another message becomes due while the owner reviews the preview, saving requires a fresh preview. At expiry after a Worker restart, the old message and revisions are cleared from chat and search, its attachment and forwarded copies are removed, and newer replies stay readable. Other channels continue to expire due messages if an older deletion fails.
+10. Export and restore a workspace with both a configured retention window and an explicitly disabled window. Restore preserves both settings and their versions. An archive cannot assign a channel retention window to a DM.
 
-**Evidence.** `src/team/ChannelRetention.tsx`; `src/team/channel-retention.server.ts`; `src/team/erasure/retention.ts`; `src/platform/storage/live.ts`; `migrations/0109_channel_message_retention.sql`; `tests/channel-retention.mjs`
-**Gap.** Owners with channel access can preview and set native message retention. The durable alarm erases due content and attached bytes. Workspace-wide and other artifact policies, operator-visible job failures, legal holds and custodian access are pending.
+**Evidence.** `src/team/ChannelRetention.tsx`; `src/team/channel-retention.server.ts`; `src/team/erasure/retention.ts`; `src/platform/storage/live.ts`; `migrations/0109_channel_message_retention.sql`; `tests/channel-retention.mjs`; `tests/team-portability.test.mjs`
+**Gap.** Owners with channel access can preview and set native message retention. The durable alarm erases due content and attached bytes, and backups preserve the window. Workspace-wide and other artifact policies, operator-visible job failures, legal holds and custodian access are pending.
 
 #### NOOK-039 — Compliance search and controlled exports
 

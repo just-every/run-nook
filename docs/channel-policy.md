@@ -18,6 +18,6 @@ Delegated policy permissions, custom roles and groups, guest expiry, invitation/
 
 ## Message retention
 
-An owner who can read a public or private channel can open **Details → Message retention**. Enter a window of 1–3,650 days, or leave the field blank to keep messages indefinitely. **Preview expiry** shows how many messages are already due and lists messages with their expiry times, oldest first. Select **Save message retention** to apply the window.
+An owner who can read a public or private channel can open **Details → Message retention**. Enter a window of 1–3,650 days, or leave the field blank to keep messages indefinitely. **Preview expiry** shows how many messages are already due and lists messages with their expiry times, oldest first. Select **Save message retention** to apply the window. If the history or number of messages due changes before you save, preview the window again.
 
-The worker uses each message’s original posting time. When a message expires, it removes the message text, revisions, attached files and forwarded copies. A newer reply remains readable in its thread. Imported history and direct conversations have no channel retention setting. Turning expiry off stops future deletions. Operational backups preserve the window.
+The worker uses each message’s original posting time. When a message expires, it removes the message text, revisions, attached files and forwarded copies, including copies forwarded to other conversations. A newer reply remains readable in its thread. Imported history and direct conversations have no channel retention setting. Turning expiry off stops future deletions. Operational backups preserve the window. After restoring to a new installation, open the workspace to rearm the worker.

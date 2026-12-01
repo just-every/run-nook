@@ -5,6 +5,7 @@ import {drainSavedReminders} from '../../team/saved-reminders.server'
 import {drainPush} from '../../push/run'
 import {continueErasures} from '../../team/erasure/continuation'
 import {drainRetention} from '../../team/erasure/retention'
+import type {RetentionCursor} from '../../family/team-chat/retention'
 import {drainBlobs} from '../../team/erasure/blobs'
 import {allowedGrant} from '../../team/access'
 import {DurableObject} from 'cloudflare:workers'
@@ -58,7 +59,14 @@ export class ChatHub extends DurableObject<StorageBindings>{
   let scheduleNext:number|null=null;try{scheduleNext=await drainSchedules(this.env)}catch{console.error('Scheduled message pass failed');scheduleNext=Date.now()+60_000}
   let reminderNext:number|null=null;try{reminderNext=await drainSavedReminders(this.env)}catch{console.error('Saved reminder scheduling failed');reminderNext=Date.now()+60_000}
   let digestNext:number|null=null;try{digestNext=await drainDigests(this.env)}catch{console.error('Digest scheduling failed');digestNext=Date.now()+60000}
-  let retentionNext:number|null=null;try{retentionNext=await drainRetention(this.env)}catch{console.error('Channel retention scheduling failed');retentionNext=Date.now()+60000}
+  let retentionNext:number|null=null
+  try{
+   const cursor=await this.ctx.storage.get<RetentionCursor>('retention-cursor')
+   const next=await drainRetention(this.env,cursor??null)
+   retentionNext=next.at
+   if(next.cursor)await this.ctx.storage.put('retention-cursor',next.cursor)
+   else if(cursor)await this.ctx.storage.delete('retention-cursor')
+  }catch{console.error('Channel retention scheduling failed');retentionNext=Date.now()+60_000}
   await this.broadcast();await recoverDeletes(this.env);await drainBlobs(this.env);await continueErasures(this.env);
   // C14 email: an away member has no socket, so pending queue rows keep the alarm
   // armed until they are sent, cancelled or given up. The queue lives in D1, so a

@@ -28,6 +28,7 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_saved_items(id,user,conversation,kind,target,created) VALUES('save-live',?,'review','message','m',?),('save-unavailable',?,'review','message','erased-source',?)").run(f.owner.operatorId,now,f.owner.operatorId,now);
   f.db.prepare("INSERT INTO nook_channel_pins(id,conversation,message,actor,created) VALUES('pin-live','review','m',?,?)").run(f.owner.operatorId,now);
   f.db.prepare("INSERT INTO nook_channel_descriptions VALUES('review','Synthetic archived channel description')").run();
+  f.db.prepare("INSERT INTO nook_channel_retention VALUES('review',30,2),('launch',NULL,3)").run();
   f.db.prepare("INSERT INTO nook_workspace_channel_policy VALUES(1,1,'owners','admins','owners')").run();
   f.db.prepare('INSERT INTO nook_default_policy VALUES(1,1)').run();
   f.db.prepare("INSERT INTO nook_default_channels VALUES('launch',1)").run();
@@ -73,8 +74,14 @@ test('recovery validates current guest scope and fixed DM attribution while pres
   f.db.prepare("INSERT INTO nook_attention VALUES('dm-attention',?,'old-dm',1,'dm-message',NULL,'mention','open',NULL,?)").run(f.owner.operatorId,now);
   f.db.prepare("INSERT INTO nook_attachments VALUES('dm-deleted-file','old-dm',?,NULL,'','application/octet-stream',0,NULL,0,'deleted',?,NULL,'dm-upload',NULL)").run(creator,now);
   assert.equal((await f.call('/auth/operator/status',{operatorId:creator,status:'inactive'},f.ownerCookie)).status,200);
+  f.db.prepare("INSERT INTO nook_channel_retention VALUES('old-dm',1,1)").run();
+  await restoredArchive(await exportedArchive(f),{rejection:/invalid_channel_retention/,label:'DM retention policy'});
+  f.db.prepare("DELETE FROM nook_channel_retention WHERE conversation='old-dm'").run();
   await restoredArchive(await exportedArchive(f),{inspect:target=>{
    assert.equal(target.db.prepare("SELECT description FROM nook_channel_descriptions WHERE conversation='review'").get().description,'Synthetic archived channel description');
+   assert.deepEqual(target.db.prepare('SELECT * FROM nook_channel_retention ORDER BY conversation').all().map(row=>({...row})),[
+    {conversation:'launch',days:null,version:3},{conversation:'review',days:30,version:2},
+   ]);
    assert.deepEqual({...target.db.prepare('SELECT create_public,create_private,archive FROM nook_workspace_channel_policy').get()},{create_public:'owners',create_private:'admins',archive:'owners'});
    assert.equal(target.db.prepare('SELECT zone FROM nook_profiles WHERE user=?').get(guest).zone,'America/Los_Angeles');
    assert.equal(target.db.prepare("SELECT value FROM nook_profile_values WHERE user=? AND field='department'").get(guest).value,'Customer success');
@@ -199,7 +206,7 @@ async function restoredArchive(records,{inspect,rejection,label,bucket=emptyBuck
   const finalize=()=>importer.imports.finalize(importId,{contentHash:closing.contentHash,archiveHash:closing.archiveHash});
   if(rejection){
    await assert.rejects(finalize,rejection,label);
-   for(const table of ['nook_messages','nook_actors','nook_members','nook_import_records','nook_imports','nook_import_reviews','ik_jobs','oa_operators','oa_sessions'])assert.equal(target.db.prepare('SELECT count(*) AS n FROM '+table).get().n,0,label+' changed '+table);
+   for(const table of ['nook_messages','nook_actors','nook_members','nook_channel_retention','nook_import_records','nook_imports','nook_import_reviews','ik_jobs','oa_operators','oa_sessions'])assert.equal(target.db.prepare('SELECT count(*) AS n FROM '+table).get().n,0,label+' changed '+table);
    await importer.imports.abort(importId);
   }else{await finalize();await inspect(target)}
  }finally{target.close()}
