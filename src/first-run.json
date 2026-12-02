@@ -1,0 +1,7 @@
+{
+  "opens": "a company welcome page at / and the #welcome channel for signed-in staff at /app",
+  "takes": {
+    "about": { "label": "staff welcome introduction" },
+    "offers": { "label": "offer names for the staff welcome" }
+  }
+}

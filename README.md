@@ -122,6 +122,21 @@ inputs and where your local state lives. `rer describe` lists
 every command and flag. Each verb is also a package script, for example
 `npm run dev -- --port 8790`.
 
+### Start with your company’s details
+
+For an agent-led install, run `rer setup --answers FILE` with a private JSON
+file containing `OWNER_EMAIL` and a `company` object. Use your company’s
+name and public contact email or website. Include `about` and `offers`
+(an array of objects with a `name`) for the staff introduction.
+
+Visitors see your company’s name, contact links and invitation sign-in.
+After the owner is claimed, a new workspace opens to an editable welcome
+message in `#welcome`. Full members join it by default on first admission.
+Use **You → Team** to invite staff and choose the channels they can access.
+Guests see only the channels they’re granted. An existing workspace keeps
+its channels and setup, and rerunning setup preserves edits to the welcome
+message and default-channel policy.
+
 ### Move or reset your data
 
 Stop the app first. Export writes one private archive; import restores it into

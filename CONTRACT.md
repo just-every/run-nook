@@ -823,6 +823,7 @@ The primary journey: Install Nook, invite the team, review and import their hist
 2. Inspect the disclosure of operator disk custody for Nook’s private conversations and files.
 3. Install with an explicit data jurisdiction and confirm setup and doctor show it.
 4. Open the subprocessor list in `/docs` and doctor: it names the NOOK-078, NOOK-134 Nook Push Gateway with its region, what it sees, availability objective, price and terms, and the reference estimate shows the gateway's price as its own line; switch to owner-credential mode and see the gateway leave the list and the developer account fees appear.
+5. Set up a fresh workspace from company answers and open its public home signed out: it shows the company name, supplied public contact links and invitation sign-in. Claim and sign in as the owner: Nook opens the staff welcome channel with the supplied introduction and offer names. An admitted full member gets the welcome channel by default. An ungranted guest and signed-out visitor cannot read the message. Rerun setup after editing the welcome and confirm the edits stay and the installer audit is recorded once.
 
 #### NOOK-109 — Measured operating costs
 
