@@ -8449,7 +8449,7 @@
       "executable": false
     },
     "tests/owner-deploy.test.mjs": {
-      "sha256": "25d423b8d396ec6a83be5bba3d538063b2ac8553df75b75b16aad05ff5bf95aa",
+      "sha256": "2861531a84938c3918dd0d2be484bd105fadae230c3a84eb199a6f5aeb4fabf1",
       "executable": false
     },
     "tests/part6-source.mjs": {

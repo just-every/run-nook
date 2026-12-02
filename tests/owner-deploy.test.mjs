@@ -17,12 +17,19 @@ test('rer deploy builds the committed source, applies every migration to a new D
  execFileSync('git',['clone','--quiet','--no-hardlinks',root,clone])
  await symlink(join(root,'node_modules'),join(clone,'node_modules'),'dir')
  const report=join(clone,'.rer-test-provider.json')
- const deploy=(env)=>{
-  const result=spawnSync(process.execPath,['--import',pathToFileURL(join(root,'tests/fake-cloudflare.mjs')).href,'node_modules/@runeditrun/rer/bin/rer.mjs','deploy','--owner-name','Nook Owner','--json','--non-interactive'],{cwd:clone,encoding:'utf8',timeout:15*60_000,env:{...cloneEnvironment,NOOK_FAKE_CLOUDFLARE_REPORT:report,...env}})
+ const deploy=(env,{allowSeedDefaults=true}={})=>{
+  const result=spawnSync(process.execPath,['--import',pathToFileURL(join(root,'tests/fake-cloudflare.mjs')).href,'node_modules/@runeditrun/rer/bin/rer.mjs','deploy','--owner-name','Nook Owner','--json','--non-interactive',...(allowSeedDefaults?['--allow-seed-defaults']:[])],{cwd:clone,encoding:'utf8',timeout:15*60_000,env:{...cloneEnvironment,NOOK_FAKE_CLOUDFLARE_REPORT:report,...env}})
   const events=result.stdout.trim().split('\n').filter(Boolean).map(line=>JSON.parse(line))
   return {status:result.status,result:events.find(event=>event.event==='result'),error:events.find(event=>event.event==='error'),output:result.stdout+result.stderr,provider:JSON.parse(readFileSync(report,'utf8'))}
  }
 
+ const defaults=deploy(owner,{allowSeedDefaults:false})
+ assert.equal(defaults.status,4,defaults.output)
+ assert.equal(defaults.error.code,'seed_defaults')
+ assert.equal(defaults.provider.writes,0,'unconfigured company content refuses before any provider write')
+
+ // The fixture intentionally deploys the seed defaults to a fake account.
+ // Keep exercising the independent mail, owner and live-build guards below.
  const noMail=deploy({})
  assert.equal(noMail.status,4,noMail.output)
  assert.equal(noMail.error.code,'safety_refusal')
