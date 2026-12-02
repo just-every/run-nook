@@ -25,6 +25,11 @@ const operator=operatorInstaller({database:'DB',features,async prepare({root,inp
  const before=await readFile(path,'utf8'),branding=JSON.parse(before);
  const next={...branding,name:saved.WORKSPACE_NAME??input.WORKSPACE_NAME??branding.name,
   primaryColor:migrateAccent(saved.PRIMARY_COLOR??input.PRIMARY_COLOR??branding.primaryColor??brandAccent)};
+ // The current company content omits removed contacts, while rer can leave
+ // the previous branding contact object in place when all contacts are omitted.
+ const {content}=JSON.parse(await readFile(join(root,'src/first-run.json'),'utf8'));
+ if(content)next.contact=Object.fromEntries(['email','phone','address','website']
+   .filter(key=>typeof content[key]==='string').map(key=>[key,content[key]]));
  const output=JSON.stringify(next,null,2)+'\n';
  if(output!==before)await writeFile(path,output);
 }});

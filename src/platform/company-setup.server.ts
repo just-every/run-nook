@@ -51,8 +51,10 @@ export async function welcomeChannel(c:Context) {
   JOIN nook_conversations ch ON ch.id=a.scope
   JOIN nook_default_channels d ON d.conversation=ch.id
   JOIN nook_members m ON m.conversation=ch.id
+  LEFT JOIN nook_reads r ON r.conversation=ch.id AND r.user=m.user
   WHERE a.id=? AND m.user=? AND ${allowedGrant('m.user','m.conversation')}
   AND NOT EXISTS(SELECT 1 FROM nook_channel_settings s WHERE s.conversation=ch.id AND s.archived=1)
-  AND NOT EXISTS(SELECT 1 FROM nook_members others WHERE others.user=m.user AND others.conversation<>ch.id
-   AND ${allowedGrant('others.user','others.conversation')})`,[setupReceipt,c.uid])
+  AND ((COALESCE(r.seq,0)<1 AND ${fullMember('m.user')})
+   OR NOT EXISTS(SELECT 1 FROM nook_members others WHERE others.user=m.user AND others.conversation<>ch.id
+    AND ${allowedGrant('others.user','others.conversation')}))`,[setupReceipt,c.uid])
 }

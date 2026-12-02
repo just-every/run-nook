@@ -1,7 +1,7 @@
 import {installDependencies} from '../install-dependencies.mjs';
 import assert from 'node:assert/strict';
 import {execFile,execFileSync,spawn} from 'node:child_process';
-import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -15,7 +15,7 @@ const freePort=()=>new Promise((resolve,reject)=>{const server=createServer();se
 
 // Source is copied from this working tree, including intentional uncommitted
 // changes. The install has its own dependencies, settings, database and R2.
-export async function pilotInstallation(root){
+export async function pilotInstallation(root,{company}={}){
  const directory=await mkdtemp(join(tmpdir(),'nook-pilot-'));
  const {RER_LOCAL_OPERATION:ignored,...env}={...process.env,CI:'true',WRANGLER_SEND_METRICS:'false',RER_SERVER_JOURNEY:'1'};
  let dev;
@@ -43,7 +43,12 @@ export async function pilotInstallation(root){
   await copyWorkingTree(root,directory);
   console.log('PILOT installing isolated working-tree copy');await installDependencies(directory,env);
   const port=await freePort(),origin=`http://127.0.0.1:${port}`;
-  console.log('PILOT running real rer setup');const setupOutput=await run('setup','--owner-email','pilot-owner@example.test','--owner-name','Pilot owner','--port',String(port));assert.ok(setupOutput.includes('RER_SETUP_READY'),'rer setup reported ready');
+  const answersPath=join(directory,'company-answers.json');
+  if(company)await writeFile(answersPath,JSON.stringify({company}),{mode:0o600});
+  console.log('PILOT running real rer setup');
+  const setupOutput=await run('setup','--owner-email','pilot-owner@example.test','--owner-name','Pilot owner','--port',String(port),...(company?['--answers',answersPath,'--non-interactive']:[]));
+  if(company)await rm(answersPath);
+  assert.ok(setupOutput.includes('RER_SETUP_READY'),'rer setup reported ready');
   dev=spawn(process.execPath,['node_modules/@runeditrun/rer/global/rer.mjs','dev','--foreground'],{cwd:directory,env,stdio:['ignore','pipe','pipe'],detached:true});
   let output='';dev.stdout.on('data',chunk=>{output+=chunk;});dev.stderr.on('data',chunk=>{output+=chunk;});
   await new Promise((resolve,reject)=>{const deadline=Date.now()+10*60_000;const timer=setInterval(()=>{if(output.includes(`RER_READY ${origin}`)&&/RER_OPEN (http:\/\/\S+)/.test(output)){clearInterval(timer);resolve();}else if(dev.exitCode!==null||Date.now()>deadline){clearInterval(timer);reject(Error('Pilot dev did not become ready; credential-bearing output withheld'));}},200);});

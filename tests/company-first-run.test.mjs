@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
+import {readFile,writeFile} from 'node:fs/promises'
+import {join} from 'node:path'
 import {test} from 'node:test'
+import {fileURLToPath} from 'node:url'
 import {teamFixture} from './team-sql-support.mjs'
 import {platformSource} from './part6/ts-source.mjs'
+import {pilotInstallation} from './pilot/runtime.mjs'
 
-const source=platformSource(new URL('..',import.meta.url).pathname)
+const root=fileURLToPath(new URL('..',import.meta.url))
+const source=platformSource(root)
 const {applyCompanySetup}=await source.load('src/platform/company-setup.server.ts')
 const {validateNormalizedArchive}=await source.load('src/platform/storage/archive-validation.mjs')
 source.close()
@@ -61,4 +66,87 @@ test('company setup leaves an existing workspace and its setup confirmation alon
   assert.equal(f.db.prepare(receipt).get(),undefined)
   assert.equal(f.db.prepare('SELECT singleton FROM oa_first_run').get(),undefined)
  }finally{f.close()}
+})
+
+test('company setup through rer serves private onboarding and current public contacts',async t=>{
+ const company={name:'Copper Fern Studio',...intro}
+ const contacts={email:'contact@copper-fern.example',website:'https://copper-fern.example'}
+ const installation=await pilotInstallation(root,{company:{...company,...contacts}})
+ t.after(()=>installation.close())
+ const {origin,directory,key}=installation
+ const request=(path,{cookie,method='GET',data,headers={}}={})=>fetch(origin+path,{
+  method,redirect:'manual',headers:{origin,...headers,...(cookie?{cookie}:{}),...(data?{'content-type':'application/json'}:{})},
+  ...(data?{body:JSON.stringify(data)}:{}),
+ })
+ const json=async(path,options)=>{
+  const response=await request(path,options)
+  assert.equal(response.status,200,path)
+  return response.json()
+ }
+ const enter=async as=>{
+  const response=await request('/auth/dev/enter?as='+as,{headers:{'x-rer-dev-key':key}})
+  assert.equal(response.status,303)
+  const cookie=response.headers.getSetCookie().map(value=>value.split(';')[0]).join('; ')
+  assert.ok(cookie,'local persona receives a session')
+  return cookie
+ }
+
+ await t.test('signed-out visitors see the name and contacts without access to staff source',async()=>{
+  const lobby=await request('/')
+  assert.equal(lobby.status,200)
+  const html=await lobby.text()
+  assert.match(html,/Copper Fern Studio/)
+  assert.match(html,/href="mailto:contact@copper-fern\.example"/)
+  assert.match(html,/href="https:\/\/copper-fern\.example\/"/)
+  assert.match(html,/href="\/signin"/)
+  assert.equal(html.includes(intro.about),false)
+  for(const path of ['/src/first-run.json','/src/first-run.json?raw','/src/first-run.json?import']){
+   const response=await request(path)
+   assert.equal((await response.text()).includes(intro.about),false,path)
+  }
+ })
+
+ const owner=await enter('owner')
+ const [welcome]=await json('/api/conversations',{cookie:owner})
+ assert.equal(welcome.name,'welcome')
+ const landing='/app?conversation='+welcome.id
+ const history='/api/conversations/'+welcome.id+'/messages'
+ const membership='/api/conversations/'+welcome.id+'/members'
+ const ownerPage=await request('/app',{cookie:owner})
+ assert.equal(ownerPage.headers.get('location'),landing,'the owner opens the seeded channel')
+ const messages=await json(history,{cookie:owner})
+ assert.equal(messages.length,1)
+ assert.ok(messages[0].body.includes(intro.offers[0].name))
+ assert.equal((await request(history)).status,401)
+
+ await t.test('a new full member with a second channel still opens the welcome',async()=>{
+  const member=await enter('member')
+  const person=await json('/api/me',{cookie:member})
+  const channel=await json('/api/conversations',{cookie:owner,method:'POST',data:{name:'Projects',kind:'channel'}})
+  await json('/api/conversations/'+channel.id+'/members',{cookie:owner,method:'POST',data:{user:person.id}})
+  const response=await request('/app',{cookie:member})
+  assert.equal(response.headers.get('location'),landing)
+  assert.deepEqual((await json(history,{cookie:member})).map(message=>message.id),[messages[0].id])
+  await json('/api/conversations/'+welcome.id+'/read',{cookie:member,method:'POST',data:{seq:messages[0].sequence}})
+  assert.equal((await request('/app',{cookie:member})).status,200,'a member who read the welcome can open the channel list')
+ })
+
+ await t.test('revoking a scoped guest removes both history access and the welcome landing',async()=>{
+  const guest=await enter('guest')
+  const person=await json('/api/me',{cookie:guest})
+  assert.equal((await request(history,{cookie:guest})).status,200)
+  await json(membership,{cookie:owner,method:'POST',data:{user:person.id,remove:true}})
+  assert.equal((await request(history,{cookie:guest})).status,403)
+  assert.equal((await request('/app',{cookie:guest})).status,200)
+ })
+
+ await t.test('a new set of company answers clears removed public contacts',async()=>{
+  await installation.stop()
+  const answers=join(directory,'company-answers.json')
+  await writeFile(answers,JSON.stringify({company}),{mode:0o600})
+  await installation.run('setup','--answers',answers,'--non-interactive')
+  const branding=JSON.parse(await readFile(join(directory,'src/branding.json'),'utf8'))
+  assert.equal(branding.name,company.name)
+  assert.deepEqual(branding.contact??{},{})
+ })
 })

@@ -2533,7 +2533,7 @@
       "executable": false
     },
     "scripts/installer/local.mjs": {
-      "sha256": "947d3064ce16585eaedd8688e3b9f81448b5dea61ee1a7c4f25f1dda65967b87",
+      "sha256": "10fd5288c47f3ccbbdb7b883cafa964fbcd7cfbfe80711658dc1ef09748a2cb4",
       "executable": false
     },
     "scripts/installer/seed.mjs": {
@@ -7161,7 +7161,7 @@
       "executable": false
     },
     "src/platform/company-setup.server.ts": {
-      "sha256": "5aa25175560c01403d9c3a803b2696d01d0eb012970164c100b8ab0dadf8d6f7",
+      "sha256": "bc534172aa0557c00d78ddbf23040c550834479c671ca101926356b711b2bb1e",
       "executable": false
     },
     "src/platform/editor.server.ts": {
@@ -8189,7 +8189,7 @@
       "executable": false
     },
     "tests/company-first-run.test.mjs": {
-      "sha256": "af5eb9f2100e0927871db6b21298e2fcddd4928bfd993ec394b5683b845047b5",
+      "sha256": "7458be0a6325eb7579e8ddea466d5335b3bff14ed597b2254cebd89a07dd71b1",
       "executable": false
     },
     "tests/composition-browser.mjs": {
@@ -8537,7 +8537,7 @@
       "executable": false
     },
     "tests/pilot/runtime.mjs": {
-      "sha256": "ecdd71e6f0c87ed5a723ecb886a9e36035109364f9190a0ee99d08048f55438e",
+      "sha256": "c6d400485195f5b21f1437fd77ab9254706daf5867c9e8e4e7c8166fde45d529",
       "executable": false
     },
     "tests/polls-browser.mjs": {
@@ -8897,7 +8897,7 @@
       "executable": false
     },
     "vite.config.ts": {
-      "sha256": "24451985fdc40fafb4848cd2c5292e653da7cfa6c7c727a934afa6193b0a35cb",
+      "sha256": "ba05902f18d7866a8e9f2a23586c93fb0c656ee261b25242a161e25dc5319d52",
       "executable": false
     },
     "vite.site.config.ts": {
