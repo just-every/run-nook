@@ -1,5 +1,6 @@
 import { open, readFile, stat } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { importDigest } from '../src/family/team-chat/import-capture.mjs';
 import { captureSlackArchive, inspectSlackArchive } from '../src/imports/slack.mjs';
@@ -191,14 +192,28 @@ export async function moveSlack({ bytes, namespace, request, approve, onPreview 
 
 function client(origin, cookie, namespace) {
   return async (path, body) => {
-    const response = await fetch(origin + path, {
+    const send = () => fetch(origin + path, {
       method: body === undefined ? 'GET' : 'POST', redirect: 'error', signal: AbortSignal.timeout(120_000),
-      headers: {cookie, Origin: origin, 'X-Import-Source': 'slack', 'X-Import-Namespace': namespace,
+      headers: {cookie, Origin: origin, Connection: 'close', 'X-Import-Source': 'slack', 'X-Import-Namespace': namespace,
         ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!response.ok) throw Error(`${path} returned HTTP ${response.status} (${(await response.json()).error ?? 'unknown error'})`);
-    return response.json();
+    for (const wait of [0, 250, 1000]) {
+      if (wait) await delay(wait);
+      let response, result;
+      try {
+        response = await send();
+        result = await response.json();
+      } catch (error) {
+        // The roster fingerprint, upload/chunk IDs and plan fingerprint let
+        // the same requests recover if the local socket lost the reply.
+        const code = error.cause?.code ?? error.code;
+        if (wait < 1000 && ['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'UND_ERR_SOCKET'].includes(code)) continue;
+        throw Error(`${path} failed${response ? ' with HTTP ' + response.status : ''}: ${code ?? error.name}`);
+      }
+      if (!response.ok) throw Error(`${path} returned HTTP ${response.status} (${result.error ?? 'unknown error'})`);
+      return result;
+    }
   };
 }
 

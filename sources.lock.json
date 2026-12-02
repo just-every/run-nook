@@ -2629,7 +2629,7 @@
       "executable": false
     },
     "scripts/slack-move-in.mjs": {
-      "sha256": "d05294af064757b47e34a3ffa25777d07de33cef765a8ae8c21392ce8bcbe161",
+      "sha256": "559e5d13ede3516a9ad2efd1a6b6b6aa41ee1cfa9e8f33ac0b21ab3ef9ea46f9",
       "executable": false
     },
     "scripts/storage/convert.mjs": {
