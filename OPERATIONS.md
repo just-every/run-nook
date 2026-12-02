@@ -49,8 +49,11 @@ or mail key. To deploy with SendGrid, supply a verified `MAIL_FROM` and
 Business sender, put `mail.sender`'s answer (`MAIL_PROVIDER=rer`, `MAIL_FROM`,
 `MAIL_RELAY_URL`, `TEXT_RELAY_URL` when given, private `MAIL_API_KEY`) in an owned
 mode-0600 `--env-file` exactly as given, run `rer deploy --env-file FILE`, then
-delete the file; rer binds each name as given. Never edit `owner-deployment.json`
-or Wrangler vars for mail. The deploy stages
+delete the file; rer binds each name as given. With no mail setting at all, rer
+decides: from a computer connected to a Run Edit Run Business it asks the
+Business for its relay sender and binds those four values; otherwise it deploys
+with `MAIL_PROVIDER=none`, and the owner signs in with `rer signin`. Never edit
+`owner-deployment.json` or Wrangler vars for mail. The deploy stages
 the build and migrations under `.rer/deploy/product`
 and runs rer's deploy-kit owner controller: find-or-create the D1 database and
 Worker named after the project, apply pending migrations, upload, set secrets and
