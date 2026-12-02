@@ -9,6 +9,7 @@ import {notifyInstallation} from './notify/install.mjs';
 import {people} from './notify/people.mjs';
 import {settingsBrowser} from './notify/browser.mjs';
 import {axeSource} from './accessibility.mjs';
+import {signSettings,testDocument,testTrust} from '../src/base/modules/business-settings/testing/index.mjs';
 // C14 through public doors: two people's sessions, the real run loop (ChatHub
 // alarm) and a fake network provider as the only mail edge. Optional
 // --evidence DIR keeps the screenshots; pinned axe checks always run.
@@ -16,7 +17,8 @@ const root=resolve(import.meta.dirname,'..'),flag=name=>{const i=process.argv.in
 const evidence=flag('--evidence')??await mkdtemp(join(tmpdir(),'nook-notify-shots-'));
 const CANARY='NOTIFY-CANARY-7f3a91',FILE_CANARY='notify-canary-7f3a91.txt',QUIET=9_000;
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const installation=await notifyInstallation(root);let browser;
+const trust=testTrust({email:'sam@example.test'});
+const installation=await notifyInstallation(root,{RER_BUSINESS_TRUST:JSON.stringify(trust)});let browser;
 const step=name=>console.log('NOTIFY '+name);
 try{
  const {signIn,invite}=people(installation),notices=to=>installation.messages().filter(m=>m.to.includes(to)&&m.text.includes('/notify/off?t='));
@@ -24,6 +26,13 @@ try{
  const about=(to,conversation)=>notices(to).filter(m=>m.text.includes('conversation='+conversation));
  const expectOne=async(to,conversation,label)=>{const [mail]=await waitFor(()=>about(to,conversation).length&&about(to,conversation),label);await sleep(QUIET);assert.equal(about(to,conversation).length,1,label+': exactly one email');return mail;};
  const expectNone=async(to,conversation,label)=>{await sleep(QUIET);assert.equal(about(to,conversation).length,0,label);};
+ const managedName='Alder Fieldworks';
+ const managedEmail='managed-teammate@example.test';
+ const settings=await signSettings(testDocument({email:trust.email,values:{display_name:managedName},team:[{email:managedEmail,name:'Managed teammate',role:'member',invite:1}]}));
+ const update=await fetch(installation.origin+'/api/rer/business-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings})});
+ assert.equal(update.status,200,'the signed Business update applies');
+ const managedInvite=installation.messages().find(mail=>mail.to===managedEmail);
+ assert.equal(managedInvite?.subject,`You're invited to ${managedName}`,'the roster invitation uses the display name committed by this update');
  const company='Alder & Finch';
  await installation.database().prepare("INSERT INTO bs_overrides(field,value,actor,changed_at) VALUES('display_name',?,'branding-fixture',CURRENT_TIMESTAMP)").bind(JSON.stringify(company)).run();
  const sam=await signIn('sam@example.test');

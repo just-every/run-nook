@@ -8,10 +8,10 @@ import {freePort} from '../worker-ports.mjs';
 import {devKey} from '../dev-key.mjs';
 const require=createRequire(import.meta.url);
 // Real emitted app, migrations, R2 and ChatHub alarms; fake only the provider.
-export async function notifyInstallation(root){
+export async function notifyInstallation(root,extraBindings={}){
  const directory=await mkdtemp(join(tmpdir(),'nook-notify-'));
  const origin='http://127.0.0.1:'+await freePort(),edge=mailEdge();
- const bindings={OWNER_EMAIL:'sam@example.test',SESSION_SECRET:crypto.randomUUID()+crypto.randomUUID(),SETUP_TOKEN:crypto.randomUUID()+crypto.randomUUID(),RER_DEV_KEY:devKey};
+ const bindings={OWNER_EMAIL:'sam@example.test',SESSION_SECRET:crypto.randomUUID()+crypto.randomUUID(),SETUP_TOKEN:crypto.randomUUID()+crypto.randomUUID(),RER_DEV_KEY:devKey,...extraBindings};
  let runtime;
  const start=async()=>{runtime=await mailRuntime({root,state:directory,origin,bindings,edge})};
  const stop=async()=>{if(runtime){const current=runtime;runtime=undefined;await current.close()}};

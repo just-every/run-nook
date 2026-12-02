@@ -2681,7 +2681,7 @@
       "executable": false
     },
     "src/agent-door/business.server.ts": {
-      "sha256": "8409a133bd734abf65c4a95297268839f18c26df50982efb323b6d72bd6d95c2",
+      "sha256": "49d25c221503c358efc6cd192b405fbf0f4213eea20eb52974459542253546c7",
       "executable": false
     },
     "src/agent-door/context.server.ts": {
@@ -8401,7 +8401,7 @@
       "executable": false
     },
     "tests/notify-journey.mjs": {
-      "sha256": "56ea835767385cd554e61759a31df526f09bf31c46e3297073bdda0dfd0b3046",
+      "sha256": "e618ca4b4d07d3b680f713e5e717e9228f97bc34bd49ff76faea1aa49c50ad56",
       "executable": false
     },
     "tests/notify.test.mjs": {
@@ -8417,7 +8417,7 @@
       "executable": false
     },
     "tests/notify/install.mjs": {
-      "sha256": "10579ba27e98c7f89b61e285d732f01907bc09522203f496012bc4c0e48d8f62",
+      "sha256": "73a878a8edf86386ee651ca82758384e9309455ed3ca774dc26bc607a68defab",
       "executable": false
     },
     "tests/notify/people.mjs": {
