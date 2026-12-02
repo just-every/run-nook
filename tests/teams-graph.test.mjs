@@ -215,3 +215,15 @@ test('inline Teams cards receive a different omission from an unavailable file',
   const c = capture(doc);
   assert.ok(c.omissions.some(o => o.kind === 'attachment' && o.key.includes('card') && o.reason === 'inline-attachment-content-not-representable'));
 });
+
+test('guarded undo checks settings only in the conversation being reversed', async () => {
+  const {teamFixture} = await import('./team-sql-support.mjs');
+  const {retainedChannelHistory} = await import('../src/imports/channel-guard.ts');
+  const fixture = await teamFixture();
+  try {
+    fixture.db.prepare("INSERT INTO nook_channel_settings(conversation,manager,topic) VALUES('launch',?,'Native work')").run(fixture.owner.operatorId);
+    const read = fixture.db.prepare('SELECT ('+retainedChannelHistory('cv.id')+') AS retained FROM nook_conversations cv WHERE cv.id=?');
+    assert.equal(read.get('review').retained,0);
+    assert.equal(read.get('launch').retained,1);
+  } finally {fixture.close();}
+});
