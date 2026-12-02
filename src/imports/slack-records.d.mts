@@ -8,3 +8,5 @@ export function missingFileRefs(source: any, supplied: any[]): { sourceId: strin
 export function referencedActors(message: any): string[];
 export function validateMessageMetadata(message: any): void;
 export function messageAuthorLabel(actor: any, source: any): string;
+
+export function slackAudienceLimit(visibility: unknown): number;

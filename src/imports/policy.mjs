@@ -1,5 +1,5 @@
 import { importDigest } from '../family/team-chat/import-capture.mjs';
-import { contentSubtypes, sourceActorId, sourceFileRefs, missingFileRefs } from './slack-records.mjs';
+import { contentSubtypes, sourceActorId, sourceFileRefs, missingFileRefs, slackAudienceLimit } from './slack-records.mjs';
 // Slack's bounded source policy is independent of the native upload limit.
 export const SLACK_FILE_LIMIT = 1024 * 1024;
 const reject = reason => { throw new Error(`SLACK_INVALID: ${reason}`); };
@@ -20,6 +20,7 @@ export function assertSlackEffect(kind, value) {
     if (kind === 'channel') {
         if (!['private','dm'].includes(value.kind) || !value.members.includes(value.owner))
             reject('new private destination required');
+        if (value.members.length > slackAudienceLimit(value.kind)) reject('source audience exceeds destination capacity');
         if (value.sourceRecord?.visibility && (value.sourceRecord.sourceKind!==value.kind || value.sourceRecord.mappedOwner!==value.owner || importDigest(value.sourceRecord.mappedMembers)!==importDigest(value.members))) reject('private source audience binding changed');
     } else if (kind === 'actor') {
         if (value.sourceRecord?.id !== value.sourceId || value.sourceRecord.missingFromExport === true)

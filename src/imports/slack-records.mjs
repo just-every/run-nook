@@ -1,6 +1,7 @@
 // Explicit format policy. Unknown subtypes never become ordinary messages.
 export const systemSubtypes = new Set(['channel_join', 'channel_leave', 'channel_topic', 'channel_purpose', 'channel_name', 'pinned_item', 'unpinned_item']);
 export const contentSubtypes = new Set(['bot_message', 'file_share', 'thread_broadcast', 'reminder_add']);
+export const slackAudienceLimit = visibility => ['dm', 'group-dm'].includes(visibility) ? 50 : 1000;
 export const isAutomation = actor => actor?.is_bot === true || actor?.is_app_user === true;
 export const actorLabel = actor => [actor?.real_name, actor?.profile?.display_name, actor?.profile?.real_name, actor?.name, actor?.id].find(value => typeof value === 'string' && value.length > 0);
 export const messageAuthorLabel = (actor, source) => (isAutomation(actor) || source?.bot_id || source?.subtype === 'bot_message') ? [source?.username, source?.bot_profile?.name, actorLabel(actor)].find(value => typeof value === 'string' && value.length > 0) : actorLabel(actor);

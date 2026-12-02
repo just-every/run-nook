@@ -757,7 +757,7 @@
       "executable": false
     },
     "docs/moving-in-from-slack.md": {
-      "sha256": "482c45a2df3588d52766201ab95ba75b636c775cdc40e0882ba44ed0af7616f2",
+      "sha256": "74606cc8a7b55329a2518f182657ec23ef9fbcffd06bb2fd55929a00082d1a87",
       "executable": false
     },
     "docs/overview.md": {
@@ -2626,6 +2626,10 @@
     },
     "scripts/slack-files/storage.mjs": {
       "sha256": "49cbc8af273beb967a6e82e2d260db35ea6776737eccebb32c32b2dcc8afb775",
+      "executable": false
+    },
+    "scripts/slack-move-in.mjs": {
+      "sha256": "d05294af064757b47e34a3ffa25777d07de33cef765a8ae8c21392ce8bcbe161",
       "executable": false
     },
     "scripts/storage/convert.mjs": {
@@ -6541,11 +6545,11 @@
       "executable": false
     },
     "src/imports/door-access.ts": {
-      "sha256": "a2ea4b635ea7c503f1c545bd7d749b2947f7d922433342bc7c5f5b26c182192a",
+      "sha256": "2893060a856edba988fd69df78f741e95b559af50ebe8e2fcb011c7e7e5ce2c7",
       "executable": false
     },
     "src/imports/door-client.ts": {
-      "sha256": "f5fa13c48972b2cf596ca0755b9b4c4ab005088feb6bf10b637b5acc60509d6a",
+      "sha256": "c90b6474d6ba884be5a14d40c0e03ae0e5f1f257f0a1ee98392b917e398539fe",
       "executable": false
     },
     "src/imports/door-custody.ts": {
@@ -6565,7 +6569,7 @@
       "executable": false
     },
     "src/imports/door.ts": {
-      "sha256": "405cfa61f9adbbc1ab6bccaeadc9b9924d6a3b4cf16c6c709c838c7e5bd75feb",
+      "sha256": "0b2df384820356a27d53bb699bb26703a8cb112ec64f7fc8da6ace2f3d9702ac",
       "executable": false
     },
     "src/imports/DoorPlanPanel.tsx": {
@@ -6601,7 +6605,7 @@
       "executable": false
     },
     "src/imports/ids.mjs": {
-      "sha256": "305de18fb169167a970316d105341da8aac993c13f8a7c64c3607621e52aa852",
+      "sha256": "d830261adc13343be958a3199b4f831834f8f54ba310f1eee6ca4b01bdd24961",
       "executable": false
     },
     "src/imports/ImportedRevisions.tsx": {
@@ -6701,7 +6705,7 @@
       "executable": false
     },
     "src/imports/policy.mjs": {
-      "sha256": "1edc331853b339edce791f63a0a8bfb41fe8fc37b3b61c7eeaf0bae29fcc9469",
+      "sha256": "d27e85793825db11f59794fe938859b4c90d69f1d505d25644732edca719cc6c",
       "executable": false
     },
     "src/imports/presentation.ts": {
@@ -6796,6 +6800,10 @@
       "sha256": "0eef212688fc53a27220d1620b5b2d348e9a1ff9997594c89ca90477a57d36b5",
       "executable": false
     },
+    "src/imports/slack-export-events.mjs": {
+      "sha256": "590beb2d6e08726f2cf5b59696a6eebb7705db851697f6c679ddf705726d7662",
+      "executable": false
+    },
     "src/imports/slack-files.mjs": {
       "sha256": "349eb4619faa0b43725221836920358f29c9cdbe3f8ceccd2dd55c0f54c96b8e",
       "executable": false
@@ -6804,12 +6812,16 @@
       "sha256": "9cb232a38a9c4af5bb97c610ec10b9496d59db8c1c2b15ca154cc1735eb530e4",
       "executable": false
     },
+    "src/imports/slack-people.ts": {
+      "sha256": "3904e0fe1e17129457337d6e343e7cfb3edce8c57aa8d84a00b157bb52ff9d37",
+      "executable": false
+    },
     "src/imports/slack-records.d.mts": {
-      "sha256": "120784e9506733136fd10920dfc5e4be49be610e9957f0d1012ee89bbe675ec7",
+      "sha256": "280269136a256b4993be099131ccc9a2d8bba9b701ae73447c1a07512e941b48",
       "executable": false
     },
     "src/imports/slack-records.mjs": {
-      "sha256": "1c2897fcf9fb7963afe5b4ec5de2d1b326f518659ad8a25446ab686b9b711385",
+      "sha256": "4ced8e3ae2dff206ff86978165fe604e8598985b74edea72e7b29dd3d4c4d6d3",
       "executable": false
     },
     "src/imports/slack-text.d.mts": {
@@ -6820,12 +6832,16 @@
       "sha256": "c3955991888db1089d47cb7bfe2bf795e95b8eb34cf8a53ae624767dc0f74340",
       "executable": false
     },
+    "src/imports/slack-zone.ts": {
+      "sha256": "174ec312daea463f3b4558734bbe62e6250db88c792666f95e1014733648e86b",
+      "executable": false
+    },
     "src/imports/slack.d.mts": {
       "sha256": "d671a843c9d69e8de6cb42feb2a55959c8e3908593edfcb79e3803191576dbb1",
       "executable": false
     },
     "src/imports/slack.mjs": {
-      "sha256": "f1e65addd513553eb97a37e46ac280904323717184ec49b2d2a7cdd119e91612",
+      "sha256": "d25702a5ec5fbac338eac6174e71d3d44b216636a682f0a7b53536acd2cf3ca0",
       "executable": false
     },
     "src/imports/SlackHistory.tsx": {
@@ -6882,6 +6898,10 @@
     },
     "src/imports/timestamps.mjs": {
       "sha256": "141aed50fe907cf829d0d96cd13d82e3255297ca47af19a4d93d31d1b0b7ac8d",
+      "executable": false
+    },
+    "src/imports/upload-packet.ts": {
+      "sha256": "f48f53feb0964b989f82279444137a47c78c2b1d94294f40da82bc6805e6b2a8",
       "executable": false
     },
     "src/imports/window.ts": {
@@ -7685,7 +7705,7 @@
       "executable": false
     },
     "src/team/channel-policy.ts": {
-      "sha256": "d9118b20edeff4a5ab29f0fd5ce8eee46ba0cfbdd7d524d9b13d84d4094f5b9d",
+      "sha256": "ac4f7ccd76bb509f749317a43ab9d6075387d662f0ca1532e450479ff73e996e",
       "executable": false
     },
     "src/team/channel-public.server.ts": {
@@ -8681,7 +8701,7 @@
       "executable": false
     },
     "tests/runtime.mjs": {
-      "sha256": "42eee63d7144516e4feef00013dd152e9a46d240e9ddb4c0157b55c157eddac0",
+      "sha256": "71574e4afbc3c257c4ef42e20f143087fae7e6bbbce178504e31f8b275ff49dc",
       "executable": false
     },
     "tests/saved-reminders-browser.mjs": {
@@ -8768,6 +8788,14 @@
       "sha256": "065f344fc084603eaa58f38ef240bf9c709d322e76f478ce284ee00b22a4cdb3",
       "executable": false
     },
+    "tests/slack-import/move-in-fixture.mjs": {
+      "sha256": "f9ade1e2ea4ee403827045464c50a263d48bc34a224b98c425068fc7707a9a11",
+      "executable": false
+    },
+    "tests/slack-import/move-in-journey.mjs": {
+      "sha256": "4b46a5178b99f20a54b31ce597a72e45713c9b056b61c8e3d9de14cc532cc785",
+      "executable": false
+    },
     "tests/slack-import/portability.mjs": {
       "sha256": "62d3f4417efe664192f5087967e827e55fabb1b0c8e06fac94192629dbe757de",
       "executable": false
@@ -8782,6 +8810,10 @@
     },
     "tests/slack-import/sqlite-service.mjs": {
       "sha256": "1269ce192a68416aeb5027f30491014437e678d6c49a6fb82c166837d4c86caf",
+      "executable": false
+    },
+    "tests/slack-move-in.test.mjs": {
+      "sha256": "dec1faea4f015c90a07e3778e2b2dc2205a87ebde2ec80e8710cbf53c7f9abe9",
       "executable": false
     },
     "tests/slack-private-fixture.mjs": {

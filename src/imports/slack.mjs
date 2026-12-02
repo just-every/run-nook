@@ -3,9 +3,10 @@ import { compareSourceMessages } from './timestamps.mjs';
 import { readSlackZip, jsonEntry, sha256, canonicalPath } from './zip.mjs';
 import { importDigest } from '../family/team-chat/import-capture.mjs';
 import { sourceFiles } from './slack-files.mjs';
-import { systemSubtypes, contentSubtypes, isAutomation, actorLabel, sourceActorId, referencedActors, validateMessageMetadata, missingFileInventory } from './slack-records.mjs';
+import { systemSubtypes, contentSubtypes, isAutomation, actorLabel, sourceActorId, slackAudienceLimit, referencedActors, validateMessageMetadata, missingFileInventory } from './slack-records.mjs';
 import { captureSlackDeltaArchive } from './slack-delta/capture.mjs';
 import { cutoverInvitations } from './slack-cutover.mjs';
+import { slackExportEvents } from './slack-export-events.mjs';
 const bad = reason => { throw new Error(`SLACK_INVALID: ${reason}`); };
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const id = x => typeof x === 'string' && /^[A-Za-z0-9_.-]{1,128}$/.test(x);
@@ -49,7 +50,7 @@ export function inspectSlackArchive(bytes, localUsers = []) {
         candidates.push({ ...c });
     }
     for (const c of excluded) {
-        if (!Array.isArray(c.members) || c.members.length < (c.visibility === 'private' ? 1 : 2) || c.members.length > 50 || c.members.some(m=>!id(m)) || new Set(c.members).size!==c.members.length) {
+        if (!Array.isArray(c.members) || c.members.length < (c.visibility === 'private' ? 1 : 2) || c.members.length > slackAudienceLimit(c.visibility) || c.members.some(m=>!id(m)) || new Set(c.members).size!==c.members.length) {
             omissions.push({kind:'channel',key:c.id,reason:'private-membership-not-supplied'});
             continue;
         }
@@ -91,7 +92,7 @@ export function inspectSlackArchive(bytes, localUsers = []) {
 }
 export function captureSlackArchive(inspected, review, ownerId, localUsers) {
     if (review?.delta !== undefined) return captureSlackDeltaArchive({...inspected,channels:inspected.channels.filter(c=>!c.visibility),omissions:[...inspected.omissions,...inspected.channels.filter(c=>c.visibility).map(c=>({kind:'channel',key:c.id,reason:'private-or-direct-export-excluded'}))]}, review, ownerId, localUsers);
-    if (!object(review) || Object.keys(review).filter(k => k !== 'importWithoutMissingFiles').sort().join() !== 'acceptedOmissions,actors,channels,namespace' || review.importWithoutMissingFiles !== undefined && typeof review.importWithoutMissingFiles !== 'boolean' || !id(review.namespace) || !Array.isArray(review.channels) || review.channels.length > 50 || !object(review.actors) || Object.entries(review.actors).some(([key, value]) => !id(key) || value !== null && (!id(value) || !localUsers.some(u => u.id === value && u.active))) || !Array.isArray(review.acceptedOmissions) || review.acceptedOmissions.length > 1 || review.acceptedOmissions.some(v => typeof v !== 'string' || !/^[a-f0-9]{64}$/.test(v)))
+    if (!object(review) || Object.keys(review).filter(k => !['importWithoutMissingFiles', 'reconcileExportArtifacts'].includes(k)).sort().join() !== 'acceptedOmissions,actors,channels,namespace' || review.importWithoutMissingFiles !== undefined && typeof review.importWithoutMissingFiles !== 'boolean' || review.reconcileExportArtifacts !== undefined && typeof review.reconcileExportArtifacts !== 'boolean' || !id(review.namespace) || !Array.isArray(review.channels) || review.channels.length > 50 || !object(review.actors) || Object.entries(review.actors).some(([key, value]) => !id(key) || value !== null && (!id(value) || !localUsers.some(u => u.id === value && u.active))) || !Array.isArray(review.acceptedOmissions) || review.acceptedOmissions.length > 1 || review.acceptedOmissions.some(v => typeof v !== 'string' || !/^[a-f0-9]{64}$/.test(v)))
         bad('review required');
     const { archive, users } = inspected, userById = new Map(users.map(u => [u.id, u])), omissions = [...inspected.omissions], blockers = [], channels = [], messages = [], actors = new Map(), seen = new Set(), selected = new Set(), usedFiles = new Set(), missingFiles = [], skippedKinds = {};
     for (const actor of users) if (!Object.hasOwn(review.actors, actor.id)) bad(`explicit actor decision required: ${actor.id}`);
@@ -105,7 +106,7 @@ export function captureSlackArchive(inspected, review, ownerId, localUsers) {
         if (!source)
             bad('selected source channel unavailable');
         const block = (kind, key, reason) => blockers.push({ channel: source.id, kind, key, reason });
-        if (typeof choice.name !== 'string' || !choice.name.trim() || choice.name.length > 80 || !Array.isArray(choice.members) || choice.members.length > 50 || (!source.visibility && !choice.members.includes(ownerId)) || new Set(choice.members).size !== choice.members.length || choice.members.some(uid => !localUsers.some(u => u.id === uid && u.active)))
+        if (typeof choice.name !== 'string' || !choice.name.trim() || choice.name.length > 80 || !Array.isArray(choice.members) || choice.members.length > slackAudienceLimit(source.visibility) || (!source.visibility && !choice.members.includes(ownerId)) || new Set(choice.members).size !== choice.members.length || choice.members.some(uid => !localUsers.some(u => u.id === uid && u.active)))
             bad('destination or current audience');
         if (source.visibility) {
             const mapped=source.members.map(uid=>review.actors[uid]);
@@ -114,11 +115,18 @@ export function captureSlackArchive(inspected, review, ownerId, localUsers) {
                 continue;
             }
         }
-        channels.push({ sourceId: source.id, name: choice.name, members: [...choice.members].sort(), guestMembers: choice.members.filter(uid => localUsers.find(u => u.id === uid)?.mode === 'guest').sort(), sourceRecord: source });
+        channels.push({ sourceId: source.id, name: choice.name, members: [...choice.members].sort(), guestMembers: choice.members.filter(uid => localUsers.find(u => u.id === uid)?.mode === 'guest').sort(), sourceRecord: review.reconcileExportArtifacts && source.is_archived === true && !['dm','group-dm'].includes(source.visibility) ? {...source, nookMoveInArchived: true} : source });
         const days = [...archive.files.keys()].filter(p => p.startsWith(`${source.name}/`));
         if (days.some(p => !new RegExp(`^${source.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/\\d{4}-\\d{2}-\\d{2}\\.json$`).test(p)))
             bad('unsupported channel file');
-        const raw = days.sort().flatMap(p => records(jsonEntry(archive.files, p), 'messages')), suppressed = new Set();
+        const sourceRows = days.sort().flatMap(p => records(jsonEntry(archive.files, p), 'messages')), suppressed = new Set();
+        const reconciliation = review.reconcileExportArtifacts ? slackExportEvents(sourceRows) : [];
+        const raw = sourceRows.filter((row, index) => {
+            const reason = reconciliation[index];
+            if (!reason) return true;
+            omissions.push({kind: 'message', key: `${source.id}:${timestamp(row.ts) ? row.ts : importDigest(row)}:row-${index + 1}`, reason});
+            return false;
+        });
         for (const r of raw)
             if (['message_changed', 'message_deleted'].includes(r.subtype)) {
                 const targets = [r.deleted_ts, r.message?.ts, r.previous_message?.ts].filter(x => x !== undefined), target = targets[0];
@@ -141,8 +149,11 @@ export function captureSlackArchive(inspected, review, ownerId, localUsers) {
             if (!timestamp(r.ts))
                 bad('message timestamp');
             const key = `${review.namespace}:${source.id}:${r.ts}`;
-            if (seen.has(key))
-                bad('duplicate source message');
+            if (seen.has(key)) {
+                if (!review.reconcileExportArtifacts) bad('duplicate source message');
+                block('message', key, 'conflicting-duplicate-source-message');
+                continue;
+            }
             seen.add(key);
             if (suppressed.has(r.ts)) {
                 block('message', `${source.id}:${r.ts}`, 'source-change-or-deletion-not-reconstructed');

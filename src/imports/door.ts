@@ -14,6 +14,7 @@ import { importSource, sourceName, vendors, doorKey } from './door-source';
 import { bindPlan, currentLink, guardApply, prepareEnvelope, prepareFiles, publishResult, refuseLegacyDuplicate, uploadedCapture, withdrawUnplanned } from './door-custody';
 import { importTargets } from './target';
 import { ownerAction } from './door-history';
+import { slackPeople } from './slack-people';
 import { guardUndo } from './door-undo';
 import {validateDeltaBaseline} from './delta-state';
 import { attestedRange } from './attestation.mjs';
@@ -55,6 +56,11 @@ export async function importDoor(request: Request, env: DoorBindings): Promise<R
     if (!listed) throw new Fault(400, 'Unknown import source');
     vendor = vendors[listed.kind];
     auditActor=admitted.c?.uid??null;
+    if (action === 'slack-people') {
+      if (!admitted.c || listed.kind !== 'slack') throw new Fault(403, 'Only the configured owner can import Slack people');
+      if (request.method !== 'POST') throw new Fault(405, 'POST required');
+      return Response.json(await slackPeople(admitted.c, input, listed.workspace), {headers});
+    }
     if (admitted.c) {
       const result = await ownerAction(env, admitted.c, action, input, listed.kind);
       if (result !== null) return Response.json(result, {headers});

@@ -18,9 +18,10 @@ export function claimConfig(bindings: DoorBindings) {
   if (!env.RER_OWNER_CLAIM_ISSUER || !env.RER_OWNER_CLAIM_INSTALLATION_ID || !env.RER_OWNER_CLAIM_PUBLIC_KEYS) return null;
   return {issuer: env.RER_OWNER_CLAIM_ISSUER, installationId: env.RER_OWNER_CLAIM_INSTALLATION_ID, appOrigin: env.AUTH_ORIGIN, expectedEmail: env.OWNER_EMAIL, publicKeys: JSON.parse(env.RER_OWNER_CLAIM_PUBLIC_KEYS)};
 }
-export async function ownerAccess(env: DoorBindings, request: Request) {
+export async function ownerAccess(env: DoorBindings, request: Request, initializeBusiness = true) {
   const c = await context(env, request.headers); await owner(c);
   const predicate = ownerPredicate(c);
+  if (!initializeBusiness) return {c, predicate};
   if (env.RER_IMPORT_DOOR === 'on' && claimConfig(env)) await enableDoorAtFirstClaim(c.db, doorKey, predicate);
   if (!await c.db.prepare('SELECT 1 FROM ik_door_settings WHERE installation_id=?').bind(doorKey).first()) await writeImportDoorSettings(c.db, doorKey, {enabled: false}, predicate);
   return {c, predicate};
@@ -40,7 +41,7 @@ export async function access(env: DoorBindings, request: Request, input: any, se
     if (!await env.DB.prepare(`SELECT 1 WHERE (${predicate.sql}) AND NOT EXISTS(SELECT 1 FROM ik_door_grants WHERE installation_id=? AND jti=?)`).bind(...predicate.params ?? [], doorKey, grant.jti).first()) throw new Fault(403, 'Import grant replayed, revoked or expired');
     return {principal: ownerRow.id, email: ownerRow.email, namespace: grant.namespace, predicate, claim, grant, kid, c: undefined};
   }
-  const {c, predicate} = await ownerAccess(env, request);
+  const {c, predicate} = await ownerAccess(env, request, path !== '/api/operator/import/slack-people');
   if (c.uid !== ownerRow.id) fail(403, 'Only the configured workspace owner can import history');
   if (request.method !== 'GET' && request.headers.get('Origin') !== new URL(request.url).origin) fail(403, 'Origin required');
   const vendor = request.headers.get('X-Import-Source') ?? '';

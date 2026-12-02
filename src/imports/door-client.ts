@@ -1,3 +1,5 @@
+import { uploadPacket as upload } from './upload-packet.ts';
+
 export type ImportSource = 'slack' | 'campfire' | 'mattermost' | 'gchat';
 export const sourceNames: Record<ImportSource, string> = { slack: 'Slack', campfire: 'Campfire', mattermost: 'Mattermost', gchat: 'Google Chat' };
 export type DoorJob = { id: string; state: string; checkpoint: number; total: number; fence: number; error?: string | null };
@@ -36,26 +38,8 @@ async function request(source: ImportSource, url: string, body?: unknown, namesp
     return value;
 }
 
-const digest = async (bytes: Uint8Array) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>)), byte => byte.toString(16).padStart(2, '0')).join('');
-function base64(bytes: Uint8Array) {
-    let binary = '';
-    for (let start = 0; start < bytes.length; start += 8192) binary += String.fromCharCode(...bytes.subarray(start, start + 8192));
-    return btoa(binary);
-}
-export async function uploadPacket(source: ImportSource, packet: unknown, onProgress: (done: number, total: number, uploadId: string) => void, namespace: string) {
-    const bytes = new TextEncoder().encode(JSON.stringify(packet));
-    const bundleSha256 = await digest(bytes), totalChunks = Math.ceil(bytes.length / 65536);
-    let uploadId: string | undefined;
-    for (let index = 0; index < totalChunks; index++) {
-        const chunk = bytes.subarray(index * 65536, (index + 1) * 65536);
-        const result = await doorRequest(source, 'uploads', {
-            uploadId, name: `${source}-reviewed-history.json`, bundleSha256,
-            totalBytes: bytes.length, totalChunks, index, chunkSha256: await digest(chunk), base64: base64(chunk),
-        }, namespace);
-        uploadId = result.uploadId;
-        onProgress(index + 1, totalChunks, uploadId!);
-    }
-    return uploadId!;
+export function uploadPacket(source: ImportSource, packet: unknown, onProgress: (done: number, total: number, uploadId: string) => void, namespace: string) {
+    return upload(source, packet, body => doorRequest(source, 'uploads', body, namespace), {onProgress});
 }
 
 const terminal = ['completed', 'failed', 'undone', 'rolled_back'];

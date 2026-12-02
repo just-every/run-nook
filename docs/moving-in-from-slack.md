@@ -2,11 +2,50 @@
 
 The owner can bring a supported Slack export into Nook through the `/imports` wizard. The import is reviewed before it changes the workspace.
 
-## Review and apply
+## Move in with an agent
+
+Use the original Slack JSON export ZIP and the Slack workspace ID as the stable
+namespace. Start Nook, finish its owner setup, and provide the configured
+owner's session Cookie header value through a file with mode `0600`. Run the
+command from the checkout with the Node version in `.node-version`.
+
+```sh
+node scripts/slack-move-in.mjs --origin http://127.0.0.1:8787 \
+  --namespace SLACK_WORKSPACE_ID --file export.zip --owner-session-file PATH
+```
+
+The command prints a read-only JSON preview with a fingerprint, counts, and
+an ID and reason for each omission. Review the counts and take a [Nook backup](backups.md)
+before applying. Run the same command with `--approve PREVIEW_FINGERPRINT`
+to approve the exact preview. The agent reads the ZIP locally, sends the reviewed
+capture to Nook's ordinary import API, and returns the retained plan, job, and
+destination IDs. An identical rerun reuses the completed job. Use the reviewed
+catch-up workflow for a newer snapshot in the same namespace.
+
+Active Slack people with unique usable addresses join as active Nook members
+or guests. They use the workspace's ordinary sign-in method when they open
+Nook. The import sends no mail and creates no invitations or sign-in
+credentials. The configured owner keeps their existing account. Any other
+Slack administrator joins as a member pending a separate role decision.
+A duplicate address, unavailable identity, or existing account conflict is
+listed for the owner. Slack time zones populate new people's profiles. People
+are admitted before history is published, so a retry can resume a failed
+history stage with the same accounts. History Undo removes the reviewed
+history; people are managed from Team.
+
+The agent uses exact active private rosters. Each channel can have up to 1,000 mapped members, and each DM can have up to 50 participants. A source DM with a guest is listed as an omission because Nook guests only enter scoped channels. Public history stays restricted to
+the mapped roster and requires the configured owner to belong to that Slack
+roster. Archived channels arrive read-only. Identical duplicate rows and
+confirmed deletion artifacts are counted, and conflicting duplicates or
+ambiguous changes block the selection. Missing file bytes and unsupported
+metadata, directories, and integrations are named in the receipt. The tool
+does not contact Slack or fetch any links.
+
+## Review and apply in the browser
 
 Upload the export ZIP, review the channel and person associations, choose the audience for each selected channel, and resolve every blocking diagnostic. Apply the reviewed selection. The import is resumable if the process stops, and the owner can inspect the result in channel history and search.
 
-The importer accepts selected public channel history. Private conversations and direct messages are listed as exclusions; they are not imported. Imported messages remain attributed to their source identities and do not create native unread activity, attention or accepted commitments.
+The importer accepts public channels and private channels, DMs, and group DMs with an exact active mapping of the supplied roster. Slack Connect shared channels and private conversations without an exact mapping are listed as exclusions. Imported messages remain attributed to their source identities and do not create native unread activity, attention or accepted commitments.
 
 The review also prepares your cutover invitations from the export's member list. Each active member and guest gets one row with the Slack ID, name, address and a proposed Nook role: full members are proposed as members, guests stay guests limited to the channels you mapped, and Slack Workspace Owners and Admins are flagged so you can choose admin. Nobody is proposed as an admin or owner, and a member with no address in the export is listed as needing one, never guessed. Deactivated people and bots get no invitation, though their history still imports under the identity you reviewed. Only you can save these choices on an applied or pending pass. Saving sends nothing and creates no account or access; the choices stay with that pass, appear in your readable export and archive, and are withdrawn if you undo the pass or erase its authors. Sending invitations is a separate step.
 

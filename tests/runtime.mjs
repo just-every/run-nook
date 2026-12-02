@@ -16,7 +16,7 @@ import {mailEdge} from './mail-edge.mjs'
 
 const withoutBrowser=process.argv.includes('--without-browser');
 const suite=process.argv.find(arg=>arg.startsWith('--suite='))?.slice('--suite='.length)??'all';
-assert.ok(['all','core','core-api','core-api-storage','core-api-product','core-browser','installer','unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite),'runtime suite must be all, core, core-api, core-browser or installer');
+assert.ok(['all','core','core-api','core-api-storage','core-api-product','core-browser','installer','unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','slack-move-in','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite),'runtime suite must be all, core, core-api, core-browser or installer');
 const root = process.cwd();let state = await mkdtemp(resolve(tmpdir(),'team-chat-d1-'));const states=[state]
 const env = {...process.env,WRANGLER_LOG_PATH:resolve(state,'wrangler.log'),WRANGLER_SEND_METRICS:'false',X_LOCAL_EXPLORER:'false',CI:'true'}
 const cli = ['node_modules/wrangler/bin/wrangler.js']
@@ -101,12 +101,13 @@ try {
  let broadcastFixture,reportFixture,runDirectory
  if(['core-api-product','core-browser'].includes(suite)){const harness={post:(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get:(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status}),request,owner,member,registered,sql,check,origin:()=>origin};const fixture=reportFixture=await(await import('./reports.mjs')).reportsJourney(harness);if(suite==='core-browser'&&!withoutBrowser)await check('Report filters, current source drill-through and CSV at 1440 and 390',()=>import('./reports-browser.mjs').then(m=>m.reportsBrowser({origin,owner,fixture})))}
  assert.ok(fnId,'private generated transport must exist in emitted artifact')
- if(['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
+ if(['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','slack-move-in','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
  const post=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get=(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status});
  if(suite==='integrations'){const fixture=await(await import('./integration-tokens.mjs')).integrationTokensJourney({post,get,request,owner,member,check,sql,origin:()=>origin});if(!withoutBrowser)await check('NOOK-079 an owner creates, rotates and revokes an integration token at 1440 and 390',()=>import('./integration-tokens-browser.mjs').then(m=>m.integrationTokensBrowser({origin,owner,alerts:fixture.alerts})))}
  else if(suite==='mattermost-imports'){const journey=await(await import('./mattermost-import/journey.mjs')).mattermostJourney({origin,owner,restart:async()=>{await stop();await start(port)},sql,validateArchive,check});if(!withoutBrowser)await check('NOOK-046 Mattermost import review and history at 1440 and 390',()=>import('./mattermost-import/browser.mjs').then(m=>m.mattermostBrowser({origin,owner,journey})))}
  else if(suite==='campfire-imports'){await(await import('./google-chat-import/journey.mjs')).googleChatJourney({origin,owner,sql,validateArchive,restart:async()=>{await stop();await start(port)},check});if(!withoutBrowser)await(await import('./google-chat-import/browser.mjs')).googleChatBrowser({origin});const journey=await(await import('./campfire-import/journey.mjs')).campfireJourney({origin,owner,restart:async()=>{await stop();await start(port)},sql,validateArchive,check});if(!withoutBrowser)await check('NOOK-044 Campfire reviewed import screens and populated history at 1440 and 390',()=>import('./campfire-import/browser.mjs').then(m=>m.campfireBrowser({origin,owner,journey})));await(await import('./campfire-import/journey.mjs')).campfireErasure({journey,check,validateArchive})}
  else if(suite==='slack-imports'){await check('Slack ZIP review, immutable native history, search, resume and guarded undo',async()=>{await(await import('./slack-import/journey.mjs')).importJourney({origin,owner,restart:async()=>{await stop();await start(port)},sql,validateArchive})});if(!withoutBrowser)await(await import('./slack-import-browser.mjs')).runSlackBrowser(origin)}
+ else if(suite==='slack-move-in'){await check('agent moves Slack ZIP and active people with a reconciled receipt',()=>import('./slack-import/move-in-journey.mjs').then(m=>m.slackMoveInJourney({origin,owner,sql,browser:!withoutBrowser})))}
  else if(suite==='conversion'){await(await import('./group-conversion.mjs')).offboardedConversion({post,get,owner,member,registered,check,validateArchive,restart:async()=>{await stop();await start(port)}})}
  else if(suite==='readable-export'){await check('NOOK-047 readable scoped exports at both widths',()=>import('./readable-export-browser.mjs').then(m=>m.readableExportBrowser({origin,owner,member,outsider})))}
  else if(suite==='threads'){await(await import('./threads.mjs')).threadJourney({post,get,request,owner,patch:(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'PATCH',body,cookie,status}),registered,check,restart:async()=>{await stop();await start(port)}})}
@@ -121,7 +122,7 @@ try {
  else{if(!process.argv.includes('--browser-only'))await (await import('./unreads.mjs')).unreadsJourney({post,get,request,owner,member,outsider,check,registered,validateArchive,restart:async()=>{await stop();await start(port)},sql});
  if(!withoutBrowser)await (await import('./unreads-browser.mjs')).unreadsBrowser({origin,owner,member,outsider});}
  }
- if(suite!=='core-browser'&&!['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
+ if(suite!=='core-browser'&&!['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','slack-move-in','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
  if(suite!=='core-api-product'){
  await check('BASE-ACCESS-002 same-wire missing/expired/revoked/valid session matrix',async()=>{
   for(const [label,cookie,valid] of [['missing','',false],['expired',expired.cookie,false],['revoked',revoked.cookie,false],['valid',owner.cookie,true]]) {
@@ -168,9 +169,10 @@ try {
  if(suite!=='core-api-storage'){
  await check('actual team invitations, scopes, reactions, preview and revocation',async()=>{await(await import('./team-runtime.mjs')).runTeamSurfaces({origin,ownerCookie:owner.cookie})})
  await check('Slack ZIP review, immutable native history, search, resume and guarded undo',async()=>{const checks=await(await import('./slack-import/journey.mjs')).importJourney({origin,owner,restart:async()=>restart({transferFaults:null}),sql});evidence.slackImports=checks})
+ await check('agent moves Slack ZIP and active people with a reconciled receipt',()=>import('./slack-import/move-in-journey.mjs').then(m=>m.slackMoveInJourney({origin,owner,sql,browser:!withoutBrowser&&!suite.startsWith('core-api')})))
  }
  }
- if(!['core-api','core-api-storage','core-api-product'].includes(suite)&&!['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
+ if(!['core-api','core-api-storage','core-api-product'].includes(suite)&&!['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','slack-move-in','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite)){
  if(withoutBrowser){evidence.skipped=[{name:'Browser journey',reason:'Explicit --without-browser; no UI verdict'}]}else{
   broadcastFixture??=await(await import('./broadcast.mjs')).broadcastJourney({check,post:(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),patch:(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'PATCH',body,cookie,status}),get:(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status}),request,owner,member,outsider,sql,origin:()=>origin,restart:async()=>{await stop();await start(port)}})
   await(await import('./broadcast-browser.mjs')).broadcastBrowser({origin,owner,member,people:broadcastFixture.people})
@@ -204,7 +206,7 @@ try {
    child.once('error',bad);child.once('exit',code=>code===0?ok():bad(Error(`Isolated ${isolated} journey failed`)))
   })
  }
- if(suite!=='core-api-product'&&suite!=='core-browser'&&!['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite))await check('original migrations, resumable R2 conversion and actual Base portability',async()=>{await import('./storage-migration.mjs')})
+ if(suite!=='core-api-product'&&suite!=='core-browser'&&!['unreads','scheduled','reminders','broadcast','personal','files','search','composition','slack-imports','slack-move-in','conversion','keyboard','threads','readable-export','campfire-imports','mattermost-imports','integrations'].includes(suite))await check('original migrations, resumable R2 conversion and actual Base portability',async()=>{await import('./storage-migration.mjs')})
  if(['all','core','threads'].includes(suite))await new Promise((ok,bad)=>{const child=spawn(process.execPath,['--test','--test-concurrency=1','tests/thread-delivery.mjs'],{cwd:root,env,stdio:'inherit'});child.once('error',bad);child.once('exit',code=>code===0?ok():bad(Error('Thread delivery journey failed')))})
  await lossConfig.close();lossConfig=null
  }
