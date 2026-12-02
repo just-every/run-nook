@@ -20,6 +20,12 @@ export function ImportJobs({ jobs, busy, onAction, onRefresh, onCleanup, onSaveC
                 <h3>{channels || item.namespace}</h3>
                 <p>{state}{total !== undefined && checkpoint !== undefined ? ` · ${checkpoint} / ${total} source entries` : ''}</p>
                 {total !== undefined && checkpoint !== undefined && <progress value={checkpoint} max={Math.max(1, total)} aria-label="Imported source entries" />}
+                {item.summary?.reconciliation && <details><summary>Teams move-in receipt</summary>
+                    <table><thead><tr><th scope="col">Record type</th><th scope="col">Source</th><th scope="col">Admitted</th><th scope="col">Omitted</th></tr></thead>
+                      <tbody>{Object.entries(item.summary.reconciliation.counts as Record<string,{in:number;carried:number;omitted:number}>).filter(([,count])=>count.in).map(([kind,count])=><tr key={kind}><th scope="row">{kind}</th><td>{count.in}</td><td>{count.carried}</td><td>{count.omitted}</td></tr>)}</tbody>
+                    </table>
+                    <ul>{item.summary.reconciliation.omissions.map((item:{kind:string;key:string;reason:string},index:number)=><li key={index}>{item.kind} <code>{item.key}</code> · {item.reason}</li>)}</ul>
+                </details>}
                 {item.summary?.delta && <DeltaReport delta={item.summary.delta} />}
                 {item.summary?.attestation && <AttestationReport attestation={item.summary.attestation} />}
                 {item.summary?.cutover && <CutoverInvitations key={JSON.stringify(item.summary.cutoverChoices ?? {})} cutover={item.summary.cutover} choices={item.summary.cutoverChoices} busy={busy} onSave={!reversed.includes(state) && item.planId ? choices => onSaveCutover(item, choices) : undefined} />}

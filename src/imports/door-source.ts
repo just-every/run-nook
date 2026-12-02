@@ -2,9 +2,10 @@ import { canonicalJson, sha256, type ImportMapping, type ParsedRecord, type Json
 import { kitSource } from './source';
 import { decodeRoleCapture, encodeRoleEffect } from './role-decisions';
 import { assertImportEffect } from './formats.mjs';
+import { assertTeamsCapture } from './teams-policy.mjs';
 import { assertLocalCredentials } from './browser-runtime/credentials';
 
-export const vendors = { slack: 'Slack', campfire: 'Campfire', mattermost: 'Mattermost', gchat: 'Google Chat' } as const;
+export const vendors = { slack: 'Slack', campfire: 'Campfire', mattermost: 'Mattermost', gchat: 'Google Chat', teams: 'Microsoft Teams' } as const;
 export type ImportVendor = keyof typeof vendors;
 export const doorKey = 'nook-history-imports-v1';
 export function sourceName(name: string) {
@@ -22,10 +23,12 @@ export function decodeDoorPacket(input: any, kind: ImportVendor, workspace: stri
     || !/^[A-Za-z0-9_.-]{1,128}$/.test(input.namespace) || workspace && input.namespace !== workspace
     || !input.capture || input.capture.namespace !== input.namespace || input.capture.archiveDigest !== input.archiveDigest
     || !/^[a-f0-9]{64}$/.test(input.archiveDigest)) throw Error('Invalid reviewed source bundle');
+  if (kind!=='teams' && input.capture.sourceType==='teams') throw Error('Invalid Teams source declaration');
   if (kind==='gchat' && input.capture.sourceType!=='gchat') throw Error('Invalid Google Chat source declaration');
   assertLocalCredentials(input);
   const capture = structuredClone(input.capture);
   decodeRoleCapture(capture);
+  if (kind === 'teams') assertTeamsCapture(capture, users);
   if (capture.cutover !== undefined) throw Error('Invalid reviewed source bundle');
   for (const message of capture.messages ?? []) for (const file of message.files ?? []) {
     if (typeof file.base64 !== 'string') throw Error('Original file bytes required');

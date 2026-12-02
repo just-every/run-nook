@@ -5,11 +5,19 @@ const fields=(row,names)=>Object.keys(row).sort().join()===names.sort().join();
 
 // Lifecycle rows are additive: older archives supply empty tables. Current
 // rows must retain their exact body-free shape and their durable event links.
-export async function validateChannelArchive(read,{conversations,actors,events}){
+export async function validateChannelArchive(read,{conversations,actors,events,importedChannels}){
  await validateWorkspaceChannelPolicy(read);
  const settings=await read('nook_channel_settings'),actions=await read('nook_channel_actions');
  const channels=new Map(conversations.map(c=>[c.id,c])),people=new Map(actors.map(a=>[a.id,a])),eventIndex=new Map(events.map(e=>[tuple(e.conversation,e.seq),e]));
  for(const row of await read('nook_channel_descriptions'))check(fields(row,['conversation','description'])&&channels.has(row.conversation)&&channels.get(row.conversation).kind!=='dm'&&typeof row.description==='string'&&row.description.length<=2000&&row.description.trim()===row.description,'invalid_channel_description');
+ // Imported archive state is the channel's baseline, with native archive
+ // actions replayed on top. The archive's import validator binds these source
+ // rows to the original reviewed effects before restore can proceed.
+ const teamsArchive = new Set(importedChannels.filter(row=>{
+  if (!row.job.startsWith('teams-')) return false;
+  const source = JSON.parse(row.source_record);
+  return source.nookSource==='teams' && source.teams?.archived===true;
+ }).map(row=>row.conversation));
  const state=new Map(),byId=new Map(),versions=new Set(),sequences=new Set(),history=new Map();
  for(const row of settings){
   check(fields(row,['conversation','manager','topic','archived'])&&channels.has(row.conversation)&&channels.get(row.conversation).kind!=='dm'&&!state.has(row.conversation)&&typeof row.topic==='string'&&row.topic.length<=500&&row.topic.trim()===row.topic&&[0,1].includes(row.archived)&&(row.manager===null||people.has(row.manager)&&!people.get(row.manager).erased),'invalid_channel_settings');
@@ -25,7 +33,7 @@ export async function validateChannelArchive(read,{conversations,actors,events})
  }
  for(const channel of conversations){
   if(channel.kind==='dm')continue;
-  let manager=people.get(channel.owner)?.erased?null:channel.owner,archived=0;
+  let manager=people.get(channel.owner)?.erased?null:channel.owner,archived=teamsArchive.has(channel.id)?1:0;
   for(const action of (history.get(channel.id)??[]).sort((a,b)=>a.version-b.version)){
    if(action.action==='transfer')manager=action.subject;
    if(action.action==='vacate'||action.action==='leave'&&action.actor===manager)manager=null;

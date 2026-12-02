@@ -13,6 +13,7 @@ import { access, people, type DoorBindings } from './door-access';
 import { importSource, sourceName, vendors, doorKey } from './door-source';
 import { bindPlan, currentLink, guardApply, prepareEnvelope, prepareFiles, publishResult, refuseLegacyDuplicate, uploadedCapture, withdrawUnplanned } from './door-custody';
 import { importTargets } from './target';
+import { admitTeamsPeople } from './teams-people';
 import { ownerAction } from './door-history';
 import { guardUndo } from './door-undo';
 import {validateDeltaBaseline} from './delta-state';
@@ -55,6 +56,10 @@ export async function importDoor(request: Request, env: DoorBindings): Promise<R
     if (!listed) throw new Fault(400, 'Unknown import source');
     vendor = vendors[listed.kind];
     auditActor=admitted.c?.uid??null;
+    if (action === 'teams-people') {
+      if (!admitted.c || listed.kind !== 'teams' || request.method !== 'POST') throw new Fault(403, 'Workspace owner required to admit a Teams roster');
+      return Response.json(await admitTeamsPeople(admitted.c, listed.workspace, input), {headers});
+    }
     if (admitted.c) {
       const result = await ownerAction(env, admitted.c, action, input, listed.kind);
       if (result !== null) return Response.json(result, {headers});

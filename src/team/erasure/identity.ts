@@ -12,7 +12,7 @@ export async function identity(c:Context,f:Awaited<ReturnType<typeof fenceServic
  // Their real join/leave audit still needs an opaque actor after account erasure.
  // A lost-ack job may not have published any membership yet; its reviewed
  // roster also needs the tombstone before unaffected channel effects resume.
- const historical=affected.length>0||!!await c.one(`SELECT 1 WHERE
+ const historical=target.startsWith('teams-person-')||affected.length>0||!!await c.one(`SELECT 1 WHERE
   EXISTS(SELECT 1 FROM nook_imports WHERE owner=?)
   OR EXISTS(SELECT 1 FROM nook_import_uploads WHERE owner=?)
   OR EXISTS(SELECT 1 FROM nook_import_reviews WHERE EXISTS(SELECT 1 FROM json_each(nook_import_reviews.summary_json,'$.actors') a WHERE json_extract(a.value,'$.association')=?))

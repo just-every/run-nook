@@ -64,6 +64,11 @@
           "label": "Moving in from Slack"
         },
         {
+          "slug": "teams-import",
+          "source": "docs/teams-import.md",
+          "label": "Moving in from Microsoft Teams"
+        },
+        {
           "slug": "campfire-import",
           "source": "docs/campfire-import.md",
           "label": "Moving in from Campfire"

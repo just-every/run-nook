@@ -6,7 +6,7 @@ import { importDigest } from '../family/team-chat/import-capture.mjs';
 import { assertSlackCaptureAdmitted, assertSlackEffect } from './policy.mjs';
 import { validatedDeltaSequences } from './slack-delta/sequences.mjs';
 export const nativeId = (namespace, kind, key) => 'slack-' + importDigest([namespace, kind, key]).slice(0, 40);
-export const captureJobId = (capture, uploadId) => capture.sourceType==='gchat'?'gchat-'+importDigest([capture.namespace,'capture',capture.digest+':'+uploadId]).slice(0,40): capture.sourceType==='mattermost'?mattermostCaptureJobId(capture,uploadId):capture.sourceType==='campfire'?campfireCaptureJobId(capture,uploadId):nativeId(capture.namespace, 'capture', capture.digest + ':' + uploadId);
+export const captureJobId = (capture, uploadId) => ['gchat','teams'].includes(capture.sourceType)?capture.sourceType+'-'+importDigest([capture.namespace,'capture',capture.digest+':'+uploadId]).slice(0,40): capture.sourceType==='mattermost'?mattermostCaptureJobId(capture,uploadId):capture.sourceType==='campfire'?campfireCaptureJobId(capture,uploadId):nativeId(capture.namespace, 'capture', capture.digest + ':' + uploadId);
 export const captureNativeId=(capture,kind,key)=>capture.sourceType==='mattermost'?mattermostNativeId(capture.namespace,kind,key):capture.sourceType==='campfire'?campfireNativeId(capture.namespace,kind,key):nativeId(capture.namespace,kind,key);
 export function fileObjectKey(owner, upload, job, review, file) {
     if (typeof review !== 'string' || !/^[A-Za-z0-9_.-]{1,128}$/.test(review)) throw Error('SLACK_INVALID: review identity required');
@@ -15,7 +15,7 @@ export function fileObjectKey(owner, upload, job, review, file) {
 export const MAPPING_VERSION = 'nook-slack-immutable-v1';
 export function effectInputs(capture, owner, uploadId, reviewId) {
     assertSlackCaptureAdmitted(capture);
-    const targetId=(namespace,kind,key)=>capture.sourceType==='gchat'?'gchat-'+importDigest([namespace,kind,key]).slice(0,40):nativeId(namespace,kind,key);
+    const targetId=(namespace,kind,key)=>['gchat','teams'].includes(capture.sourceType)?capture.sourceType+'-'+importDigest([namespace,kind,key]).slice(0,40):nativeId(namespace,kind,key);
     const deltaSequences = capture.delta ? validatedDeltaSequences(capture) : null;
     const privateMappings=new Map();
     for (const c of capture.channels) if (c.sourceRecord.visibility) {
