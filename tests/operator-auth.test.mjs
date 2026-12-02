@@ -7,6 +7,25 @@ import {createConfiguredAuth,developmentMail,acceptsRequest,mailSender} from '..
 import {createAuthHandler} from '../src/base/modules/operator-auth/index.mjs';
 import {ownerSigninDigest} from '../src/base/modules/operator-auth/owner-signin-grant.mjs';
 
+import {mailNameSlot,renderAuthMail} from '../src/brand/mail.mjs';
+import {linkMessage} from '../src/base/modules/operator-auth/identity/email-link/message.mjs';
+import {parseAddress} from '../src/base/modules/mail/src/core/validation.mjs';
+
+test('native mail keeps the verified address and link, and escapes a long Business name as text',()=>{
+ const company='Juniper <Fieldworks> & "$&" '+ '🌿'.repeat(40);
+ const link='https://workspace.example.test/auth/confirm?token=synthetic';
+ const template=linkMessage({branding:{productName:mailNameSlot,accentColor:'#5678dc'},linkSeconds:600}, {kind:'magic'},link);
+ const mail=renderAuthMail({...template,from:'Old label <verified@example.test>'},company);
+ const {email,name}=parseAddress(mail.from);
+ assert.equal(email,'verified@example.test');
+ const decoded=[...name.matchAll(/=\?UTF-8\?B\?([^?]+)\?=/g)].map(([,word])=>Buffer.from(word,'base64').toString('utf8')).join('');
+ assert.equal(decoded,company);
+ assert.equal(mail.subject,'Your sign-in link for '+company);
+ assert.ok(mail.text.includes(company)&&mail.text.endsWith(link));
+ assert.ok(mail.html.includes('Juniper &lt;Fieldworks&gt; &amp; &quot;$&amp;&quot;'));
+ assert.ok(mail.html.includes('href="'+link+'"'));
+});
+
 function migrate(db){
  for(const file of readdirSync(new URL('../migrations/',import.meta.url)).filter(name=>name.endsWith('.sql')).sort())db.sqlite.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
 }

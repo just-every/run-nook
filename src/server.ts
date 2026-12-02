@@ -156,7 +156,8 @@ export default withDemo({
   const state = await setupStateResponse(request,publicEnv)
   if(state) return state
   const url = new URL(request.url),repository=new Repository(env)
-  if(url.pathname==='/')return (await workspaceLobby(request,publicEnv))!
+  const lobby=await workspaceLobby(request,publicEnv)
+  if(lobby)return lobby
   if(url.pathname==='/manifest.webmanifest')return workspaceManifest(request,publicEnv)
   const aliases:Record<string,string>={'/settings':'/app?view=you','/app/settings':'/app?view=you','/app/channels':'/app?view=channels','/app/people':'/app?view=people','/login':'/signin','/sign-in':'/signin'}
   if((request.method==='GET'||request.method==='HEAD')&&aliases[url.pathname])return new Response(null,{status:307,headers:{Location:aliases[url.pathname],'Cache-Control':'no-store'}})

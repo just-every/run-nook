@@ -5,13 +5,14 @@ import type {Bindings} from '../platform/operator-auth.server'
 
 export async function workspaceLobby(request:Request,env:Bindings){
  const response=await lobbyResponse(request,env,identity)
- if(!response?.body||!response.headers.get('content-type')?.includes('text/html'))return response
+ if(!response?.ok||!response.body||!response.headers.get('content-type')?.includes('text/html'))return response
  const name=await workspaceName(env)
  // Base uses the software name for both the lockup and its open-source credit.
  return new HTMLRewriter()
   .on('h1 [data-rer-name]',{element(element){element.setInnerContent(name)}})
   .on('html[data-state="claimed"] title',{element(element){element.setInnerContent(name)}})
   .on('html[data-state="unclaimed"] title',{element(element){element.setInnerContent(`Finish setup · ${name}`)}})
+  .on('html[data-state="unclaimed"] .line',{element(element){element.setInnerContent('This workspace is waiting for its owner.')}})
   .transform(response)
 }
 

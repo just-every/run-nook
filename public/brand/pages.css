@@ -4,6 +4,9 @@
    the shapes Base's frame does not carry. Selectors start at html.rer-themed to outrank Base's frame style. */
 @import url('/rer-theme.css');
 
+.door .door-card { min-width: 0; }
+.door .lockup .word { min-width: 0; overflow-wrap: anywhere; }
+
 html.rer-themed body { padding: 148px 20px 72px; }
 html.rer-themed main {
   position: relative;
@@ -34,6 +37,7 @@ html.rer-themed :is(.rer-brand, .brand) {
   font-variation-settings: 'opsz' 48;
   letter-spacing: -0.035em;
   text-transform: lowercase;
+  overflow-wrap: anywhere;
 }
 html.rer-themed :is(.rer-brand, .brand)::before { width: 36px; height: 40px; }
 
@@ -42,6 +46,7 @@ html.rer-themed h1 {
   font: 680 44px/1.06 var(--rer-font-heading);
   font-variation-settings: 'opsz' 96;
   letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
 }
 /* /setup's two-word heading is the page's voice; the confirmation's sentence stays a size that fits on one line. */
 html.rer-themed main:has(.rer-brand) h1 { font-size: 68px; line-height: 1.02; }

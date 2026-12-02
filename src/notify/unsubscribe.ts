@@ -12,8 +12,9 @@ const manage='<p><a href="/app?view=you">Manage email settings</a> (sign-in requ
 export async function unsubscribeRoute(env:{DB:D1Database},request:Request){
  const url=new URL(request.url)
  if(request.method!=='GET'&&request.method!=='POST')return new Response(null,{status:405,headers:{...headers,allow:'GET, POST'}})
- const frame=await themeFrame({...theme,productName:await workspaceName(env)})
- const page=(status:number,title:string,content:string)=>new Response(`<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title>${fontHead}${frame.head}</head><body><main>${frame.brand}<h1>${escape(title)}</h1>${content}</main></body></html>`,{status,headers:{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; "+frame.policy}})
+ const name=await workspaceName(env)
+ const frame=await themeFrame({...theme,productName:name})
+ const page=(status:number,title:string,content:string)=>new Response(`<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · ${escape(name)}</title>${fontHead}${frame.head}</head><body><main>${frame.brand}<h1>${escape(title)}</h1>${content}</main></body></html>`,{status,headers:{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; "+frame.policy}})
  if(request.method==='POST'&&request.headers.get('origin')!==url.origin)return page(403,'Request refused','<p>Open the link from the email again.</p>')
  const token=request.method==='POST'?new URLSearchParams(await request.text()).get('t'):url.searchParams.get('t')
  const row=token&&/^[0-9a-f]{64}$/.test(token)?await env.DB.prepare("SELECT user FROM nook_notify_queue WHERE channel='email' AND token_hash=? LIMIT 1").bind(await tokenHash(token)).first<{user:string}>():null

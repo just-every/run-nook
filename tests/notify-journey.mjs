@@ -24,7 +24,11 @@ try{
  const about=(to,conversation)=>notices(to).filter(m=>m.text.includes('conversation='+conversation));
  const expectOne=async(to,conversation,label)=>{const [mail]=await waitFor(()=>about(to,conversation).length&&about(to,conversation),label);await sleep(QUIET);assert.equal(about(to,conversation).length,1,label+': exactly one email');return mail;};
  const expectNone=async(to,conversation,label)=>{await sleep(QUIET);assert.equal(about(to,conversation).length,0,label);};
+ const company='Alder & Finch';
+ await installation.database().prepare("INSERT INTO bs_overrides(field,value,actor,changed_at) VALUES('display_name',?,'branding-fixture',CURRENT_TIMESTAMP)").bind(JSON.stringify(company)).run();
  const sam=await signIn('sam@example.test');
+ assert.equal(installation.messages().at(-1).subject,'Your sign-in link for '+company);
+ assert.ok(installation.messages().at(-1).html.includes('Alder &amp; Finch'));
  const setup=await fetch(installation.origin+'/setup',{method:'POST',redirect:'manual',headers:{Origin:installation.origin,cookie:sam.cookie,'Content-Type':'application/x-www-form-urlencoded'},body:'confirm=yes'});assert.equal(setup.status,303,'the owner finishes first-run setup');
  const channel=async name=>(await sam.post('/api/conversations',{name,kind:'channel'})).id;
  const welcome=await channel('Welcome'),rowan=await invite(sam,'Rowan',[welcome]),casey=await invite(sam,'Casey',[welcome]);
@@ -51,6 +55,7 @@ try{
  const sent=await sam.post(`/api/conversations/${mention}/messages`,payload);
  assert.equal((await sam.post(`/api/conversations/${mention}/messages`,payload)).id,sent.id,'an identical retry is the same event');
  const mail=await expectOne(rowan.email,mention,'one email for a mention while away');
+ assert.ok(mail.text.includes(`Open it in ${company}:`));
  assert.match(mail.subject,/^Sam mentioned you in #Launch plans$/);assert.ok(mail.text.includes(`focus=${sent.id}`),'the email links to the message');
 
  step('channel-wide broadcasts use the existing email transport and quiet policy');

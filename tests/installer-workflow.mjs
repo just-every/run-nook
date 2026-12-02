@@ -8,8 +8,49 @@ import {pathToFileURL} from 'node:url'
 import {DatabaseSync} from 'node:sqlite'
 import {released} from './worker-ports.mjs'
 import {approveInstaller,launchInstaller} from './installer-approval.mjs'
-import {devKey} from './dev-key.mjs'
+import {chromium,expect} from '@playwright/test'
+import {devKey,keyed} from './dev-key.mjs'
 import {copyWorkingTree} from './working-tree-copy.mjs'
+
+async function checkWorkspaceBranding(origin,name){
+ const browser=await keyed(chromium).launch({headless:true})
+ try{
+  for(const width of [1440,390]){
+   const context=await browser.newContext({viewport:{width,height:width===390?844:1000}})
+   try{
+    const page=await context.newPage()
+    await page.goto(origin+'/')
+    await expect(page.locator('h1 [data-rer-name]')).toHaveText(name)
+    await expect.poll(async()=> (await page.title()).replace(/ Dev$/,'')).toBe(name)
+    await expect(page.getByRole('link',{name:'Nook',exact:true})).toBeVisible()
+    await page.goto(origin+'/signin')
+    await expect(page.getByRole('heading',{name:'Sign in to '+name,exact:true})).toBeVisible()
+    await page.getByRole('link',{name:'Sign in as NativeOwner',exact:true}).click()
+    if(new URL(page.url()).pathname==='/setup'){
+     await page.getByRole('checkbox').check()
+     await page.getByRole('button',{name:'Finish setup'}).click()
+    }
+    await page.goto(origin+'/app?view=you')
+    await expect(page.locator('.workspace-brand')).toHaveAttribute('aria-label',name+' home')
+    await expect(page.locator('.workspace-brand [data-rer-name]')).toHaveText(name)
+    await expect(page.locator('.workspaces-section [aria-current] strong')).toContainText(name)
+    await expect(page.getByRole('region',{name:'Push notifications',exact:true})).toContainText('Install '+name)
+    await expect.poll(async()=> (await page.title()).replace(/ Dev$/,'')).toBe('You · '+name)
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`the workspace fits at ${width}px`)
+    const manifest=await context.request.get(origin+'/manifest.webmanifest')
+    assert.equal(manifest.status(),200)
+    assert.match(manifest.headers()['content-type'],/^application\/manifest\+json/)
+    const app=await manifest.json()
+    assert.deepEqual([app.name,app.short_name,app.id],[name,name,'/app'])
+    await page.goto(origin+'/docs')
+    await expect(page.locator('.site-header .site-brand-word')).toHaveText(name)
+    await expect.poll(async()=> (await page.title()).replace(/ Dev$/,'')).toBe(name+' docs')
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`the docs fit at ${width}px`)
+   }finally{await context.close()}
+  }
+ }finally{await browser.close()}
+}
+
 function workspaceSnapshot(path){
  const db=new DatabaseSync(path,{readOnly:true});
  try{
@@ -58,12 +99,13 @@ export async function runInstallerWorkflow(h){
   try {
    await installDependencies(app,env)
    installer=await launchInstaller(app,['--port',String(port),'--no-prefill'],env)
-   const original=JSON.parse(branding);const input={WORKSPACE_NAME:original.name,PRIMARY_COLOR:original.primaryColor,OWNER_EMAIL:'nativeowner@example.test',displayName:'NativeOwner',MAIL_PROVIDER:'development',MAIL_FROM:'auth@localhost.test',IDENTITY_PROVIDER:''}
+   const original=JSON.parse(branding);const input={WORKSPACE_NAME:'Juniper Finch Workshop',PRIMARY_COLOR:original.primaryColor,OWNER_EMAIL:'nativeowner@example.test',displayName:'NativeOwner',MAIL_PROVIDER:'development',MAIL_FROM:'auth@localhost.test',IDENTITY_PROVIDER:''}
    const held=await mkdtemp(resolve(tmpdir(),'nook-build-repair-'));states.push(held);const entry=resolve(app,'src/server.ts'),preserved=resolve(held,'server.ts');
    await rename(entry,preserved);let failed;try{failed=await approveInstaller(installer,input,{phase:'failed'})}finally{await rename(preserved,entry)}
    assert.equal(failed.appUrl,undefined,'failed build starts no application');await installer.close();installer=undefined;
    installer=await launchInstaller(app,['--port',String(port),'--resume'],env);assert.deepEqual((await installer.state()).draft,input,'failed attempt keeps approved answers');
    origin=await approveInstaller(installer,input);guidedPort=Number(new URL(origin).port)
+   await checkWorkspaceBranding(origin,input.WORKSPACE_NAME)
    // Setup satisfies every local input; owner-account deploy inputs come only from the shell.
    const deployInputs={CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'test-only-token',SESSION_SECRET:'test-only-production-session-secret',SETUP_TOKEN:'test-only-production-setup-token',OWNER_EMAIL:'nativeowner@example.test',MAIL_FROM:'auth@example.test',SENDGRID_API_KEY:'test-only-sendgrid-key'}
    const diagnostic=await new Promise((ok,bad)=>{const child=spawn(process.execPath,['node_modules/@runeditrun/rer/bin/rer.mjs','doctor','--json'],{cwd:app,env:{...env,...deployInputs},stdio:['ignore','pipe','pipe']});let text='';child.stdout.on('data',value=>text+=value);child.stderr.on('data',()=>{});child.once('error',bad);child.once('close',code=>code===0?ok(text):bad(Error('Installed public diagnostics failed: '+text))) });const diagnosticResult=diagnostic.trim().split('\n').map(line=>JSON.parse(line)).find(event=>event.event==='result');assert.equal(diagnosticResult.diagnostics.ok,true);assert.deepEqual(diagnosticResult.diagnostics.missingInputs,[]);

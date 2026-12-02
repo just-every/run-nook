@@ -29,6 +29,3 @@
   --rer-radius: 24px;
   --rer-logo: url('/brand/mark.svg');
 }
-
-/* Installation names can contain long words. Keep the Lobby mark beside the name. */
-.door .word { min-width: 0; overflow-wrap: anywhere; }

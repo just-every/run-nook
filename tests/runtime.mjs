@@ -102,7 +102,7 @@ try {
  let broadcastFixture,reportFixture,runDirectory
  if(['core-api-product','core-browser'].includes(suite)){const harness={post:(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get:(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status}),request,owner,member,registered,sql,check,origin:()=>origin};const fixture=reportFixture=await(await import('./reports.mjs')).reportsJourney(harness);if(suite==='core-browser'&&!withoutBrowser)await check('Report filters, current source drill-through and CSV at 1440 and 390',()=>import('./reports-browser.mjs').then(m=>m.reportsBrowser({origin,owner,fixture})))}
  assert.ok(fnId,'private generated transport must exist in emitted artifact')
- const branding=()=>check('workspace branding across public pages and signed-in roles at both widths',()=>import('./branding-browser.mjs').then(m=>m.brandingBrowser({origin,owner,member,sql})))
+ const branding=()=>check('workspace branding across public pages and signed-in roles at both widths',()=>import('./branding-browser.mjs').then(m=>m.brandingBrowser({origin,owner,member,sql,request})))
  if(isolatedProductSuite){
  const post=(path,body,cookie=owner.cookie,status=200)=>request(path,{method:'POST',body,cookie,status}),get=(path,cookie=owner.cookie,status=200)=>request(path,{cookie,status});
  if(suite==='branding')await branding()

@@ -41,7 +41,7 @@ export async function drainDigests(env:StorageBindings,now=Date.now(),send:Send=
     const shown=await showRecap(c,receipt,await sign(c,receipt)),member=await c.one<{email:string}>('SELECT o.email FROM oa_operators o JOIN nook_notify_preferences p ON p.user=o.id JOIN nook_notification_email_facts proof ON proof.user=o.id AND proof.email=o.email WHERE o.id=? AND o.status=\'active\' AND p.mentions=1',[s.user])
     if(shown.state!=='answered'){receipt=null;state='empty';reason='No current authorized sources remain'}
     else if(!member){receipt=null;state='skipped';reason='Your email notifications are off; no digest email was sent'}
-    else {const name=await workspaceName(env);const sent=await send({deliveryId:'digest:'+id,to:member.email,subject:`Your unread digest from ${name}`,text:`Open your cited unread digest in ${name}:\n`+env.AUTH_ORIGIN+'/app?view=you#digest-'+id});if(!sent.ok){receipt=null;state='failed';reason='Digest email was not confirmed: '+sent.error}}
+    else {const name=await workspaceName(env);const sent=await send({workspace:name,deliveryId:'digest:'+id,to:member.email,subject:`Your unread digest from ${name}`,text:`Open your cited unread digest in ${name}:\n`+env.AUTH_ORIGIN+'/app?view=you#digest-'+id});if(!sent.ok){receipt=null;state='failed';reason='Digest email was not confirmed: '+sent.error}}
    }
   }catch{receipt=null;state='failed';reason='Your access or sources changed, or the digest provider failed; nothing was sent'}
   // Cancel/opt-out fences the next claim. An occurrence already delivering may

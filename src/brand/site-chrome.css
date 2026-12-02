@@ -18,6 +18,7 @@
 }
 
 .nook-site .site-brand {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -36,6 +37,7 @@
 }
 
 .nook-site .site-nav {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 36px;

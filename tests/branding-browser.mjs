@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict'
+import {signIn} from './auth-support.mjs'
 import {chromium,expect} from '@playwright/test'
 
-export async function brandingBrowser({origin,owner,member,sql}){
+export async function brandingBrowser({origin,owner,member,sql,request}){
  const name='Juniper & Fieldworks'
  const youTitle=/^(?:\(\d+\) )?You · Juniper & Fieldworks$/
  // Seed the existing Base override slot on this isolated D1 installation.
  await sql(`INSERT INTO bs_overrides(field,value,actor,changed_at) VALUES('display_name','${JSON.stringify(name)}','branding-fixture',CURRENT_TIMESTAMP)`)
  let browser
  try{
+  const room=await request('/api/conversations',{method:'POST',cookie:owner.cookie,body:{name:'Branding customer room',kind:'private'}})
+  const email='branding-guest@example.test'
+  await request('/api/team/invitations',{method:'POST',cookie:owner.cookie,body:{email,role:'member',mode:'guest',scopes:[room.data.id]}})
+  await request('/auth/invite',{method:'POST',cookie:owner.cookie,body:{email,displayName:'Customer',role:'member'},status:202})
+  const guest=await signIn(origin,email,{requestLink:false})
+  assert.equal(guest.user.mode,'guest')
   const manifest=await fetch(origin+'/manifest.webmanifest')
   assert.equal(manifest.status,200)
   assert.match(manifest.headers.get('content-type'),/^application\/manifest\+json/)
@@ -30,7 +37,7 @@ export async function brandingBrowser({origin,owner,member,sql}){
    await page.goto(origin+'/export')
    await expect(page).toHaveTitle(`Export workspace · ${name}`)
    await expect(page.locator('.frame-brand')).toHaveAccessibleName(`${name} home`)
-   for(const actor of [owner,member]){
+   for(const actor of [owner,member,guest]){
     const [cookieName,...value]=actor.cookie.split('=')
     await context.addCookies([{name:cookieName,value:value.join('='),url:origin}])
     await page.goto(origin+'/app?view=you')
