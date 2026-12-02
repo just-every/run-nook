@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useWorkspaceName } from '../brand/workspace-name';
 import { inspectLocal, prepareLocal, releaseLocal } from './local-source';
 import { BusinessImports } from './BusinessImports';
 import { DoorPlanPanel, ReconciliationPanel } from './DoorPlanPanel';
@@ -19,6 +20,7 @@ import '../brand/controls.css';
 type Initial = { owner: string; users: any[]; jobs: ImportHistory[]; business: BusinessSettings };
 const emptyReview = (kind: ImportSource): any => ({ namespace: '', actors: {}, acceptedOmissions: [], ...(['slack','gchat'].includes(kind) ? { channels: [] } : kind === 'mattermost' ? { roles: {} } : {}) });
 export function DoorWizard({ initial, kind }: { initial: Initial; kind: ImportSource }) {
+    const name = useWorkspaceName();
     const [source, setSource] = useState<any>(null), [review, setReview] = useState<any>(() => emptyReview(kind));
     const [summary, setSummary] = useState<any>(null), [accepted, setAccepted] = useState(false), [plan, setPlan] = useState<DoorPlan | null>(null);
     const [jobs, setJobs] = useState(initial.jobs.filter(job => job.sourceType === kind)), [business, setBusiness] = useState(initial.business);
@@ -56,7 +58,7 @@ export function DoorWizard({ initial, kind }: { initial: Initial; kind: ImportSo
         const next = await inspectLocal(file, kind, initial.users);
         setSource({ ...next, owner: initial.owner, users: initial.users });
         setReview({ ...emptyReview(kind), actors: kind === 'slack' ? {} : Object.fromEntries(next.actors.map((actor: any) => [actor.sourceId, null])) });
-        setStatus(kind === 'slack' ? 'Select channels, audiences, and people. The export is still on your computer.' : 'Map every participant to an existing Nook member and review the original audiences. The export is still on your computer.');
+        setStatus(kind === 'slack' ? 'Select channels, audiences, and people. The export is still on your computer.' : 'Map every participant to an existing workspace member and review the original audiences. The export is still on your computer.');
     });
     const reviewedSource = async (next: any) => {
         if (kind !== 'slack' || !catchup) { const { delta, ...ordinary } = next; return ordinary; }
@@ -122,7 +124,7 @@ export function DoorWizard({ initial, kind }: { initial: Initial; kind: ImportSo
         await refresh();
     });
     const hasOmissions = !!summary?.omissions.length;
-    return <main className="imports-page"><header><a className="import-back" href="/app">← Back to conversations</a><p className="import-eyebrow">Workspace owner</p><h1>Bring your {vendor} history into Nook</h1>
+    return <main className="imports-page"><header><a className="import-back" href="/app">← Back to conversations</a><p className="import-eyebrow">Workspace owner</p><h1>Bring your {vendor} history into {name}</h1>
         <nav aria-label="Other import sources">{(['slack', 'campfire', 'mattermost','gchat'] as const).filter(sourceKind => sourceKind !== kind).map(sourceKind => <a key={sourceKind} href={`/imports?source=${sourceKind}`}>Import {sourceNames[sourceKind]} history</a>)}</nav>
         <p>{kind === 'slack' ? 'Upload a local export ZIP, review its limits, and choose who can read each new private channel.' : kind === 'campfire' ? 'Review a consistent Campfire backup, map its people, and keep every room’s original audience.' : kind === 'gchat' ? 'Review spaces, topics and private conversations from a Google Chat Takeout export. Keep the mapped source audiences without creating accounts.' : 'Review teams, channels and private conversations from a Mattermost bulk export. Keep every original audience and map identities without granting source privileges.'}</p>
     </header>

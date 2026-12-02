@@ -3,7 +3,7 @@ import type {StorageBindings} from '../platform/storage/context'
 import {authBindings} from '../platform/operator-auth.server'
 import {auditDatabase} from '../audit/database'
 import {sameHash,sealToken} from '../integrations/secret'
-import branding from '../branding.json'
+import {workspaceName} from '../agent-door/business.server'
 import {appRequest} from './door'
 import {AppContext,type Approval} from './context'
 import {appAuthors,identityValues} from './receipts'
@@ -67,7 +67,7 @@ export async function webApiRequest(bindings:StorageBindings,request:Request):Pr
   if(method==='auth.test'){
    // The app identity is the approved name/channel pair's first approval, as the door posts it; no person's data.
    const identity=(await bindings.DB.prepare(`${appAuthors} ORDER BY created,id LIMIT 1`).bind(...identityValues(app)).first<{id:string}>())!.id
-   return reply({ok:true,url:url.origin+'/',team:branding.name,team_id:url.host,user:app.name,user_id:identity,bot_id:identity})
+   return reply({ok:true,url:url.origin+'/',team:await workspaceName(bindings),team_id:url.host,user:app.name,user_id:identity,bot_id:identity})
   }
   // Any conversation outside the token's grant reads as missing, never revealing whether it exists.
   if(a.channel!==app.conversation)no('channel_not_found')

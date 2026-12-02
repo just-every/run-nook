@@ -27,7 +27,7 @@ export function composeEmail(input:EmailInput){
   ...(cross?['',`This bundle covers ${input.count} updates in ${input.conversationCount} conversations.`,`Review all updates in ${input.workspace}: ${all}`]:[]),
   ...(!cross&&more>0?['',`There ${more===1?'is 1 more update':`are ${more} more updates`} for you in ${place}.`]:[]),
   '',
-  'Message text is not included in email.'+(input.reason==='urgent-request'?' Urgent requests are requests inside Nook, not pages.':''),
+  'Message text is not included in email.'+(input.reason==='urgent-request'?' Urgent requests appear in the workspace. They are not pages.':''),
   '',
   `You get these emails because you turned them on in ${input.workspace}.`,
   `Turn these emails off: ${off}`,

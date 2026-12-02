@@ -1,6 +1,13 @@
 import {createServerFn} from '@tanstack/react-start'
 import {redirect} from '@tanstack/react-router'
 
+export const loadWorkspaceName=createServerFn({method:'GET'}).handler(async()=>{
+ const [{env},{workspaceName}]=await Promise.all([
+  import('cloudflare:workers'),import('./agent-door/business.server'),
+ ])
+ return workspaceName(env as {DB:D1Database})
+})
+
 // Parameterless transport: server modules are imported only inside the handler.
 export const loadWorkspace=createServerFn({method:'GET'}).handler(async()=>{
  const [{env},{getRequestHeaders,getRequestUrl},{requestRepository},{Fault},{readLocation},{workspaceSnapshot},{windowKey}]=await Promise.all([

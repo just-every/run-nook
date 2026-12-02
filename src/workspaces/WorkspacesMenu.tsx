@@ -1,14 +1,15 @@
 import {useEffect,useRef,useState} from 'react'
 import {useDismiss} from '../chat/useDismiss'
 import {acceptHandoff,addOrigin,handoffUrl,installationOrigin,readList,receiveHandoff,recordCurrent,removeOrigin,type DeviceList,type Handoff} from './device-list'
-import branding from '../branding.json'
+import {useWorkspaceName} from '../brand/workspace-name'
 import './workspaces.css'
 import './workspace-note.css'
 export type DeviceWorkspaces={list:DeviceList;pending:Handoff|null;open:(origin:string)=>void;add:(address:string)=>boolean;remove:(origin:string)=>void;accept:()=>void;dismiss:()=>void}
 // Links saved on the account by earlier Nook versions join this device's list once.
 export function useDeviceWorkspaces(account:string,saved:string[]):DeviceWorkspaces{
+ const name=useWorkspaceName()
  const [list,setList]=useState<DeviceList>({entries:[],removed:{}}),[pending,setPending]=useState<Handoff|null>(null)
- useEffect(()=>{recordCurrent(account,[branding.name,document.querySelector<HTMLStyleElement>('style[data-rer-label]')?.dataset.rerLabel].filter(Boolean).join(' '));const received=receiveHandoff();setList(received.list);setPending(received.pending)},[account])
+ useEffect(()=>{recordCurrent(account,[name,document.querySelector<HTMLStyleElement>('style[data-rer-label]')?.dataset.rerLabel].filter(Boolean).join(' '));const received=receiveHandoff();setList(received.list);setPending(received.pending)},[account,name])
  useEffect(()=>{if(saved.length){for(const origin of saved)addOrigin(origin,{unlessRemoved:true});setList(readList())}},[saved.join('\n')])
  return {list,pending,
   open:origin=>location.assign(handoffUrl(origin)),

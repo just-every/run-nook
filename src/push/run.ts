@@ -5,6 +5,7 @@ import {sendPush} from './sender'
 import {PUSH_FOLD_MS,PUSH_GATHER_MS} from './queue'
 import {pushCancellation,pushHeldUntil} from './policy'
 import {authBindings} from '../platform/operator-auth.server'
+import {workspaceName} from '../agent-door/business.server'
 import {pushSnapshot} from './snapshot'
 export {pushSnapshot} from './snapshot'
 type Row={id:string;actor:string;message:string|null;reason:string}
@@ -15,6 +16,7 @@ export async function drainPush(bindings:any,now=Date.now(),network:typeof fetch
  await db.batch([sql("UPDATE nook_notify_queue SET state='failed',error='uncertain',updated=? WHERE channel='push' AND state='sending' AND due<=?",now,now),sql("DELETE FROM nook_notify_queue WHERE channel='push' AND state IN ('sent','folded','cancelled','failed') AND updated<?",now-KEEP_MS)])
  await syncQuiet(db,now)
  const groups=(await sql(`SELECT q.user,q.conversation,q.device FROM nook_notify_queue q WHERE q.channel='push' AND q.state IN ('pending','retrying') AND (q.due<=? OR (${pushCancellation}) IS NOT NULL) GROUP BY q.user,q.conversation,q.device ORDER BY min(q.due) LIMIT 20`,now,now,now).all<any>()).results
+ let name:string|undefined
  for(const group of groups){
   const at=clock()
   // Persist both ends of the activity hold before read/done cancellation. This
@@ -36,6 +38,7 @@ export async function drainPush(bindings:any,now=Date.now(),network:typeof fetch
   // Claim the complete eligible burst in D1. Only a count and one lead row cross
   // into Worker memory; the encrypted packet carries one opaque delivery ID.
   // Future retries and explicitly deferred rows never join an initial gather.
+  const title=name??=await workspaceName(env)
   const claim=crypto.randomUUID()
   const claimed=await candidates(`UPDATE nook_notify_queue SET state='sending',email=?,attempts=attempts+1,due=?,updated=? WHERE id IN (SELECT id FROM candidates WHERE ${eligible}) AND EXISTS(SELECT 1 FROM candidates WHERE cancel IS NULL AND held<=? AND due<=?)`,claim,at+LEASE_MS,at,...eligibility,at,at).run()
   // D1 change counts include trigger writes such as retained routing records.
@@ -55,7 +58,7 @@ export async function drainPush(bindings:any,now=Date.now(),network:typeof fetch
   const open=new URL('/app',env.AUTH_ORIGIN);open.searchParams.set('conversation',group.conversation);if(lead.message)open.searchParams.set('focus',lead.message);else open.searchParams.set('panel','outcomes')
   const snapshot=await pushSnapshot(env,group.user,clock())
   const thread=await sql("SELECT CASE WHEN count(DISTINCT COALESCE(m.parent,m.id))=1 AND count(m.id)=count(*) THEN min(COALESCE(m.parent,m.id)) END AS id FROM nook_notify_queue q LEFT JOIN nook_messages m ON m.id=q.message WHERE q.email=? AND q.state='sending'",claim).first<{id:string|null}>()
-  const payload={thread:thread?.id??null,title:'Nook',body:wording[lead.reason]+(count>1?` (+${count-1} more)`:''),url:open.href,tag:'nook:'+group.user+':'+group.conversation,ids:[claim],user:group.user,badge:snapshot.badge}
+  const payload={thread:thread?.id??null,title,body:wording[lead.reason]+(count>1?` (+${count-1} more)`:''),url:open.href,tag:'nook:'+group.user+':'+group.conversation,ids:[claim],user:group.user,badge:snapshot.badge}
   const authorize=async()=>{
    const current=clock()
    await syncQuiet(db,current,group.user)

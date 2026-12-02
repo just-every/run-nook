@@ -5,7 +5,7 @@ const reasons:Record<ProviderReason,string>={
  'cap-spent':'The daily provider call cap is spent. Nothing was sent and no transcript was created.',
  'provider-error':'The provider could not process this clip. No transcript was created.',
  'timeout':'The provider took too long. No transcript was created.',
- 'malformed':'The provider answered with something Nook could not use. No transcript was created.',
+ 'malformed':'The provider answered with something the workspace could not use. No transcript was created.',
  'changed':'The transcript changed while the provider worked, so nothing was added. Ask again if you still want it.',
  'unavailable':'The clip audio could not be read. No transcript was created.',
 }
@@ -19,7 +19,7 @@ export function ProviderRequest({host,version,path,request,onCreated}:{host:stri
  }
  return <div className="clip-provider">
   {!asking&&<button type="button" className="text-button" onClick={()=>{setFailure('');setAsking(true)}}>Request provider transcript</button>}
-  {asking&&<div role="group" aria-label="Provider transcript request"><p className="clip-meta">Nook will send this clip’s audio to {host}, the transcription provider your owner configured, to create a transcript. The provider receives the audio as data only, with no tools and nothing else from this conversation. Nothing is sent unless you confirm.</p>
+  {asking&&<div role="group" aria-label="Provider transcript request"><p className="clip-meta">This workspace will send the clip’s audio to {host}, the transcription provider your owner configured, to create a transcript. The provider receives the audio as data only, with no tools and nothing else from this conversation. Nothing is sent unless you confirm.</p>
    <button type="button" className="soft-button" disabled={busy} onClick={()=>void send()}>{busy?'Waiting for the provider…':'Send audio for a transcript'}</button><button type="button" className="text-button" disabled={busy} onClick={()=>setAsking(false)}>Cancel</button></div>}
   {failure&&<p className="warning" role="alert">{failure}</p>}
  </div>

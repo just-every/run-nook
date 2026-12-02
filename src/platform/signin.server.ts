@@ -5,7 +5,7 @@ import {fontDocumentResponse} from '../base/font-response'
 // Base owns the form, login_hint validation, providers and return destinations.
 // The product supplies its guide links and a message a Managed owner can act on.
 export async function signInRoute(env:Bindings,request:Request){
- const response=await createSignInHandler(operatorAuth(env),{links:()=>[{href:'/docs',label:'Read the Nook guides'},{href:'/export',label:'Export your workspace'}]})(request)
+ const response=await createSignInHandler(operatorAuth(env),{links:()=>[{href:'/docs',label:'Read the workspace guides'},{href:'/export',label:'Export your workspace'}]})(request)
  if(!response)return null
  const document=(await fontDocumentResponse(response))!
  if(request.method==='HEAD')return document

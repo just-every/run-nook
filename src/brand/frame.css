@@ -23,7 +23,7 @@ body:has(.nook-frame) { margin: 0; background: var(--brand-paper); }
 
 .frame-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: inherit; text-decoration: none; }
 .frame-mark { width: 36px; height: 40px; flex: none; }
-.frame-brand span { font: 680 40px/1 var(--brand-font-display); font-variation-settings: 'opsz' 48; letter-spacing: -0.035em; transform: translateY(-2px); }
+.frame-brand span { min-width: 0; overflow-wrap: anywhere; font: 680 40px/1 var(--brand-font-display); font-variation-settings: 'opsz' 48; letter-spacing: -0.035em; transform: translateY(-2px); }
 
 /* The nook: a tall arch whose top shows above the card. */
 .frame-nook {

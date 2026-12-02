@@ -18,6 +18,6 @@ export function ExportScreen(){
   {notice&&<p className="frame-notice" role="status">{notice}</p>}
   {error&&<p className="frame-notice" role="alert">{error}</p>}
   <p className="frame-small">Restore into an empty installation. Search is rebuilt from your messages; live connections reconnect using the restored history. Sessions and pending notifications do not travel.</p>
-  <nav aria-label="Export and recovery"><p><a className="frame-link" href="/docs/backups">Read the restore guide</a></p><p><a className="frame-link" href="/signin?returnTo=%2Fexport">Sign in</a> · <a className="frame-link" href="/app">Back to Nook</a></p></nav>
+  <nav aria-label="Export and recovery"><p><a className="frame-link" href="/docs/backups">Read the restore guide</a></p><p><a className="frame-link" href="/signin?returnTo=%2Fexport">Sign in</a> · <a className="frame-link" href="/app">Back to workspace</a></p></nav>
  </NookFrame>
 }

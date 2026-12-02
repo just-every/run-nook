@@ -5,7 +5,7 @@ import {conversationLevel} from '../team/conversation-notify.server'
 import {recipientCancellation,attentionCancellation} from './policy'
 // @ts-ignore Product configuration uses the portable Base JavaScript API.
 import {authBindings} from '../platform/operator-auth-runtime.mjs'
-import branding from '../branding.json'
+import {workspaceName} from '../agent-door/business.server'
 import {composeEmail} from './compose'
 import {afterFailure,foldedUntil,GATHER_MS,KEEP_MS,LEASE_MS,type Reason} from './queue'
 import type {Send} from './sender'
@@ -29,6 +29,7 @@ export async function drainNotifications(env:any,send:Send,now=Date.now(),limit=
  await db.batch([sql("UPDATE nook_notify_queue SET state='failed',error='uncertain',updated=? WHERE channel='email' AND state='sending' AND due<=?",now,now),sql("DELETE FROM nook_notify_queue WHERE channel='email' AND state IN ('sent','folded','cancelled','failed') AND updated<?",now-KEEP_MS)])
  await syncQuiet(db,now)
  const groups=(await sql("SELECT DISTINCT user,CASE WHEN reason='direct-message' THEN '' ELSE conversation END AS conversation FROM nook_notify_queue WHERE channel='email' AND state IN ('pending','retrying') AND due<=? ORDER BY due LIMIT ?",now,limit).all<{user:string;conversation:string}>()).results
+ let name:string|undefined
  for(const group of groups){
   const rows=(await sql(`SELECT q.*,(SELECT snooze_until FROM nook_attention WHERE id=q.dedupe AND state='snoozed') AS snooze,${cancelReason} AS cancel FROM nook_notify_queue q WHERE q.channel='email' AND q.user=? AND ${group.conversation?"q.conversation=? AND q.reason<>'direct-message'":"q.reason='direct-message'"} AND q.state IN ('pending','retrying') ORDER BY q.created,q.id`,group.user,...(group.conversation?[group.conversation]:[])).all<Row>()).results
   const cancelled=rows.filter(r=>r.cancel)
@@ -48,10 +49,11 @@ export async function drainNotifications(env:any,send:Send,now=Date.now(),limit=
   const ready=live.filter(row=>heldUntil(row)<=now),waiting=live.filter(row=>heldUntil(row)>now)
   if(waiting.length)await db.batch(waiting.map(row=>sql('UPDATE nook_notify_queue SET due=?,updated=? WHERE id=?',heldUntil(row),now,row.id)))
   if(!ready.length||!ready.some(r=>r.due<=now))continue
+  const workspace=name??=await workspaceName(env)
   const lead=ready[0],token=hex(crypto.getRandomValues(new Uint8Array(32)).buffer),hash=await tokenHash(token)
   await db.batch(ready.map(r=>sql("UPDATE nook_notify_queue SET state='sending',attempts=attempts+1,due=?,email=?,token_hash=?,updated=? WHERE id=?",now+LEASE_MS,lead.id,hash,now,r.id)))
   const context=await sql('SELECT c.name,c.kind,(SELECT display_name FROM oa_operators WHERE id=?) AS actor FROM nook_conversations c WHERE c.id=?',lead.actor,lead.conversation).first<{name:string;kind:string;actor:string|null}>()
-  const email=composeEmail({workspace:branding.name,origin:authBindings(env).AUTH_ORIGIN,actor:context?.actor??'Someone',conversation:{id:lead.conversation,name:context?.name??'',kind:context?.kind??'channel'},reason:lead.reason,message:lead.message,count:ready.length,conversationCount:new Set(ready.map(row=>row.conversation)).size,token})
+  const email=composeEmail({workspace,origin:authBindings(env).AUTH_ORIGIN,actor:context?.actor??'Someone',conversation:{id:lead.conversation,name:context?.name??'',kind:context?.kind??'channel'},reason:lead.reason,message:lead.message,count:ready.length,conversationCount:new Set(ready.map(row=>row.conversation)).size,token})
   const result=await send({deliveryId:lead.id,to:person!.email,...email})
   if(result.ok){await db.batch([sql("UPDATE nook_notify_queue SET state='sent',error=NULL,updated=? WHERE id=?",now,lead.id),...ready.slice(1).map(r=>sql("UPDATE nook_notify_queue SET state='folded',error=NULL,updated=? WHERE id=?",now,r.id))]);continue}
   await db.batch(ready.map(r=>{const next=afterFailure(r.attempts+1,result.retryable,now);return sql('UPDATE nook_notify_queue SET state=?,due=?,error=?,email=NULL,updated=? WHERE id=?',next.state,next.due,result.error,now,r.id)}))

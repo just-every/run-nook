@@ -36,6 +36,7 @@ import {ApiError} from './chat/api'
 import './team/team.css'
 import {useCallback,useEffect,useState} from 'react'
 import {accentStyle} from './brand/accent'
+import {useWorkspaceName} from './brand/workspace-name'
 import {NookFrame} from './brand/NookFrame'
 import {NookMark} from './brand/NookMark'
 import './brand/tokens.css'
@@ -72,12 +73,14 @@ import {QuickNavigation} from './chat/QuickNavigation'
 import {NotificationExceptions} from './chat/ConversationNotifications'
 import {clearUserDrafts} from './chat/drafts'
 export function ChatScreen({initial}:{initial?:InitialWorkspace}) {
+ const name=useWorkspaceName()
  // /app's server loader supplies only an authenticated, currently authorized workspace.
  // The separate sign-in route owns authentication; no client registration path exists.
- if(!initial)return <NookFrame id="auth" label="Skip to sign in"><h1>Nook</h1><p className="frame-lead">Sign in to your workspace.</p><div className="frame-actions"><a className="frame-primary" href="/signin">Go to sign in</a></div></NookFrame>
+ if(!initial)return <NookFrame id="auth" label="Skip to sign in"><h1>{name}</h1><p className="frame-lead">Sign in to your workspace.</p><div className="frame-actions"><a className="frame-primary" href="/signin">Go to sign in</a></div></NookFrame>
  return <Workspace initial={initial}/>
 }
 function Workspace({initial}:{initial:InitialWorkspace}) {
+ const name=useWorkspaceName()
  const {route,navigate}=useLocation(initial.route),w=useWorkspace(initial,route,navigate),[dialog,setDialog]=useState<DialogState|null>(null)
  useBroadcastPresence(w.user.id,w.privateSignal,profileTimeZone(w.user),w.user.presenceEnabled!==false)
  useProfileExpiry(w.user.status?.expiresAt,w.snapshot?.attention.observedAt,()=>void w.refresh())
@@ -108,7 +111,7 @@ function Workspace({initial}:{initial:InitialWorkspace}) {
  const [savedInstallations,setSavedInstallations]=useState<string[]>([])
  useEffect(()=>{let live=true;void request<{installations:{origin:string}[]}>('/api/personal/workspace').then(r=>{if(live)setSavedInstallations(r.installations.map(i=>i.origin))}).catch(()=>{});return()=>{live=false}},[request])
  const device=useDeviceWorkspaces(w.user.name,savedInstallations)
- useTitleBadge(w.user.id,w.attention.items.length+(w.attention.reminders?.items.length??0)+(w.attention.personalReminders?.length??0),w.attentionLoaded&&w.connected,`${title} · Nook`)
+ useTitleBadge(w.user.id,w.attention.items.length+(w.attention.reminders?.items.length??0)+(w.attention.personalReminders?.length??0),w.attentionLoaded&&w.connected,`${title} · ${name}`)
  const canCreate=w.user.mode==='member',canManage=canCreate&&['owner','admin'].includes(w.user.role??'')
  const discuss=(o:Outcome)=>{if(o.source)void open(o.conversation,o.source);else navigate({view:'chat',conversation:o.conversation,thread:null,focus:o.id,panel:'outcomes',before:null,threadBefore:null})}
  const action=(o:Outcome,action:string)=>w.mutate(`outcomes/${o.id}`,{version:o.version,action},'PATCH')

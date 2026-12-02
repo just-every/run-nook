@@ -11,6 +11,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   max-width: var(--page-w, 1440px);
   margin: 0 auto;
   padding: 26px 72px 0;
@@ -26,6 +27,8 @@
 .nook-site .site-brand-mark { width: 36px; height: 40px; flex: none; }
 
 .nook-site .site-brand-word {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font: 680 40px/1 var(--brand-font-display);
   font-variation-settings: 'opsz' 48;
   letter-spacing: -0.035em;

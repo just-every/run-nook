@@ -22,7 +22,7 @@ test('service worker keeps every push visible and opens its conversation on acti
   return Promise.all(promises);
  };
  const payloads=[
-  ...['mention','direct-message','thread-follow','urgent-request','badge-clear','unknown'].map(type=>({type,url:target,body:type,tag:'conversation',badge:0})),
+  ...['mention','direct-message','thread-follow','urgent-request','badge-clear','unknown'].map(type=>({type,url:target,title:'Juniper Fieldworks',body:type,tag:'conversation',badge:0})),
   null,[],true,42,'text',undefined,
  ];
  for(const value of payloads){
@@ -30,6 +30,7 @@ test('service worker keeps every push visible and opens its conversation on acti
   await dispatch('push',{data:value===undefined?undefined:{json:()=>value}});
   assert.equal(shown.length,before+1,'every payload displays exactly once');
   const notice=shown.at(-1);assert.ok(notice.body);assert.equal(notice.renotify,true,'a conversation replacement alerts again');
+  assert.equal(notice.title,value?.title??'New workspace activity');
   assert.equal(notice.data.url,value?.url??origin+'/app');
  }
  await dispatch('push',{data:{json:()=>{throw new SyntaxError('invalid payload')}}});

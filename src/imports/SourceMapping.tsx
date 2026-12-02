@@ -18,11 +18,11 @@ export function SourceMapping({ kind, source, review, onChange, busy }: {
                 {source.users.filter((user: any) => user.active && user.mode === 'member').map((user: any) => <option key={user.id} value={user.id}>{user.name} ({user.email})</option>)}
             </select>
         </label>)}
-        {mattermost && <fieldset><legend>Source roles</legend><p>Source permissions never become Nook roles. Review each role as a historical label; an imported system administrator receives no custodian rights.</p>
+        {mattermost && <fieldset><legend>Source roles</legend><p>Source permissions never become workspace roles. Review each role as a historical label; an imported system administrator receives no custodian rights.</p>
             <button type="button" onClick={() => onChange({ ...review, roles: Object.fromEntries(source.roleInventory.map((role: string) => [role, 'historical-only'])) })}>Retain all source roles as historical labels</button>
-            {source.roleInventory.map((role: string) => <label key={role}>Source role {role}<select required aria-label={`Role ${role}`} value={review.roles[role] ?? ''} onChange={event => onChange({ ...review, roles: { ...review.roles, [role]: event.target.value } })}><option value="">Choose how this source role is retained</option><option value="historical-only">Historical label only; no Nook privileges</option></select></label>)}
+            {source.roleInventory.map((role: string) => <label key={role}>Source role {role}<select required aria-label={`Role ${role}`} value={review.roles[role] ?? ''} onChange={event => onChange({ ...review, roles: { ...review.roles, [role]: event.target.value } })}><option value="">Choose how this source role is retained</option><option value="historical-only">Historical label only; no workspace privileges</option></select></label>)}
         </fieldset>}
-        <ul>{source.channels.map((room: any) => <li key={room.sourceId}><strong>{room.name}</strong> · {room.kind} · {room.sourceMembers.map(label).join(', ')}{mattermost && <> · Nook manager: {label(room.sourceCreator)}</>}</li>)}</ul>
+        <ul>{source.channels.map((room: any) => <li key={room.sourceId}><strong>{room.name}</strong> · {room.kind} · {room.sourceMembers.map(label).join(', ')}{mattermost && <> · Workspace manager: {label(room.sourceCreator)}</>}</li>)}</ul>
     </fieldset>;
 }
 

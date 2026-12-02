@@ -41,9 +41,8 @@ import {readUpload} from './platform/storage/files'
 export {ChatHub} from './platform/storage/live'
 import {authRoute,operatorAuth,acceptsRequest,authBindings} from './platform/operator-auth.server'
 import {firstRunResponse} from './base/setup'
-import {lobbyResponse} from './base/lobby'
-import {baseOwnerClaim,setupStateResponse} from './base/setup-state'
-import {identity} from './identity'
+import {setupStateResponse} from './base/setup-state'
+import {workspaceLobby,workspaceManifest} from './brand/documents.server'
 import {notifySettings,updateNotifySettings} from './notify/preferences'
 import {unsubscribeRoute} from './notify/unsubscribe'
 import {theme} from './theme'
@@ -149,15 +148,16 @@ export default withDemo({
   if(asset) return asset
   const publicEnv = authBindings(env)
   if(!acceptsRequest(env,request)) return new Response('Not found',{status:404})
-  const businessResponse=await businessSettings({...env,...publicEnv}).handle(request)
+  const settings=businessSettings({...env,...publicEnv})
+  const businessResponse=await settings.handle(request)
   if(businessResponse)return businessResponse
   const agentResponse=await nookAgentDoor(env).handle(request)
   if(agentResponse)return agentResponse
   const state = await setupStateResponse(request,publicEnv)
   if(state) return state
-  const lobby = await lobbyResponse(request,publicEnv,identity,baseOwnerClaim)
-  if(lobby) return lobby
   const url = new URL(request.url),repository=new Repository(env)
+  if(url.pathname==='/')return (await workspaceLobby(request,publicEnv))!
+  if(url.pathname==='/manifest.webmanifest')return workspaceManifest(request,publicEnv)
   const aliases:Record<string,string>={'/settings':'/app?view=you','/app/settings':'/app?view=you','/app/channels':'/app?view=channels','/app/people':'/app?view=people','/login':'/signin','/sign-in':'/signin'}
   if((request.method==='GET'||request.method==='HEAD')&&aliases[url.pathname])return new Response(null,{status:307,headers:{Location:aliases[url.pathname],'Cache-Control':'no-store'}})
   if(url.pathname==='/signin')return await signInRoute(env,request)??new Response('Not found',{status:404})
@@ -179,7 +179,7 @@ export default withDemo({
   if(url.pathname === '/setup' || application) {
    // An owner who has not confirmed first-run setup is sent to /setup from every app route.
    // Like the lobby, it admits the origin a local run serves, not only the saved one.
-   const setup = await firstRunResponse(request,publicEnv,{getSession:()=>repository.nativeSession(request.headers)},{theme})
+   const setup = await firstRunResponse(request,publicEnv,{getSession:()=>repository.nativeSession(request.headers)},{theme:{...theme,businessSettings:settings}})
    if(setup) return setup
   }
   if(application) {

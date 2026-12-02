@@ -31,6 +31,7 @@ body:has(.nook-app) { margin: 0; overflow: hidden; background: var(--brand-paper
 .nook-app .sidebar { display: flex; flex-direction: column; min-height: 0; background: var(--surface-rail); }
 .nook-app .workspace-brand { display: block; padding: 20px 22px 14px; color: var(--ink); text-decoration: none; }
 .nook-app .nook-wordmark { display: flex; align-items: center; gap: 8px; font: 680 24px/1.1 var(--brand-font-display); font-variation-settings: 'opsz' 48; letter-spacing: -.035em; }
+.nook-app .nook-wordmark [data-rer-name] { min-width: 0; overflow-wrap: anywhere; }
 .nook-app .nook-wordmark svg { width: 22px; height: 24px; flex: none; }
 .nook-app .workspace-nav { padding: 0 12px; }
 .nook-app .workspace-nav button { display: flex; width: 100%; min-height: 36px; align-items: center; gap: 10px; margin: 1px 0; padding: 0 10px; border-radius: var(--r-control); font-size: var(--fs-body); text-align: left; }

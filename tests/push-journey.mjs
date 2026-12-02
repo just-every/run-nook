@@ -8,6 +8,7 @@ test('push core flow: normal auth, owned subscription, alarm sends encrypted ale
  const app=await installation(async request=>{try{assert.equal(request.url,recipient.subscription.endpoint);received.push(await packet(request,recipient,publicKey));return new Response(null,{status:201})}catch(error){edgeFailure=error;return new Response(null,{status:400})}});
  try{
   const {call,ownerCookie,invite,db}=app,room=await call('/api/conversations','POST',{name:'Launch',kind:'channel'},ownerCookie),member=await invite('rowan',room.id);
+  await db.prepare("INSERT INTO bs_overrides(field,value,actor,changed_at) VALUES('display_name',?,'branding-fixture',CURRENT_TIMESTAMP)").bind(JSON.stringify('Juniper Fieldworks')).run();
   const before=await call('/api/notify','GET',undefined,member.cookie);assert.equal(before.mentions,false);assert.equal(before.push.mentions,false);
   const info=await call('/api/devices','GET',undefined,member.cookie);publicKey=info.publicKey;
   const device=await call('/api/devices','POST',{transport:'webpush',subscription:recipient.subscription},member.cookie);assert.ok(device.id);
@@ -16,6 +17,7 @@ test('push core flow: normal auth, owned subscription, alarm sends encrypted ale
   const first=await call(`/api/conversations/${room.id}/messages`,'POST',payload,ownerCookie);assert.equal((await call(`/api/conversations/${room.id}/messages`,'POST',payload,ownerCookie)).id,first.id);
   await until(async()=>edgeFailure||received.length,'actual alarm sends push');if(edgeFailure)throw edgeFailure;
   assert.equal(received.length,1);assert.match(received[0].body,/Owner.*Launch/);assert.ok(!JSON.stringify(received[0]).includes(payload.body));assert.equal(new URL(received[0].url).searchParams.get('focus'),first.id);
+  assert.equal(received[0].title,'Juniper Fieldworks');
   await until(async()=>(await db.prepare("SELECT state FROM nook_notify_queue WHERE channel='push' AND message=?").bind(first.id).first())?.state==='sent','sent persisted');
   const cancelRoom=await call('/api/conversations','POST',{name:'Read before delivery',kind:'private',participants:[member.user.id]},ownerCookie);
   const second=await call(`/api/conversations/${cancelRoom.id}/messages`,'POST',{...payload,intent:crypto.randomUUID()},ownerCookie);
