@@ -8,7 +8,7 @@ import { actorLabel, slackAudienceLimit, sourceFileRefs, systemSubtypes } from '
 import { slackZone } from '../src/imports/slack-zone.ts';
 import { slackExportEvents } from '../src/imports/slack-export-events.mjs';
 import { jsonEntry, ZIP_LIMITS } from '../src/imports/zip.mjs';
-import { effectInputs } from '../src/imports/ids.mjs';
+import { effectInputs, nativeId } from '../src/imports/ids.mjs';
 import { localPacket } from '../src/imports/browser-runtime/packet.ts';
 import { uploadPacket } from '../src/imports/upload-packet.ts';
 import { normalizeEmail } from '../src/base/modules/operator-auth/policy.mjs';
@@ -17,11 +17,28 @@ import { displayName } from '../src/base/modules/operator-auth/accounts/admin.mj
 const registries = ['channels.json', 'groups.json', 'dms.json', 'mpims.json'];
 const isReply = row => typeof row.thread_ts === 'string' && row.thread_ts !== row.ts;
 
-function roster(inspected) {
+function roster(inspected, namespace) {
   const people = [], missing = new Map();
-  for (const user of jsonEntry(inspected.archive.files, 'users.json')) {
+  const users = jsonEntry(inspected.archive.files, 'users.json');
+  const teams = new Set(users.map(user => user.team_id).filter(Boolean));
+  // Older imports used an alias as the namespace. It identifies a workspace
+  // unambiguously only in a single-team export.
+  const team = /^T[A-Z0-9]+$/.test(namespace) ? namespace : teams.size === 1 ? [...teams][0] : null;
+  if (!team && teams.size > 1) throw Error('Mixed Slack teams: supply the exporting Slack workspace ID as --namespace');
+  for (const user of users) {
     if (inspected.automationIds.has(user.id) || user.id === 'USLACKBOT') {
       missing.set(user.id, 'automation-identity-only');
+    } else if (['deleted', 'is_stranger', 'is_invited_user', 'is_restricted', 'is_ultra_restricted', 'is_email_confirmed']
+      .some(flag => user[flag] !== undefined && typeof user[flag] !== 'boolean')) {
+      missing.set(user.id, 'invalid-slack-account-status');
+    } else if (user.is_stranger || (teams.size && user.team_id !== team
+      && !(Array.isArray(user.enterprise_user?.teams) && user.enterprise_user.teams.includes(team)))) {
+      missing.set(user.id, 'outside-exporting-workspace');
+    } else if (user.is_invited_user || user.is_email_confirmed === false) {
+      missing.set(user.id, 'slack-invitation-or-email-unconfirmed');
+    } else if ([user.profile?.guest_expiration_ts, user.guest_expiration_ts]
+      .some(value => value != null && value !== 0 && value !== '0' && value !== '')) {
+      missing.set(user.id, 'guest-expiry-not-supported');
     } else if (user.deleted === true) {
       missing.set(user.id, 'deactivated-in-slack');
     } else {
@@ -51,12 +68,13 @@ function selectedChannels(inspected, associations, users, ownerId) {
       : !channel.visibility && !members.includes(ownerId) ? 'public-roster-missing-current-owner'
       : members.length > slackAudienceLimit(channel.visibility) ? 'reviewed-audience-exceeds-destination-capacity' : null;
     if (reason) skipped.set(channel.id, reason);
+    else if (channels.length === 50) skipped.set(channel.id, 'reviewed-selection-limit');
     else channels.push({sourceId: channel.id, name: channel.name, members: [...new Set(members)].sort()});
   }
   return { channels, skipped };
 }
 
-function census(inspected, capture, associations, peopleOmissions, skipped, ownerId) {
+function census(inspected, capture, associations, peopleOmissions, skipped, ownerId, preservedZones) {
   const files = inspected.archive.files, messages = new Map(capture.messages.map(row => [row.key, row]));
   const channels = new Map(capture.channels.map(row => [row.sourceId, row]));
   const actors = new Set(capture.actors.map(row => row.sourceId));
@@ -77,17 +95,18 @@ function census(inspected, capture, associations, peopleOmissions, skipped, owne
     const reason = peopleOmissions.get(user.id) ?? (associations[user.id] ? null : 'no-active-account');
     record('people', user.id, reason);
     if (user.tz) record('personTimeZones', user.id, reason ?? (!slackZone(user.tz) ? 'invalid-iana-time-zone'
-      : associations[user.id] === ownerId ? 'existing-owner-profile-preserved' : null));
+      : associations[user.id] === ownerId ? 'existing-owner-profile-preserved' : preservedZones.has(user.id) ? 'existing-profile-zone-preserved' : null));
   }
   for (const user of inspected.users) record('historicalIdentities', user.id, actors.has(user.id) ? null : 'no-admitted-history-reference');
   const recordRows = (rows, sourceId, reason) => {
-    const artifacts = slackExportEvents(rows);
+    const artifacts = slackExportEvents(rows), counted = new Set();
     for (const [index, row] of rows.entries()) {
       const key = `${capture.namespace}:${sourceId}:${row.ts}`;
       const id = `${sourceId}:${typeof row.ts === 'string' && /^[0-9.]+$/.test(row.ts) ? row.ts : 'unknown'}:row-${index + 1}`;
       const admitted = messages.get(key);
       const missing = reason ?? artifacts[index] ?? (row.type === 'message' && systemSubtypes.has(row.subtype)
-        ? `historical-${row.subtype}-notice` : !admitted ? 'message-not-admitted' : null);
+        ? `historical-${row.subtype}-notice` : !admitted ? 'message-not-admitted' : counted.has(key) ? 'conflicting-duplicate-source-message' : null);
+      if (!missing) counted.add(key);
       record('messageRows', id, missing);
       if (isReply(row)) record('threadReplies', id, missing);
       for (const file of sourceFileRefs(row)) record('fileReferences', `${id}:${file.id}`,
@@ -131,8 +150,10 @@ export async function moveSlack({ bytes, namespace, request, approve, onPreview 
   if (owner.role !== 'owner') throw Error('Use a session belonging to the configured workspace owner');
   const door = (action, body) => request('/api/operator/import/' + action, body);
   const inspected = inspectSlackArchive(bytes);
-  const { people, missing } = roster(inspected);
-  const peoplePlan = await door('slack-people', {people});
+  const { people, missing } = roster(inspected, namespace);
+  const overCapacity = people.length > 1000;
+  if (overCapacity) for (const person of people) missing.set(person.sourceId, 'roster-exceeds-1000-person-limit');
+  const peoplePlan = overCapacity ? {rows:[], fingerprint:null} : await door('slack-people', {people});
   for (const row of peoplePlan.rows) if (row.reason) missing.set(row.sourceId, row.reason);
   const users = peoplePlan.rows.filter(row => row.id).map(row => ({...row, active: true}));
   if (!users.some(row => row.id === owner.id)) users.push({id: owner.id, mode: 'member', active: true});
@@ -145,14 +166,17 @@ export async function moveSlack({ bytes, namespace, request, approve, onPreview 
     review.acceptedOmissions = [capture.omissionDigest];
     capture = captureSlackArchive(inspected, review, owner.id, users);
   }
-  const receipt = census(inspected, capture, actors, missing, skipped, owner.id);
+  const preservedZones = new Set(users.filter(row => row.preservedZone).map(row => row.sourceId));
+  const receipt = census(inspected, capture, actors, missing, skipped, owner.id, preservedZones);
   const roleDifferences = inspected.users.filter(user => actors[user.id] && actors[user.id] !== owner.id && (user.is_owner || user.is_primary_owner || user.is_admin))
     .map(user => ({kind: 'people', id: user.id, reason: 'slack-admin-role-requires-separate-nook-authorization'}));
-  const changes = [...roleDifferences];
+  const changes = [...roleDifferences, ...users.filter(row => row.preservedName)
+    .map(row => ({kind:'people', id:row.sourceId, reason:'existing-display-name-preserved'}))];
   const fingerprint = importDigest([owner.id, namespace, capture.digest, peoplePlan.fingerprint, receipt, changes]);
   const expected = capture.counts.channels + capture.counts.actors + capture.counts.messages;
-  const preview = {state: capture.blocked ? 'blocked' : 'preview', fingerprint, source: inspected.archive.archiveDigest, ...receipt, changes, blockers: capture.blockers};
-  if (capture.blocked) return {...preview, counts: undefined, plannedCounts: preview.counts};
+  const blockers = overCapacity ? [{kind:'people',key:'roster',reason:'roster-exceeds-1000-person-limit'}, ...capture.blockers] : capture.blockers;
+  const preview = {state: blockers.length ? 'blocked' : 'preview', fingerprint, source: inspected.archive.archiveDigest, ...receipt, changes, blockers};
+  if (blockers.length) return {...preview, counts: undefined, plannedCounts: preview.counts};
   effectInputs(capture, owner.id, 'agent-preview', 'agent-preview');
   const packet = localPacket('slack', capture, review);
   if (approve === undefined) return preview;
@@ -160,16 +184,28 @@ export async function moveSlack({ bytes, namespace, request, approve, onPreview 
   onPreview(preview);
 
   const { jobs } = await door('history?source=slack');
-  const prior = jobs.find(job => job.namespace === 'slack:' + namespace && job.summary?.captureDigest === capture.digest
+  const closed = new Set(['undone', 'rolled_back', 'cancelled', 'discarded']);
+  const retained = jobs.filter(job => !closed.has(job.state));
+  const history = retained.filter(job => job.namespace === 'slack:' + namespace);
+  const prior = history.find(job => job.summary?.captureDigest === capture.digest
     && ['completed', 'applying', 'reviewed', 'running', 'pending'].includes(job.state));
+  if (retained.some(job => job.legacy && (job.sourceNamespace === namespace || job.summary?.archiveDigest === inspected.archive.archiveDigest)))
+    throw Error('An earlier Slack import already holds this source; review its history before moving people');
+  if (!prior && history.length)
+    throw Error('A different or interrupted Slack import exists in this namespace; review the retained plan before moving people');
+  const verifyCompletion = result => {
+    const destinations = new Map(result.destinations.map(row => [row.sourceId, row.id]));
+    if (result.job?.state !== 'completed' || result.job.total !== expected || result.job.checkpoint !== expected
+      || !result.published || destinations.size !== capture.channels.length
+      || capture.channels.some(c => destinations.get(c.sourceId) !== nativeId(namespace, 'channel', c.sourceId)))
+      throw Error('Completed Slack history does not reconcile with the source');
+  };
   if (prior?.state === 'completed') {
-    const status = await door('status', {planId: prior.planId});
-    if (status.job?.state !== 'completed' || status.job.total !== expected || status.job.checkpoint !== expected)
-      throw Error('The prior Slack receipt does not reconcile with the source');
+    let status = await door('status', {planId: prior.planId});
+    if (!status.published) status = await door('apply', {planId: prior.planId, reviewedFingerprint: prior.fingerprint});
+    verifyCompletion(status);
     return {...preview, state: 'already-imported', planId: prior.planId, jobId: status.job.id, destinations: status.destinations, elapsedMs: Math.round(performance.now() - started)};
   }
-  if (!prior && jobs.some(job => job.namespace === 'slack:' + namespace && job.state === 'completed'))
-    throw Error('A different Slack snapshot is already published in this namespace; use the reviewed catch-up workflow');
   const provisioned = await door('slack-people', {people, approval: peoplePlan.fingerprint});
   const plan = prior ?? await door('plan', {uploadId: await uploadPacket('slack', packet, body => door('uploads', body), {uploadId: 'slack-move-' + fingerprint})});
   if (plan.rejected?.length || plan.differences?.conflicts?.length)
@@ -180,8 +216,7 @@ export async function moveSlack({ bytes, namespace, request, approve, onPreview 
   for (;;) {
     const result = await door('apply', {planId: plan.planId, reviewedFingerprint: plan.fingerprint});
     if (result.job?.state === 'completed') {
-      if (result.job.total !== expected || result.job.checkpoint !== expected || result.destinations.length !== capture.counts.channels)
-        throw Error('Completed Slack history does not reconcile with the source');
+      verifyCompletion(result);
       return {...preview, state: 'completed', peopleCreated: provisioned.created, planId: plan.planId, jobId: result.job.id, destinations: result.destinations, elapsedMs: Math.round(performance.now() - started)};
     }
     const progress = JSON.stringify([result.job?.state, result.job?.checkpoint, result.files?.staged]);

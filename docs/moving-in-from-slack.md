@@ -4,6 +4,11 @@ The owner can bring a supported Slack export into Nook through the `/imports` wi
 
 ## Move in with an agent
 
+**Candidate on hold.** Two first imports can each activate their people before
+one wins the history plan. A rejected ZIP can leave people with active workspace
+access. The command also records those admissions under the configured owner's
+session. The Business import grant does not cover roster admission.
+
 Use the original Slack JSON export ZIP and the Slack workspace ID as the stable
 namespace. Start Nook, finish its owner setup, and provide the configured
 owner's session Cookie header value through a file with mode `0600`. Run the
@@ -28,12 +33,16 @@ Nook. The import sends no mail and creates no invitations or sign-in
 credentials. The configured owner keeps their existing account. Any other
 Slack administrator joins as a member pending a separate role decision.
 A duplicate address, unavailable identity, or existing account conflict is
-listed for the owner. Slack time zones populate new people's profiles. People
+listed for the owner. The command also lists people from other workspaces,
+pending Slack invitees, and guests whose access would lose its expiry.
+Slack time zones populate new people's profiles. People
 are admitted before history is published, so a retry can resume a failed
 history stage with the same accounts. History Undo removes the reviewed
 history; people are managed from Team.
 
-The agent uses exact active private rosters. Each channel can have up to 1,000 mapped members, and each DM can have up to 50 participants. A source DM with a guest is listed as an omission because Nook guests only enter scoped channels. Public history stays restricted to
+The agent selects up to 50 eligible conversations in export registry order and
+lists additional conversations and their contents as omissions. The roster
+preview accepts up to 1,000 eligible people. The agent uses exact active private rosters. Each channel can have up to 1,000 mapped members, and each DM can have up to 50 participants. A source DM with a guest is listed as an omission because Nook guests only enter scoped channels. Public history stays restricted to
 the mapped roster and requires the configured owner to belong to that Slack
 roster. Archived channels arrive read-only. Identical duplicate rows and
 confirmed deletion artifacts are counted, and conflicting duplicates or

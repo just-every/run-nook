@@ -1,3 +1,4 @@
+import {channelArchived} from './channel-policy'
 import {fail} from '../family/team-chat/domain'
 import {publishedImport,sourceCreated} from '../imports/projection'
 import {allowedGrant} from './access'
@@ -49,7 +50,7 @@ export const savedCollectionsSql=`WITH source AS (
  UNION ALL SELECT r.id,r.conversation FROM nook_import_records r JOIN nook_imports j ON j.id=r.job WHERE r.id=? AND j.state='complete' AND ${publishedImport}
  ) SELECT (SELECT s.id FROM nook_saved_items s WHERE s.user=? AND s.conversation=m.conversation AND s.kind='message' AND s.target=m.id) AS savedId,
  EXISTS(SELECT 1 FROM nook_channel_pins p WHERE p.conversation=m.conversation AND p.message=m.id AND cv.kind IN ('channel','private')) AS pinned,
- (cv.kind IN ('channel','private') AND NOT EXISTS(SELECT 1 FROM nook_channel_settings settings WHERE settings.conversation=cv.id AND settings.archived=1)) AS canPin
+ (cv.kind IN ('channel','private') AND NOT ${channelArchived('cv.id')}) AS canPin
  FROM source m JOIN nook_conversations cv ON cv.id=m.conversation WHERE ${savedAccess('m.conversation','?')}`
 // Live tables intentionally exclude erasure's optional retained-body views.
 export const savedLiveMessage=(id:string,conversation:string)=>`(EXISTS(SELECT 1 FROM nook_messages sm WHERE sm.id=${id} AND sm.conversation=${conversation} AND sm.deleted=0) OR EXISTS(SELECT 1 FROM nook_import_records sr JOIN nook_imports j ON j.id=sr.job WHERE sr.id=${id} AND sr.conversation=${conversation} AND j.state='complete' AND ${publishedImport}))`

@@ -1,3 +1,4 @@
+import {channelArchived} from './channel-policy'
 import {fail} from '../family/team-chat/domain'
 import type {Context} from '../platform/storage/context'
 import {authRoute} from '../platform/operator-auth.server'
@@ -34,7 +35,7 @@ async function check(c:Context,rows:Row[]):Promise<Checked[]>{
  const emails=JSON.stringify(normalized.filter(Boolean))
  const accounts=new Map((await c.rows('SELECT lower(email) AS email,status FROM oa_operators WHERE lower(email) IN (SELECT value FROM json_each(?))',[emails])).map((r:any)=>[r.email,r.status]))
  const pending=new Set((await c.rows("SELECT email FROM nook_invite_plans WHERE email IN (SELECT value FROM json_each(?)) AND state='prepared'",[emails])).map((r:any)=>r.email))
- const channels=await c.rows("SELECT c.id,c.name FROM nook_conversations c JOIN nook_members m ON m.conversation=c.id WHERE m.user=? AND c.kind<>'dm' AND NOT EXISTS(SELECT 1 FROM nook_channel_settings WHERE conversation=c.id AND archived=1) AND (SELECT count(*) FROM nook_members cap WHERE cap.conversation=c.id)<1000",[c.uid])
+ const channels=await c.rows(`SELECT c.id,c.name FROM nook_conversations c JOIN nook_members m ON m.conversation=c.id WHERE m.user=? AND c.kind<>'dm' AND NOT ${channelArchived('c.id')} AND (SELECT count(*) FROM nook_members cap WHERE cap.conversation=c.id)<1000`,[c.uid])
  const byName=new Map(channels.map((ch:any)=>[ch.name.toLowerCase(),ch.id]))
  const defaults=(await c.rows("SELECT d.conversation AS id FROM nook_default_channels d JOIN nook_members m ON m.conversation=d.conversation AND m.user=?",[c.uid])).map((r:any)=>r.id as string)
  const seen=new Set<string>()

@@ -9,7 +9,7 @@ import { displayName } from '../base/modules/operator-auth/accounts/admin.mjs';
 
 type Candidate = { sourceId: string; email: string; name: string; mode: 'member' | 'guest'; zone: string | null };
 type Match = { wantedId: string; id: string | null; email: string | null; mode: string | null;
-  status: string | null; active: number | null; erased: number; invited: number };
+  name: string | null; zone: string | null; zoneChosen: number | null; status: string | null; active: number | null; erased: number; invited: number };
 const sourceIdPattern = /^[A-Za-z0-9_.-]{1,128}$/;
 
 export async function slackPeople(c: Context, input: any, namespace: string | null) {
@@ -29,11 +29,11 @@ export async function slackPeople(c: Context, input: any, namespace: string | nu
   const candidates = people.map(person => ({ ...person, id: 'slack-person-' + importDigest([namespace, person.sourceId]).slice(0, 40) }));
   const state = await c.rows<Match>(`WITH wanted AS (
     SELECT json_extract(value,'$.id') AS id,json_extract(value,'$.email') AS email FROM json_each(?)
-  ) SELECT w.id AS wantedId,o.id,o.email,o.status,a.mode,a.active,
+  ) SELECT w.id AS wantedId,o.id,o.email,o.status,o.display_name AS name,a.mode,a.active,p.zone,p.zone_chosen AS zoneChosen,
     EXISTS(SELECT 1 FROM nook_erased_actors e WHERE e.id=w.id) AS erased,
     EXISTS(SELECT 1 FROM nook_invite_plans p WHERE p.email=w.email AND p.state='prepared') AS invited
     FROM wanted w LEFT JOIN oa_operators o ON o.id=w.id OR o.email=w.email
-    LEFT JOIN nook_access a ON a.user=o.id`, [JSON.stringify(candidates)]);
+    LEFT JOIN nook_access a ON a.user=o.id LEFT JOIN nook_profiles p ON p.user=o.id`, [JSON.stringify(candidates)]);
   const byId = new Map<string, Match[]>();
   for (const row of state) {
     const rows = byId.get(row.wantedId) ?? [];
@@ -52,7 +52,9 @@ export async function slackPeople(c: Context, input: any, namespace: string | nu
       if (existing.email !== person.email || existing.active !== 1 || existing.status !== 'active' || existing.mode !== person.mode)
         return rejected('destination-account-changed');
     } else pending.push(person);
-    return { sourceId: person.sourceId, id: existing.id ?? person.id, mode: person.mode };
+    return { sourceId: person.sourceId, id: existing.id ?? person.id, mode: person.mode,
+      ...(existing.id && existing.name !== person.name ? {preservedName:true} : {}),
+      ...(existing.id && person.zone && (existing.zone !== person.zone || !existing.zoneChosen) ? {preservedZone:true} : {}) };
   });
   const fingerprint = importDigest([c.uid, namespace, people, rows]);
   if (input.approval === undefined) return { fingerprint, rows };

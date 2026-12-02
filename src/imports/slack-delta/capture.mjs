@@ -2,7 +2,7 @@ import { importDigest } from '../../family/team-chat/import-capture.mjs';
 import { jsonEntry, sha256 } from '../zip.mjs';
 import { compareSourceMessages } from '../timestamps.mjs';
 import { sourceFiles, suppliedFilePath } from '../slack-files.mjs';
-import { actorLabel, referencedActors, missingFileInventory } from '../slack-records.mjs';
+import { actorLabel, referencedActors, missingFileInventory, slackAudienceLimit } from '../slack-records.mjs';
 import { normalizeSlackDeltaRecords } from './normalize.mjs';
 import { analyzeSlackZipCoverage } from './coverage.mjs';
 import { readDeltaBaseline } from './baseline.mjs';
@@ -41,12 +41,14 @@ export function captureSlackDeltaArchive(inspected, review, ownerId, localUsers)
             selected.add(source.id); omissions.push({ kind: 'channel', key: source.id, reason: 'shared-channel-delta-excluded' }); continue;
         }
         if (typeof choice.name !== 'string' || !choice.name.trim() || choice.name.length > 80
-            || !Array.isArray(choice.members) || choice.members.length > 50 || !choice.members.includes(ownerId)
+            || !Array.isArray(choice.members) || choice.members.length > slackAudienceLimit(source.visibility) || !choice.members.includes(ownerId)
             || new Set(choice.members).size !== choice.members.length
             || choice.members.some(uid => !localUsers.some(user => user.id === uid && user.active))) invalid('destination or current audience');
         selected.add(source.id);
         channels.push({ sourceId: source.id, name: choice.name, members: [...choice.members].sort(),
-            guestMembers: choice.members.filter(uid => localUsers.find(user => user.id === uid)?.mode === 'guest').sort(), sourceRecord: source });
+            guestMembers: choice.members.filter(uid => localUsers.find(user => user.id === uid)?.mode === 'guest').sort(), sourceRecord:
+                source.is_archived === true && baseline.conversations.get(source.id)?.nookMoveInArchived
+                    ? {...source, nookMoveInArchived: true} : source });
         const block = (kind, key, reason) => blockers.push({ channel: source.id, kind, key, reason });
         const days = [...archive.files.keys()].filter(path => path.startsWith(`${source.name}/`)).sort();
         const groups = new Map();

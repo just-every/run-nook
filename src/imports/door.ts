@@ -14,6 +14,7 @@ import { importSource, sourceName, vendors, doorKey } from './door-source';
 import { bindPlan, currentLink, guardApply, prepareEnvelope, prepareFiles, publishResult, refuseLegacyDuplicate, uploadedCapture, withdrawUnplanned } from './door-custody';
 import { importTargets } from './target';
 import { ownerAction } from './door-history';
+import { publishedImport } from './projection';
 import { slackPeople } from './slack-people';
 import { guardUndo } from './door-undo';
 import {validateDeltaBaseline} from './delta-state';
@@ -127,7 +128,12 @@ export async function importDoor(request: Request, env: DoorBindings): Promise<R
     if (action === 'plan') result = await bindPlan(env, predicate, capture!, result, input.uploadId, admitted.principal, attestation, cutover);
     if (link && ['apply','undo'].includes(action)) await publishResult(env, predicate, link, result);
     if (admitted.c && (result.state === 'cancelled' || ['undone','rolled_back'].includes(result.job?.state))) {await cleanupImportObjects(admitted.c);await admitted.c.hint();}
-    if (link && ['status','apply'].includes(action)) result.destinations = (await env.DB.prepare('SELECT source_id AS sourceId,conversation AS id FROM nook_import_channels WHERE job=? ORDER BY source_id').bind(link.domain_job).all()).results;
+    if (link && ['status','apply'].includes(action)) {
+      result.destinations = (await env.DB.prepare('SELECT source_id AS sourceId,conversation AS id FROM nook_import_channels WHERE job=? ORDER BY source_id').bind(link.domain_job).all()).results;
+      if (result.job?.state === 'completed') result.published = !!await env.DB.prepare(
+        `SELECT 1 FROM nook_imports j WHERE j.id=? AND j.owner=? AND j.state='complete' AND ${publishedImport}`
+      ).bind(link.domain_job, admitted.principal).first();
+    }
     return Response.json(result, {status: response.status, headers});
   } catch (error) {
     await cleanup?.().catch(() => undefined);

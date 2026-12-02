@@ -9,7 +9,7 @@ import type {Context} from '../platform/storage/context';
 export async function deltaState(c:Context, input:any) {
  const {namespace,sourceIds}=input;
  if(typeof namespace!=='string'||!/^[A-Za-z0-9_.-]{1,128}$/.test(namespace)||!Array.isArray(sourceIds)||sourceIds.length>50||sourceIds.some((id:any)=>typeof id!=='string'||!/^[A-Za-z0-9_.-]{1,128}$/.test(id))||new Set(sourceIds).size!==sourceIds.length)fail(400,'Choose a source namespace and conversations');
- const channels=await c.rows(`SELECT ch.source_id,ch.conversation FROM nook_import_channels ch JOIN nook_imports j ON j.id=ch.job WHERE j.namespace=? AND j.owner=? AND substr(j.id,1,6)='slack-' AND j.state='complete' AND ch.source_id IN (SELECT value FROM json_each(?)) ORDER BY ch.source_id`,[namespace,c.uid,JSON.stringify(sourceIds)]);
+ const channels=await c.rows(`SELECT ch.source_id,ch.conversation,json_type(ch.source_record,'$.nookMoveInArchived')='true' AS move_in_archived FROM nook_import_channels ch JOIN nook_imports j ON j.id=ch.job WHERE j.namespace=? AND j.owner=? AND substr(j.id,1,6)='slack-' AND j.state='complete' AND ch.source_id IN (SELECT value FROM json_each(?)) ORDER BY ch.source_id`,[namespace,c.uid,JSON.stringify(sourceIds)]);
  let totalBytes=0;
  const conversations=[];
  for(const channel of channels){
@@ -27,7 +27,7 @@ export async function deltaState(c:Context, input:any) {
   }
   await c.check(channel.conversation);
   const watermark=messages.map(m=>m.sourceTimestamp).sort((a,b)=>Number(a)-Number(b)).at(-1)??null;
-  conversations.push({sourceId:channel.source_id,conversation:channel.conversation,maxSequence:Math.max(0,...messages.map(m=>m.sequence)),watermark,messages});
+  conversations.push({sourceId:channel.source_id,conversation:channel.conversation,maxSequence:Math.max(0,...messages.map(m=>m.sequence)),watermark,messages,...(channel.move_in_archived?{nookMoveInArchived:true}:{})});
  }
  const members=[...new Set(conversations.flatMap(channel=>channel.messages.map(message=>message.sourceActor)))].sort();
  return {baseline:{namespace,conversations,members}};

@@ -128,7 +128,10 @@ export async function slackMoveInJourney({origin, owner, sql, browser: browserEn
       const own = ownerHistory.find(row=>row.provenance.timestamp===source.ts);
       assert.ok(theirs);
       assert.deepEqual(own,theirs,'owner and member see identical message fields');
-      assert.deepEqual(theirs.provenance.sourceRecord,source);
+      const stored = await sql(`SELECT source_record FROM nook_import_records WHERE id='${theirs.id}'`);
+      assert.deepEqual(JSON.parse(stored[0].source_record),source);
+      const {is_starred,...sharedSource} = source;
+      assert.deepEqual(theirs.provenance.sourceRecord,sharedSource);
       assert.equal(theirs.body,source.text);
       assert.equal(theirs.authorName,fixture.users.find(user=>user.id===source.user).real_name);
       assert.equal(theirs.created,new Date(Number(source.ts)*1000).toISOString());
@@ -177,6 +180,20 @@ export async function slackMoveInJourney({origin, owner, sql, browser: browserEn
         }
       } finally { await browser.close(); }
     }
+    const delta = await (await call('/api/operator/import/delta-state',owner,200,{namespace,sourceIds:[fixture.id.archive]})).json();
+    assert.equal(delta.baseline.conversations[0].nookMoveInArchived,true);
+    const invitation = await (await call('/api/team/invitations/preview', owner, 200, {
+      csv:'open@example.test,Open,member,general\narchived@example.test,Archived,member,old-launch',
+    })).json();
+    const beforeInterruption = await facts();
+    // Interrupt between the durable kit completion and publication in Nook.
+    await sql(`UPDATE nook_imports SET state='staging' WHERE namespace='${namespace}'`);
+    const resumed = await run(['--approve', preview.fingerprint]);
+    const publication = await sql(`SELECT state FROM nook_imports WHERE namespace='${namespace}'`);
+    assert.deepEqual({channels:invitation.rows.map(r=>r.status), published:publication[0].state},
+      {channels:['ok','unknown-channel'], published:'complete'});
+    assert.equal(resumed.jobId,applied.jobId);
+    assert.deepEqual(await facts(),beforeInterruption);
     console.log(JSON.stringify({slackMoveIn:{previewMs,applyMs:applied.elapsedMs,retryMs:retry.elapsedMs,counts:applied.counts,
       samples:observed.map(row=>row.provenance.timestamp),mailSent:0}}));
   } finally { await rm(work,{recursive:true,force:true}); }

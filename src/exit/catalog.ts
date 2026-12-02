@@ -1,3 +1,4 @@
+import {channelArchived} from '../team/channel-policy'
 import {clipExportDatasets} from '../clips/export'
 import {forwardExport} from '../forwards/export'
 import {importAttestationExport} from '../imports/attestation-export'
@@ -5,6 +6,7 @@ import {cutoverInvitationExport} from '../imports/cutover-export'
 import {noteExportDatasets} from '../notes/export'
 import {pollExportDatasets} from '../team/polls-export'
 import {bookmarkExportDatasets} from '../team/bookmarks-export'
+import {publicMessageRecord} from '../imports/public-message'
 import {publicMattermostRecord} from '../imports/mattermost-public'
 import {publishedImport} from '../imports/projection'
 import {messageAuthorLabel,actorLabel} from '../imports/slack-records.mjs'
@@ -39,7 +41,7 @@ export const datasets:Dataset[]=[
  {name:'device_deliveries',sql:`SELECT json_array(r.id) AS _key,'' AS conversation,r.id,CASE WHEN r.conversation IN (SELECT conversation FROM scope) THEN r.conversation END AS source_conversation,r.device,r.device_name,r.reason,CASE WHEN r.state='cancelled' THEN 'canceled' WHEN r.released_at IS NOT NULL OR json_array_length(r.holds)>0 AND NOT EXISTS(SELECT 1 FROM json_each(r.holds) WHERE json_extract(value,'$.release') IS NULL) THEN 'released' ELSE 'held' END AS routing,r.state,r.error,r.created,r.updated,r.held_at,r.released_at,r.holds,r.legacy FROM nook_push_delivery_records r WHERE r.user=(SELECT owner FROM job)`,project:row=>({...row,holds:JSON.parse(row.holds)})},
  {name:'workspace_configuration',sql:`SELECT json_array('workspace') AS _key,'' AS conversation,(SELECT json_object('enabled',enabled,'version',version) FROM nook_exit_policy WHERE id=1) AS export_policy,(SELECT json_group_array(json_object('conversation',conversation,'mandatory',mandatory)) FROM nook_default_channels) AS default_channels,(SELECT json_group_array(json_object('scope',scope,'version',version,'level',level,'everyone_channel',everyone_channel)) FROM nook_broadcast_policy) AS broadcast_policy,(SELECT json_group_array(json_object('scope',scope,'user',user)) FROM nook_broadcast_people) AS broadcast_people,(SELECT json_object('mode',mode,'version',version) FROM nook_forward_policy WHERE id=1) AS forwarding_policy WHERE EXISTS(SELECT 1 FROM job WHERE workspace_policy_version IS NOT NULL)`,project:row=>Object.fromEntries(Object.entries(row).map(([key,value])=>[key,key==='conversation'?value:JSON.parse(value)]))},
  {name:'unpublished_imports',sql:`SELECT json_array(j.id,ch.source_id) AS _key,'' AS conversation,j.id AS job,ch.source_id,j.state FROM nook_import_channels ch JOIN nook_imports j ON j.id=ch.job WHERE (j.state<>'complete' OR NOT (${publishedImport})) AND EXISTS(SELECT 1 FROM job WHERE workspace_policy_version IS NOT NULL)`,project:row=>({...row,omissions:[{code:'unpublished-source',reason:'This import conversation has not completed reviewed publication; its content and files are excluded.'}]})},
- {name:'conversations',sql:`SELECT json_array(c.id) AS _key,c.id AS conversation,c.id,c.name,c.kind,c.owner,c.seq,c.version,s.topic,s.archived,s.manager,COALESCE((SELECT description FROM nook_channel_descriptions WHERE conversation=c.id),'') AS description FROM nook_conversations c LEFT JOIN nook_channel_settings s ON s.conversation=c.id WHERE c.id IN (SELECT conversation FROM scope)`},
+ {name:'conversations',sql:`SELECT json_array(c.id) AS _key,c.id AS conversation,c.id,c.name,c.kind,c.owner,c.seq,c.version,s.topic,CASE WHEN ${channelArchived('c.id')} THEN 1 ELSE s.archived END AS archived,s.manager,COALESCE((SELECT description FROM nook_channel_descriptions WHERE conversation=c.id),'') AS description FROM nook_conversations c LEFT JOIN nook_channel_settings s ON s.conversation=c.id WHERE c.id IN (SELECT conversation FROM scope)`},
  {name:'members',sql:`SELECT json_array(m.conversation,m.user) AS _key,m.conversation,m.user,a.name,a.erased FROM nook_members m LEFT JOIN nook_actor_history a ON a.id=m.user WHERE ${scoped('m')}`},
  {name:'dm_roster',sql:`SELECT json_array(m.conversation,m.user) AS _key,m.conversation,m.user,a.name,a.erased FROM nook_dm_roster m LEFT JOIN nook_actor_history a ON a.id=m.user WHERE ${scoped('m')}`},
  {name:'membership_history',sql:`SELECT json_array(m.conversation,m.seq) AS _key,m.conversation,m.seq,m.user,m.action,m.at FROM nook_exit_membership m WHERE ${scoped('m')}`},
@@ -52,7 +54,7 @@ export const datasets:Dataset[]=[
  {name:'imported_messages',sql:`SELECT json_array(r.conversation,r.id) AS _key,r.conversation,r.id,r.job,r.key,r.source_actor,r.source_timestamp,r.source_record,r.body,r.parent,r.sequence,r.erased,r.retained_body,j.namespace,a.source_record AS actor_record,(SELECT json_group_array(f.source_id) FROM nook_import_files f JOIN nook_attachments af ON af.id=f.attachment AND af.state='attached' WHERE f.message=r.id) AS supplied_files FROM nook_import_history r ${source} LEFT JOIN nook_import_actors a ON a.job=r.job AND a.source_id=r.source_actor WHERE ${scoped('r')}`,project:row=>{
   const {source_record,actor_record,supplied_files,...data}=row,record=JSON.parse(source_record),actor=JSON.parse(actor_record??'{}'),supplied=JSON.parse(supplied_files??'[]')
   const references=[...(Array.isArray(record.files)?record.files:[]),...(record.file?[record.file]:[])]
-  return {...data,authorName:row.erased?(row.retained_body?'Former member':'Erased author'):messageAuthorLabel(actor,record)??row.source_actor,sourceRecord:publicMattermostRecord(record),
+  return {...data,authorName:row.erased?(row.retained_body?'Former member':'Erased author'):messageAuthorLabel(actor,record)??row.source_actor,sourceRecord:publicMessageRecord(record,row.job,row.key),
    reactions:Array.isArray(record.reactions)?record.reactions:[],
    omissions:references.filter(f=>!supplied.includes(f.id)).map(f=>({code:'source-file-unavailable',sourceId:f.id??null,name:f.name??null,reason:'The source referenced this file but Nook has no attached bytes. External file URLs were not fetched.'}))}
  }},
