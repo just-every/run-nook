@@ -3,6 +3,9 @@ import {readFile,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {test} from 'node:test'
 import {fileURLToPath} from 'node:url'
+import {withFirstRun} from '@runeditrun/rer/modules/first-run'
+import {catalogue,policy} from '@runeditrun/rer/modules/portability/catalogue'
+import {normalizedPortability} from '../src/platform/storage/portability.mjs'
 import {teamFixture} from './team-sql-support.mjs'
 import {platformSource} from './part6/ts-source.mjs'
 import {pilotInstallation} from './pilot/runtime.mjs'
@@ -65,6 +68,20 @@ test('company setup leaves an existing workspace and its setup confirmation alon
   assert.deepEqual(f.db.prepare(channels).all(),before)
   assert.equal(f.db.prepare(receipt).get(),undefined)
   assert.equal(f.db.prepare('SELECT singleton FROM oa_first_run').get(),undefined)
+ }finally{f.close()}
+})
+
+test('a restored database has the same archive exclusions before the Worker starts',async()=>{
+ const f=await teamFixture({bootstrap:false})
+ try{
+  const config=policy({product:'Nook',...normalizedPortability})
+  const before=await catalogue(f.adapter,config)
+  const worker=withFirstRun({fetch:()=>new Response(null)},{content:intro,apply:applyCompanySetup})
+  await worker.fetch(new Request('https://nook.example.test/'),{DB:f.adapter})
+  const started=await catalogue(f.adapter,config)
+  assert.ok(started.excludedTables.includes('rer_first_run'))
+  assert.equal(started.tables.some(table=>table.name==='rer_first_run'),false)
+  assert.deepEqual(started.excludedTables,before.excludedTables)
  }finally{f.close()}
 })
 

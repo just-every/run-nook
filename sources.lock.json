@@ -1273,7 +1273,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "35b9c5601ef0cbfc4f6cd962616db8e9908e7bf00f05cb8a4d940d8622b4c5b9",
+      "sha256": "59901a03f8e0360d046a556c8a7e7e7577a01dbd01fec1346a773c709b0b7faf",
       "executable": false
     },
     "migrations/0001_workspace.sql": {
@@ -1622,6 +1622,10 @@
     },
     "migrations/0108_business_retired.sql": {
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
+      "executable": false
+    },
+    "migrations/0109_company_first_run.sql": {
+      "sha256": "a346380c53794e2294fafd25cc3134dfbf6a237dffd1254a803cb887490addec",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -8189,7 +8193,7 @@
       "executable": false
     },
     "tests/company-first-run.test.mjs": {
-      "sha256": "7458be0a6325eb7579e8ddea466d5335b3bff14ed597b2254cebd89a07dd71b1",
+      "sha256": "0dd5a8a95f7437a67b03fe8dca966d7635fe144006dbe8fc3cd681ace12426a2",
       "executable": false
     },
     "tests/composition-browser.mjs": {
