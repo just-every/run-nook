@@ -48,7 +48,6 @@ Use `as=admin` or `as=guest` at the same route to try those local personas.
 A fresh browser must first open `RER_OPEN`. Local personas use fixed development
 addresses; they do not accept invitations addressed to arbitrary email accounts.
 Local development sends and stores no email and has no mail viewer.
-`rer dev --login` uses the same automatic owner entry as `rer dev`.
 
 ## Use the guided installer
 

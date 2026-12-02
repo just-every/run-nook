@@ -16,9 +16,10 @@ without production mail credentials; local entry uses the checkout's dev session
 a different owner or origin refuses with exit 4. Never print `.dev.vars` or put
 its values in a report. `rer dev` prints a private `RER_OPEN` link that admits
 this browser using the checkout's dev key (`.rer/local/dev-key.env`) and opens a
-local owner session. Finish `/setup` first; its confirmation is stored in D1
-(`oa_first_run`) and survives setup reruns. `--login` uses the same automatic
-owner entry. Health checks the operator-auth schema before reporting ready.
+local owner session. A manual install opens `/setup` for confirmation. A fresh
+install from company answers opens its welcome channel after the owner claim.
+The first-run record (`oa_first_run`) survives setup reruns. Health checks the
+operator-auth schema before reporting ready.
 
 To try another person, create a channel as the owner, then open
 `/auth/dev/enter?as=member` in that same admitted browser. It creates the

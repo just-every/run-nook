@@ -633,7 +633,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "27534b100d4f827d5a64e5e92c4ae49f5a4c348fbed636874c9387badcd3dc74",
+      "sha256": "9d55b98e915d441d34266c462cdfd301c415976cee34819d1d53f41f542cef71",
       "executable": false
     },
     "base-copies.json": {
@@ -745,7 +745,7 @@
       "executable": false
     },
     "docs/install.md": {
-      "sha256": "eaed8898a5659b04e5419412267413cdc46bb0e44f1222f544f57eb336a5448a",
+      "sha256": "142e05fd63386677e4a44e39375bbe11e4511c49c464ba6d82fb337598acde43",
       "executable": false
     },
     "docs/integration-tokens.md": {
@@ -1629,7 +1629,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "60dc3e9893d9215d52cdef3d6e0803943dba0065ccf632e79d902b9b79fcbae0",
+      "sha256": "e66a4b77f8f922cd3a9fc4ffc9f7a4aacbf1bb78b9d1e65464d60d66e71a2e63",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1701,7 +1701,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "1908ae1c788f64a517e46e7133f27865efc2aec62281436a94ee30578572848d",
+      "sha256": "0b18f03320271bccd9f9dae999b0add5b98a309cfbb3bffaf08e67c875a7ad57",
       "executable": false
     },
     "release-history/0.4.0.json": {
@@ -8513,7 +8513,7 @@
       "executable": false
     },
     "tests/pilot-journey.mjs": {
-      "sha256": "8e4c0865e914ff317f8803f32d6cf7da064a59f1b123cab0cc6649fbd3cf2b93",
+      "sha256": "aa15e282e9baecbeb532086e455d7761a29fd89de7259d8ad28d88921dfb06a3",
       "executable": false
     },
     "tests/pilot/browser.mjs": {
@@ -8537,7 +8537,7 @@
       "executable": false
     },
     "tests/pilot/runtime.mjs": {
-      "sha256": "fd83b68f0f1a21ea013fc8175baca8eea4ae48e11a97c63067b3ba49e33602be",
+      "sha256": "ecdd71e6f0c87ed5a723ecb886a9e36035109364f9190a0ee99d08048f55438e",
       "executable": false
     },
     "tests/polls-browser.mjs": {

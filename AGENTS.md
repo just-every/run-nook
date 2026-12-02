@@ -8,7 +8,7 @@ exact `@runeditrun/rer` devDependency this checkout pins, with the Node and pnpm
 versions it declares.
 
 ```sh
-rer dev          # installs, sets up a placeholder local owner on first launch, opens signed in through RER_OPEN (lands on /setup first); --as admin|member|guest|signed-out; --login uses the same automatic entry
+rer dev          # installs, sets up a placeholder local owner on first launch, opens signed in through RER_OPEN (lands on /setup for a manual install); --as admin|member|guest|signed-out
 rer setup --owner-email you@example.com   # optional: a real local owner; stop dev first, keeps the owner ID and data
 rer verify
 rer reset --yes

@@ -44,11 +44,11 @@ export async function pilotInstallation(root){
   console.log('PILOT installing isolated working-tree copy');await installDependencies(directory,env);
   const port=await freePort(),origin=`http://127.0.0.1:${port}`;
   console.log('PILOT running real rer setup');const setupOutput=await run('setup','--owner-email','pilot-owner@example.test','--owner-name','Pilot owner','--port',String(port));assert.ok(setupOutput.includes('RER_SETUP_READY'),'rer setup reported ready');
-  dev=spawn(process.execPath,['node_modules/@runeditrun/rer/global/rer.mjs','dev','--foreground','--login'],{cwd:directory,env,stdio:['ignore','pipe','pipe'],detached:true});
+  dev=spawn(process.execPath,['node_modules/@runeditrun/rer/global/rer.mjs','dev','--foreground'],{cwd:directory,env,stdio:['ignore','pipe','pipe'],detached:true});
   let output='';dev.stdout.on('data',chunk=>{output+=chunk;});dev.stderr.on('data',chunk=>{output+=chunk;});
   await new Promise((resolve,reject)=>{const deadline=Date.now()+10*60_000;const timer=setInterval(()=>{if(output.includes(`RER_READY ${origin}`)&&/RER_OPEN (http:\/\/\S+)/.test(output)){clearInterval(timer);resolve();}else if(dev.exitCode!==null||Date.now()>deadline){clearInterval(timer);reject(Error('Pilot dev did not become ready; credential-bearing output withheld'));}},200);});
   const open=/RER_OPEN (http:\/\/\S+)/.exec(output)?.[1];
-  assert.ok(open,'rer dev --login opens the local owner identity');
+  assert.ok(open,'rer dev opens the local owner identity');
   const key=/^RER_DEV_KEY=(\S+)$/m.exec(await readFile(join(directory,'.rer/local/dev-key.env'),'utf8'))?.[1];
   assert.ok(key,'fresh setup created its local identity key');
   return {origin,open,key,run,stop,directory,close:async()=>{await stop();await rm(directory,{recursive:true,force:true});}};
