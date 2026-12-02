@@ -8233,7 +8233,7 @@
       "executable": false
     },
     "tests/fake-cloudflare.mjs": {
-      "sha256": "a0a574700bff9a3e1089b600a926f17b7e3bb99638dcb60efdf9a9a708aa7ded",
+      "sha256": "86bd25435d52f0ce0843afc6561e31af0dbb9a904f8ebebc12bb99bca29a966e",
       "executable": false
     },
     "tests/file-policy-journey.mjs": {
@@ -8445,7 +8445,7 @@
       "executable": false
     },
     "tests/owner-deploy.test.mjs": {
-      "sha256": "25d423b8d396ec6a83be5bba3d538063b2ac8553df75b75b16aad05ff5bf95aa",
+      "sha256": "fb222977b4bbbee1ee37bc7eacaf778fea3e5a70c977531a59b257ca0df7f146",
       "executable": false
     },
     "tests/part6-source.mjs": {
