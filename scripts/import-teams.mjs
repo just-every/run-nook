@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFile,stat} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
 import {pathToFileURL} from 'node:url';
+import {assertLocalCredentials} from '../src/imports/browser-runtime/credentials.ts';
 import {inspectTeamsExport,prepareTeamsCapture} from '../src/imports/teams.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -30,17 +31,26 @@ export async function moveTeams({origin,cookie,bytes,approved,onStage = () => {}
     return response.json();
   }
 
-  const roster = await request('teams-people',{people});
+  const rosterInput = {people,archiveDigest:source.archiveDigest};
+  const roster = await request('teams-people',rosterInput);
   const capture = prepareTeamsCapture(source,roster.results);
+  assertLocalCredentials(capture);
   const fingerprint = hash(JSON.stringify([roster.fingerprint,capture.digest]));
-  const preview = {state:'preview',namespace,fingerprint,proposedPeople:roster.proposed,
+  const mapped = new Map(roster.results.map(r => [r.sourceId,r]));
+  const actors = new Map(capture.actors.map(a => [a.sourceId,a.association]));
+  const mappings = {
+    people:people.map(p => ({name:p.name,email:p.email,...mapped.get(p.id)})),
+    channels:capture.channels.map(c => ({name:c.name,sourceId:c.sourceRecord.teams.id,teamId:c.sourceRecord.teams.teamId,
+      members:c.members,manager:actors.get(c.sourceRecord.teams.manager) ?? null})),
+  };
+  const preview = {mappings,state:'preview',namespace,fingerprint,proposedPeople:roster.proposed,
     blockers:capture.blockers,...capture.reconciliation};
   if (approved === undefined) return preview;
   if (approved !== fingerprint) throw Error('Teams reviewed fingerprint changed. Preview the export again.');
   if (capture.blocked) throw Error('Teams preview has no conversations with a publishable audience');
 
   onStage('admit roster');
-  const admission = await request('teams-people',{people,reviewedFingerprint:roster.fingerprint});
+  const admission = await request('teams-people',{...rosterInput,reviewedFingerprint:roster.fingerprint,captureDigest:capture.digest});
   const packet = {version:1,sourceType:'teams',namespace,archiveDigest:capture.archiveDigest,review:{namespace,fingerprint},capture};
   const bundle = Buffer.from(JSON.stringify(packet)), bundleSha256 = hash(bundle);
   const uploadId = 'teams-' + bundleSha256;
@@ -56,8 +66,10 @@ export async function moveTeams({origin,cookie,bytes,approved,onStage = () => {}
   if (plan.rejected.length || plan.differences.conflicts.length) throw Error('Teams history plan did not admit all reviewed records');
   const args = {planId:plan.planId,reviewedFingerprint:plan.fingerprint};
   onStage('apply');
-  let previous, result = plan.created ? null : await request('status',{planId:plan.planId});
-  while (result?.job?.state !== 'completed') {
+  // Replay the final apply too. Kit completion and Nook publication are
+  // separate commits, so a status read alone cannot finish an interrupted job.
+  let previous, result;
+  while (true) {
     result = await request('apply',args);
     const job = result.job;
     if (job?.state === 'completed') break;

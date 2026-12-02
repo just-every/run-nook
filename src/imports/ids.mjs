@@ -25,8 +25,12 @@ export function effectInputs(capture, owner, uploadId, reviewId) {
         if (!mapped.length || mapped.some(id=>!id) || new Set(mapped).size!==mapped.length || importDigest([...mapped].sort())!==importDigest([...c.members].sort())) throw Error('SLACK_INVALID: exact private audience required');
     }
     const domainJob = captureJobId(capture, uploadId), effects = [];
-    for (const c of capture.channels)
-        effects.push({ kind: 'channel', key: c.sourceId, value: { id: targetId(capture.namespace, 'channel', c.sourceId), job: domainJob, owner: c.sourceRecord.visibility ? c.members[0] : owner, name: c.name, sourceId: c.sourceId, sourceRecord: {...c.sourceRecord,...(c.sourceRecord.visibility?{mappedOwner:c.members[0],mappedMembers:c.members,sourceKind:['dm','group-dm'].includes(c.sourceRecord.visibility)?'dm':'private'}:{})}, members: c.members, guestMembers: c.guestMembers, seq: 0, version: 1, messageCount: 0, kind: ['dm','group-dm'].includes(c.sourceRecord.visibility) ? 'dm' : 'private' } });
+    for (const c of capture.channels) {
+        const manager = capture.sourceType === 'teams' && c.sourceRecord.teams?.manager;
+        const channelOwner = manager ? capture.actors.find(actor => actor.sourceId === manager)?.association
+            : c.sourceRecord.visibility ? c.members[0] : owner;
+        effects.push({ kind: 'channel', key: c.sourceId, value: { id: targetId(capture.namespace, 'channel', c.sourceId), job: domainJob, owner: channelOwner, name: c.name, sourceId: c.sourceId, sourceRecord: {...c.sourceRecord,...(c.sourceRecord.visibility?{mappedOwner:channelOwner,mappedMembers:c.members,sourceKind:['dm','group-dm'].includes(c.sourceRecord.visibility)?'dm':'private'}:{})}, members: c.members, guestMembers: c.guestMembers, seq: 0, version: 1, messageCount: 0, kind: ['dm','group-dm'].includes(c.sourceRecord.visibility) ? 'dm' : 'private' } });
+    }
     for (const a of capture.actors) {
         if (capture.reviewDigest && isAutomation(a.sourceRecord) && a.association !== null) throw Error('SLACK_INVALID: bot/app identity must remain external');
         effects.push({ kind: 'actor', key: `${domainJob}:${a.sourceId}`, value: { job: domainJob, ...a } });

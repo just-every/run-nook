@@ -3,6 +3,7 @@ import {strictJson} from './json.mjs';
 
 export const graphOrigin = 'https://graph.microsoft.com';
 export const teamsId = (kind, ...parts) => 'teams-' + importDigest([kind, ...parts]).slice(0, 40);
+export const teamsMessageId = (id, replyToId) => replyToId == null ? teamsId('message',id) : teamsId('reply',replyToId,id);
 export const graphGuid = value => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
 export const graphId = value => typeof value === 'string' && value.length > 0 && value.length <= 512 && !/[\s/\\\x00-\x1f]/u.test(value);
 export const teamsCheck = (condition, reason) => { if (!condition) throw Error('TEAMS_INVALID: ' + reason); };
@@ -28,10 +29,24 @@ export function teamsPages(bytes) {
     teamsCheck(typeof url === 'string' && !pages.has(url), 'duplicate or missing response URL');
     const parsed = new URL(url);
     teamsCheck(parsed.origin === graphOrigin && !parsed.username && !parsed.password && !parsed.hash && parsed.pathname.startsWith('/v1.0/'), 'Microsoft Graph v1.0 response URL required');
-    const detail = /^\/v1\.0\/teams\/[^/]+$/.test(parsed.pathname);
+    // Graph returns OData key selectors in some next links even when the
+    // request used path segments. Keep opaque IDs case-sensitive.
+    const path = decodeURIComponent(parsed.pathname)
+      .replace(/\/(teams|users|chats|channels)\('([^/'\\]+)'\)(?=\/|$)/g,'/$1/$2')
+      .replace(/\/getallmessages$/i,'/getAllMessages');
+    const detail = /^\/v1\.0\/teams\/[^/]+$/.test(path);
     if (detail) teamsCheck(graphGuid(response?.id) && response['@odata.nextLink'] === undefined, 'Graph Get team response required');
     else graphList(response?.value, 'Graph collection response requires value[]');
-    pages.set(url, {response, detail, path: decodeURIComponent(parsed.pathname), continuation: false, used: false});
+    const query = [...parsed.searchParams.keys()].map(name => name.toLowerCase());
+    teamsCheck(!query.includes('$expand'), 'expanded Graph collections are not supported');
+    if (/\/(messages|getAllMessages)$/.test(path)) {
+      teamsCheck(!query.includes('$select'), 'partial Graph message projections are not supported');
+    }
+    if (path.endsWith('/members')) {
+      teamsCheck(query.every(name => ['$select','$top','$count','$skiptoken','$skip','$orderby'].includes(name)),
+        'a complete, unfiltered Graph membership collection is required');
+    }
+    pages.set(url, {response, detail, path, query, continuation: false, used: false});
   }
   for (const [url, page] of pages) {
     const next = page.response['@odata.nextLink'];
@@ -41,6 +56,7 @@ export function teamsPages(bytes) {
   }
   const roots = new Map();
   for (const [url, page] of pages) if (!page.continuation) {
+    teamsCheck(!page.query.some(key => ['$skiptoken','$skip','$deltatoken'].includes(key)), 'missing first Graph page');
     teamsCheck(!roots.has(page.path), 'multiple first pages for one collection');
     roots.set(page.path, url);
   }
@@ -48,15 +64,18 @@ export function teamsPages(bytes) {
     let url = roots.get('/v1.0' + path);
     if (!url && !required) return null;
     teamsCheck(url, 'missing Graph collection: ' + path);
-    const rows = [];
+    const rows = [], count = pages.get(url).response['@odata.count'];
     while (url) {
       const page = pages.get(url);
       teamsCheck(!page.used, 'reused Graph response page');
       page.used = true;
       if (page.detail) rows.push(page.response);
-      else rows.push(...page.response.value);
+      else for (const row of page.response.value) rows.push(row);
       url = page.response['@odata.nextLink'];
     }
+    // The Teams export endpoints return page-local counts. Only the exact
+    // roster collection's total participates in audience verification.
+    if (path.endsWith('/members')) teamsCheck(count === undefined || count === rows.length, 'incomplete Graph membership count');
     return rows;
   };
   return {tenantId: document.tenantId.toLowerCase(), read, paths: [...roots.keys()].map(path => path.slice(5)),

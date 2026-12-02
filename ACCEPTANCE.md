@@ -857,8 +857,8 @@ Core · target · **partial** · Rules D-1 · Register R-8
 1. Extract a real test tenant containing channels, private/shared channels, 1:1/group/meeting chats and protected files; page every source set, preview, import and verify counts, chronology and visibility.
 2. Revoke an export scope, interrupt/resume and undo without deleting later native work; show each omission.
 
-**Evidence.** `scripts/import-teams.mjs`; `tests/teams-import.test.mjs`; `tests/teams-import/journey.mjs`; `docs/teams-import.md`
-**Gap.** Synthetic Microsoft Graph pages exercise offline collection validation, exact audiences, active roster admission, inert history, reconciliation and replay. A real tenant, authorized file bytes, full fidelity for shared channels and meeting chats, and changed-export cutover remain unverified.
+**Evidence.** `scripts/import-teams.mjs`; `tests/teams-import.test.mjs`; `tests/teams-graph.test.mjs`; `tests/teams-import/journey.mjs`; `docs/teams-import.md`
+**Gap.** Synthetic Microsoft Graph pages exercise offline collection validation, exact audiences, active roster admission, inert history, reconciliation and replay. A real tenant, authorized file bytes, full fidelity for shared channels and meeting chats, remain unverified. Changed-export cutover is outside this move-in.
 
 #### NOOK-043 — Google Chat migration
 

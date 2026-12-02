@@ -51,8 +51,19 @@ export async function teamsJourney({origin,owner,outsider,sql,validateArchive,ch
   let receipt, launchRoom, customer;
   await check('NOOK-042 Graph file preview, silent active people, receipt and exact replay',async()=>{
     await assert.rejects(run('forbidden',outsider),/HTTP 403/);
+    await sql(`UPDATE nook_file_policy SET blocked_json='["exe"]' WHERE id=1`);
+    try { await assert.rejects(run('restrictedPreview',owner),/HTTP 409/); }
+    finally { await sql("UPDATE nook_file_policy SET blocked_json='[]' WHERE id=1"); }
+    assert.deepEqual(await state(),prior);
     const preview = await run('previewMs',owner);
     assert.equal(preview.proposedPeople,119);
+    assert.equal(preview.mappings.people.length,120);
+    assert.equal(preview.mappings.channels.length,7);
+    const mappedOwner = preview.mappings.people.find(p => p.email === 'rina.mori@example.com');
+    assert.equal(mappedOwner.id,owner.user.id);
+    const reviewedLaunch = preview.mappings.channels.find(ch => ch.name === 'Launch');
+    assert.equal(reviewedLaunch.manager,mappedOwner.id);
+    assert.deepEqual([...reviewedLaunch.members].sort(),preview.mappings.people.map(p => p.id).sort());
     assert.deepEqual(await state(),prior);
     await assert.rejects(run('wrongApproval',owner,'0'.repeat(64)),/fingerprint changed/);
     assert.deepEqual(await state(),prior);
@@ -67,7 +78,17 @@ export async function teamsJourney({origin,owner,outsider,sql,validateArchive,ch
     assert.equal(after.rosterAudits-prior.rosterAudits,1);
     for (const key of ['events','attention','deliveries','follows','invitations','credentials','outcomes']) assert.equal(after[key],prior[key],key);
     assert.equal(deliveredMail(origin).length,mailCount);
+    const changedSource = structuredClone(source);
+    const page = changedSource.pages.find(p => p.url.includes('/channels/getAllMessages'));
+    page.response.value.pop();
+    // Generic catch-up retains absent records. A Teams move-in has no
+    // reviewed rule to expose such history to a changed roster.
+    await assert.rejects(moveTeams({origin,cookie:owner.cookie,bytes:Buffer.from(JSON.stringify(changedSource))}),/HTTP 409/);
+    assert.deepEqual(await state(),after);
+    // A worker can stop between the kit's final transaction and Nook publication.
+    await sql("UPDATE nook_imports SET state='staging' WHERE id=(SELECT domain_job FROM nook_door_imports WHERE source_type='teams')");
     const replay = await run('replayMs',owner,preview.fingerprint);
+    assert.equal((await sql("SELECT state FROM nook_imports WHERE id=(SELECT domain_job FROM nook_door_imports WHERE source_type='teams')"))[0].state,'complete');
     assert.equal(replay.planId,receipt.planId);
     assert.equal(replay.jobId,receipt.jobId);
     assert.equal(replay.createdPeople,0);
@@ -140,6 +161,10 @@ export async function teamsJourney({origin,owner,outsider,sql,validateArchive,ch
     }
     assert.doesNotMatch(JSON.stringify(await get('/api/conversations/'+customerRooms.find(room=>room.name==='Field deployment').id+'/messages',customer)),/withheld before/);
     await validateArchive();
+    const [{capture_digest}] = await sql('SELECT capture_digest FROM nook_teams_move_in');
+    await sql("UPDATE nook_teams_move_in SET capture_digest=archive_digest");
+    try { await assert.rejects(validateArchive,/teams_move_in/); }
+    finally { await sql("UPDATE nook_teams_move_in SET capture_digest='"+capture_digest+"'"); }
   });
 
   if (!withoutBrowser) await check('NOOK-042 imported thread visible in two independent browser sessions',async()=>{

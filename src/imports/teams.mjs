@@ -1,13 +1,14 @@
 import {createHash} from 'node:crypto';
 import {normalizeEmail} from '../base/modules/operator-auth/policy.mjs';
 import {importDigest} from '../family/team-chat/import-capture.mjs';
-import {graphGuid, graphId, graphList, graphTime, teamsCheck, teamsId, teamsPages} from './teams-pages.mjs';
+import {graphGuid, graphId, graphList, graphTime, teamsCheck, teamsId, teamsMessageId, teamsPages} from './teams-pages.mjs';
 import {compareSourceTimestamps} from './timestamps.mjs';
+import {readChats} from './teams-chats.mjs';
 import {htmlText,teamsMessage} from './teams-message.mjs';
 
 const displayName = value => typeof value === 'string' && value.trim() && value === value.trim() && value.length <= 160 && value.isWellFormed() && !/[\x00-\x1f\x7f]/u.test(value);
 const canonicalGuid = value => graphGuid(value) && value === value.toLowerCase();
-const fields = ['user', 'team', 'teamMembership', 'channel', 'chat', 'membership', 'message', 'attachment', 'reaction', 'mention', 'link', 'editHistory', 'messageHistory', 'messageFormatting', 'channelDescription'];
+const fields = ['user', 'team', 'teamMembership', 'channel', 'chat', 'membership', 'message', 'attachment', 'reaction', 'mention', 'link', 'editHistory', 'messageHistory', 'messageFormatting', 'channelDescription', 'channelOwner'];
 
 export function teamsReceipt(entries) {
   const counts = Object.fromEntries(fields.map(kind => [kind, {in:0, carried:0, omitted:0}]));
@@ -32,7 +33,7 @@ function unique(rows, identify, duplicate) {
     if (!map.has(id)) map.set(id, row);
     else {
       teamsCheck(importDigest(map.get(id)) === importDigest(row), 'conflicting Graph records for ' + id);
-      duplicate(id);
+      duplicate(id,row);
     }
   }
   return map;
@@ -76,18 +77,18 @@ export function inspectTeamsExport(bytes) {
     return id;
   }
 
-  function roster(path, roomId, kind, count) {
+  function roster(path, roomId, kind) {
     const members = read(path, false);
     if (!members) return {members:[], reason:'graph-membership-not-supplied'};
-    const records = unique(members, m => m.id, count ? duplicates(kind, roomId) : () => {});
+    const records = unique(members, m => m.id, duplicates(kind, roomId));
     const users = new Set(), list = [];
     for (const [id, member] of records) {
       const key = roomId + ':' + id;
-      if (canonicalGuid(member.userId) && member.tenantId === tenantId) rosterUsers.add(member.userId);
       const valid = member['@odata.type'] === '#microsoft.graph.aadUserConversationMember' &&
-        canonicalGuid(member.userId) && member.tenantId === tenantId && !users.has(member.userId);
-      if (valid) users.add(member.userId);
-      list.push({key, userId:member.userId, valid, history:member.visibleHistoryStartDateTime ?? null});
+        canonicalGuid(member.userId) && member.tenantId === tenantId && !users.has(member.userId) &&
+        Array.isArray(member.roles) && member.roles.every(role => role === 'owner' || role === 'member');
+      if (valid) { users.add(member.userId); rosterUsers.add(member.userId); }
+      list.push({key, userId:member.userId, valid, owner:valid && member.roles.includes('owner'), history:member.visibleHistoryStartDateTime ?? null});
     }
     return {members:list, reason:list.length && list.every(m => m.valid) ? null : 'graph-membership-incomplete-or-external'};
   }
@@ -98,9 +99,14 @@ export function inspectTeamsExport(bytes) {
     const [team] = read('/teams/' + teamId);
     teamsCheck(team.id === teamId, 'Get team response ID mismatch');
     mark('team', teamId, 'nook-has-no-teams-container');
-    const members = roster('/teams/' + teamId + '/members', teamId, 'teamMembership', true);
+    const members = roster('/teams/' + teamId + '/members', teamId, 'teamMembership');
     for (const member of members.members) mark('teamMembership', member.key, 'nook-has-no-team-level-membership');
-    const channels = unique(read('/teams/' + teamId + '/channels'), row => row.id, duplicates('channel',teamId));
+    const duplicateChannel = duplicates('channel',teamId);
+    const duplicateDescription = duplicates('channelDescription',teamId);
+    const channels = unique(read('/teams/' + teamId + '/channels'), row => row.id, (id, row) => {
+      duplicateChannel(id);
+      if (row.description) duplicateDescription(id);
+    });
     const messages = new Map();
     for (const row of read('/teams/' + teamId + '/channels/getAllMessages')) {
       teamsCheck(row.channelIdentity?.teamId === teamId && graphId(row.channelIdentity?.channelId), 'Graph channel message has no matching team/channel identity');
@@ -112,7 +118,7 @@ export function inspectTeamsExport(bytes) {
       const scope = teamId + ':' + id;
       const channelRoster = channel.membershipType === 'standard' ?
         {...members, members:members.members.map(member => ({...member,key:scope + ':' + member.userId}))} :
-        roster('/teams/' + teamId + '/channels/' + id + '/members', scope, 'membership', true);
+        roster('/teams/' + teamId + '/channels/' + id + '/members', scope, 'membership');
       rooms.push({kind:'channel', scope, id:teamsId('channel',teamId,id), name:channel.displayName,
         teamId, graphId:id, category:channel.membershipType, archived:team.isArchived === true || channel.isArchived === true,
         topic:channel.description ?? '', ...channelRoster, rows:messages.get(id) ?? [],
@@ -124,21 +130,7 @@ export function inspectTeamsExport(bytes) {
       unsupported:'graph-channel-metadata-not-supplied', missing:true});
   }
 
-  const chatRows = paths.filter(path => /^\/users\/[^/]+\/chats$/.test(path)).flatMap(path => {
-    teamsCheck(directory.has(path.split('/')[2]), 'chat listing refers to a missing directory user');
-    return read(path);
-  });
-  const chats = unique(chatRows, row => row.id, duplicates('chat','chats'));
-  for (const [id, chat] of chats) {
-    const chatRoster = roster('/chats/' + id + '/members', id, 'membership', true);
-    const validType = ['oneOnOne','group'].includes(chat.chatType);
-    const requiredSize = chat.chatType === 'oneOnOne' ? chatRoster.members.length === 2 : chatRoster.members.length >= 2;
-    rooms.push({kind:'chat', scope:id, id:teamsId('chat',id), graphId:id,
-      name:chat.topic || (chat.chatType === 'oneOnOne' ? 'Direct conversation' : 'Group conversation'),
-      category:chat.chatType, archived:false, topic:'', ...chatRoster,
-      rows:read('/chats/' + id + '/messages'), unsupported:chat.tenantId !== tenantId ? 'chat-tenant-unverified' :
-        !validType ? 'meeting-or-unknown-chat-audience' : chat.isHiddenForAllMembers === true ? 'hidden-source-chat' : !requiredSize ? 'graph-chat-roster-size-invalid' : null});
-  }
+  for (const room of readChats({paths,read,directory,tenantId,roster,unique,duplicates})) rooms.push(room);
   assertConsumed();
 
   const candidates = [];
@@ -190,13 +182,19 @@ export function prepareTeamsCapture(source, admitted) {
       ...(person ? {profile:{email:person.email}} : {})}});
   };
   for (const room of rooms) {
+    const owners = room.members.filter(m => m.owner).map(m => m.userId).sort();
+    const manager = room.kind === 'channel' && owners.length ? teamsId('user',tenantId,owners[0]) : null;
     const members = room.members.map(m => associations.get(m.userId)).filter(Boolean).sort();
-    const history = room.kind === 'chat' && room.category === 'group' ? room.members.map(m => m.history) : [];
-    const cutoff = history.every(Boolean) ? history.map(time => time === '0001-01-01T00:00:00Z' ? '0.0000000' : graphTime(time,7)).sort(compareSourceTimestamps).at(-1) : null;
+    const history = room.kind === 'chat' ? room.members.map(m => m.history) : room.members.map(m => m.history).filter(Boolean);
+    const cutoff = history.every(Boolean) ? history.map(time => /^0001-01-01T00:00:00(?:\.0{1,7})?(?:Z|\+00:00)$/.test(time) ? '0.0000000' : graphTime(time,7)).sort(compareSourceTimestamps).at(-1) : null;
     const reason = room.unsupported || room.reason || (members.length > (room.kind === 'chat' ? 50 : 1000) || members.length !== room.members.length || new Set(members).size !== members.length ? 'audience-not-exactly-admitted' : null) ||
+      (room.kind === 'channel' && !manager ? 'source-channel-owner-unavailable' : null) ||
       (history.length && !cutoff ? 'chat-history-start-not-supplied' : null) ||
       (typeof room.name !== 'string' || !room.name.trim() || room.name.length > 80 || !room.name.isWellFormed() ? 'conversation-name-not-representable' : null);
     if (!room.missing) mark(room.kind,room.scope,reason);
+    if (room.kind === 'channel') {
+      for (const [i,id] of owners.entries()) mark('channelOwner',room.scope+':'+id,reason || (i ? 'nook-has-one-channel-manager' : null));
+    }
     for (const member of room.members) mark('membership',member.key,reason);
     if (!reason) {
       const sourceMembers = room.members.map(m => teamsId('user',tenantId,m.userId));
@@ -205,29 +203,40 @@ export function prepareTeamsCapture(source, admitted) {
       if (room.topic) mark('channelDescription',room.scope,topic === null ? 'channel-description-not-representable' : null);
       channels.push({sourceId:room.id, name:room.name, members, guestMembers:[],
         sourceRecord:{id:room.id, visibility:room.kind === 'channel' ? 'private' : room.category === 'oneOnOne' ? 'dm' : 'group-dm', members:sourceMembers, nookSource:'teams',
-          teams:{tenantId,id:room.graphId,teamId:room.teamId ?? null,category:room.category,archived:room.archived,description:topic ?? ''}}});
+          teams:{tenantId,manager,id:room.graphId,teamId:room.teamId ?? null,category:room.category,archived:room.archived,description:topic ?? ''}}});
     }
     if (reason && room.topic) mark('channelDescription',room.scope,reason);
-    if (room.kind === 'chat') teamsCheck(room.rows.every(row => row.chatId === room.graphId), 'Graph message does not belong to the exported chat');
-    const rows = unique(room.rows, row => row.id, duplicate => {
-      const row = room.rows.find(row => row.id === duplicate);
-      const key = room.scope + ':' + duplicate + ':duplicate:' + entries.length;
+    // Graph scopes reply IDs to the parent thread. A root with the same
+    // opaque ID is a separate record. Never resolve a parent through a reply.
+    const roots = new Map(), rows = new Map(), withheld = new Map();
+    for (const row of room.rows) {
+      teamsCheck(graphId(row.id) && (row.replyToId == null || graphId(row.replyToId)), 'invalid Graph message ID');
+      teamsCheck(!('replies' in row || 'hostedContents' in row) && !Object.keys(row).some(k => k.endsWith('@odata.nextLink')),
+        'expanded Graph message collections require separate inventory');
+      const identity = teamsMessageId(row.id,row.replyToId);
+      if (!rows.has(identity)) {
+        rows.set(identity,row);
+        if (row.replyToId == null) roots.set(row.id,row);
+        continue;
+      }
+      teamsCheck(importDigest(rows.get(identity)) === importDigest(row),'conflicting Graph records for '+row.id);
+      const key = room.scope + ':' + identity + ':duplicate:' + entries.length;
       mark('message',key,'duplicate-graph-record');
       accountBlockedMessage(row,(kind,part,why) => mark(kind,key+':'+part,why),'duplicate-graph-record');
-    });
-    const withheld = new Map();
+    }
     for (const [id,row] of rows) {
       const unsupported = reason || (cutoff && compareSourceTimestamps(graphTime(row.createdDateTime,7),cutoff) < 0 ? 'before-common-chat-history-start' : null) ||
-        (row.messageType !== 'message' || row['@odata.type'] === '#microsoft.graph.targetedChatMessage' || row.visibleTo ? 'system-or-targeted-message' : null) ||
+        (row.policyViolation != null ? 'graph-message-policy-restriction' : null) ||
+        (row.messageType !== 'message' || row['@odata.type'] && row['@odata.type'] !== '#microsoft.graph.chatMessage' || row.visibleTo || row.recipient ? 'system-or-targeted-message' : null) ||
         (!source.actor(row.from) ? 'graph-message-author-unavailable' : null);
       if (unsupported) withheld.set(id,unsupported);
     }
     for (const [id,row] of rows) {
-      const key = room.scope + ':' + id, parent = rows.get(row.replyToId);
+      const key = room.scope + ':' + (row.replyToId == null ? '' : row.replyToId + ':') + row.id, parent = roots.get(row.replyToId);
       const omit = (kind,part,why) => mark(kind,key+':'+part,why);
       let ordinal=0;
       const note = (kind,why) => mark(kind,key+':'+ordinal++,why);
-      const why = withheld.get(id) || (row.replyToId != null && (!parent || parent.replyToId != null || withheld.has(row.replyToId)) ? 'thread-root-unavailable' : null);
+      const why = withheld.get(id) || (row.replyToId != null && (!parent || withheld.has(teamsMessageId(row.replyToId))) ? 'thread-root-unavailable' : null);
       if (why) {
         mark('message',key,why);
         accountBlockedMessage(row,omit,why);
@@ -240,9 +249,9 @@ export function prepareTeamsCapture(source, admitted) {
       mark('message',key);
       storeActor(user);
       for (const reaction of record.reactions) storeActor(reaction.users[0]);
-      const messageKey = id => tenantId+':'+room.id+':'+teamsId('message',id);
-      messages.push({key:messageKey(id),channel:room.id,sourceActor:user,sourceTimestamp:record.ts,
-        threadRoot:parent ? messageKey(parent.id) : null,body:record.text,sourceRecord:record,files:[]});
+      const prefix = tenantId+':'+room.id+':';
+      messages.push({key:prefix+id,channel:room.id,sourceActor:user,sourceTimestamp:record.ts,
+        threadRoot:parent ? prefix+teamsMessageId(parent.id) : null,body:record.text,sourceRecord:record,files:[]});
     }
   }
   const reconciliation = teamsReceipt(entries);

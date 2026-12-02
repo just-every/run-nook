@@ -1,6 +1,6 @@
 import {importDigest} from '../family/team-chat/import-capture.mjs';
 import {normalizedEmail} from './slack.mjs';
-import {graphGuid, graphId, graphTime, teamsCheck, teamsId} from './teams-pages.mjs';
+import {graphGuid, graphId, graphTime, teamsCheck, teamsId, teamsMessageId} from './teams-pages.mjs';
 
 export function assertTeamsCapture(capture, users) {
   const {digest,...value} = capture;
@@ -29,6 +29,7 @@ export function assertTeamsCapture(capture, users) {
     const category = teams.teamId === null ? ['oneOnOne','group'] : ['standard','private'];
     const visibility = teams.category === 'oneOnOne' ? 'dm' : teams.category === 'group' ? 'group-dm' : 'private';
     teamsCheck(expected === channel.sourceId && category.includes(teams.category) && record.visibility === visibility &&
+      (teams.teamId === null ? teams.manager === null : record.members.includes(teams.manager)) &&
       (teams.category !== 'oneOnOne' || channel.members.length === 2) && (teams.category !== 'group' || channel.members.length >= 2),
       'invalid Teams conversation binding');
   }
@@ -37,7 +38,7 @@ export function assertTeamsCapture(capture, users) {
   for (const message of messages.values()) {
     const record = message.sourceRecord, teams = record?.teams, parent = messages.get(message.threadRoot);
     teamsCheck(channels.has(message.channel) && actors.has(message.sourceActor) && record?.nookSource === 'teams' &&
-      graphId(teams?.id) && message.key === capture.namespace+':'+message.channel+':'+teamsId('message',teams.id) &&
+      graphId(teams?.id) && message.key === capture.namespace+':'+message.channel+':'+teamsMessageId(teams.id,teams.replyToId) &&
       record.ts === graphTime(teams.createdDateTime) && message.sourceTimestamp === record.ts &&
       (!teams.deletedDateTime || record.text === '' && !record.edited && !record.reactions.length) &&
       !message.files.length && !message.missingFiles &&

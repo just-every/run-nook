@@ -22,7 +22,13 @@ export async function uploadedCapture(env: DoorBindings, namespace: string, uplo
   }));
   if (chunks.length !== row.total_chunks || bytes.length !== row.total_bytes || sha256(bytes) !== row.bundle_sha256) fail(409, 'Source upload is incomplete or changed');
   const listed = sourceName(namespace)!;
-  return decodeDoorPacket(JSON.parse(bytes.toString('utf8')), listed.kind, listed.workspace, owner, users);
+  const value = decodeDoorPacket(JSON.parse(bytes.toString('utf8')), listed.kind, listed.workspace, owner, users);
+  if (listed.kind === 'teams' && !await env.DB.prepare(
+    'SELECT 1 FROM nook_teams_move_in WHERE tenant=? AND archive_digest=? AND capture_digest=?'
+  ).bind(value.capture.namespace,value.capture.archiveDigest,value.capture.digest).first()) {
+    fail(409,'Teams history must match the approved roster and file');
+  }
+  return value;
 }
 export async function refuseLegacyDuplicate(env: DoorBindings, value: DoorCapture) {
   const old = await env.DB.prepare(`SELECT 1 FROM nook_import_reviews r JOIN nook_imports j ON j.id=r.domain_job WHERE j.state='complete' AND json_extract(r.summary_json,'$.archiveDigest')=?

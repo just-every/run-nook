@@ -532,6 +532,12 @@
       "name": "0108_business_retired.sql",
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
       "sql": "-- Value-free tombstones of people erased from the installation: domain-separated SHA-256 digests of the roster\n-- address and the Business member id, with the invite number they had. Never a name, address or id.\nCREATE TABLE bs_retired (\n  digest TEXT PRIMARY KEY,\n  invite INTEGER NOT NULL CHECK(invite >= 0),\n  erasure_id TEXT NOT NULL\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0109_teams_move_in.sql",
+      "sha256": "724a17275c8910737b573d32a1133ff423bf30308cd9cfa10a4e4bce3d31b858",
+      "sql": "-- One reviewed move-in per source tenant. A retry must not re-admit a\n-- revoked identity or publish old history to a different roster.\nCREATE TABLE nook_teams_move_in (\n tenant TEXT PRIMARY KEY,\n archive_digest TEXT NOT NULL CHECK(length(archive_digest)=64),\n roster_digest TEXT NOT NULL CHECK(length(roster_digest)=64),\n capture_digest TEXT NOT NULL CHECK(length(capture_digest)=64)\n);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

@@ -22,7 +22,7 @@ function channelWrites(v: any): D1Sql[] {
         sql('INSERT INTO nook_members(conversation,user) SELECT ?,m.value FROM json_each(?) m WHERE NOT EXISTS(SELECT 1 FROM nook_erased_actors WHERE id=m.value) AND NOT EXISTS(SELECT 1 FROM nook_members present WHERE present.user=m.value AND present.conversation=?)',v.id,members,v.id),
         sql('DELETE FROM nook_dm_roster WHERE conversation=? AND (?<>\'dm\' OR user NOT IN (SELECT value FROM json_each(?)))',v.id,v.kind,members)
     ];
-    if (v.sourceRecord.nookSource === 'teams' && v.kind === 'private') result.push(sql(`INSERT INTO nook_channel_settings(conversation,manager,topic,archived) VALUES(?,?,?,?)
+    if (v.job.startsWith('teams-') && v.sourceRecord.nookSource === 'teams' && v.kind === 'private') result.push(sql(`INSERT INTO nook_channel_settings(conversation,manager,topic,archived) VALUES(?,?,?,?)
         ON CONFLICT(conversation) DO UPDATE SET manager=excluded.manager,topic=excluded.topic,archived=excluded.archived`,v.id,v.owner,v.sourceRecord.teams.description,v.sourceRecord.teams.archived?1:0));
     if(v.kind==='dm') result.push(sql('INSERT INTO nook_dm_roster(conversation,user) SELECT ?,m.value FROM json_each(?) m WHERE NOT EXISTS(SELECT 1 FROM nook_dm_roster present WHERE present.conversation=? AND present.user=m.value)',v.id,members,v.id));
     result.push(sql('DELETE FROM nook_guard WHERE id=?',guard));

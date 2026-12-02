@@ -49,7 +49,7 @@ export async function importDoor(request: Request, env: DoorBindings): Promise<R
     // Upload authority and namespace come from the session/grant and headers.
     // Captures may embed files: authenticate, then refuse restricted captures
     // before inputBody reads any bytes, until metadata-first admission exists.
-    const uploadAccess=action==='uploads'?await access(env,request,{},selectedSource):null;
+    const uploadAccess=['uploads','teams-people'].includes(action)?await access(env,request,{},selectedSource):null;
     const filePolicy=uploadAccess?await readFilePolicy(env.DB):null;
     if(filePolicy&&(filePolicy.max_bytes<DEFAULT_FILE_LIMIT||JSON.parse(filePolicy.blocked_json).length))throw new Fault(409,'Workspace file policy: history-import uploads are unavailable while size or extension restrictions are set');
     const input = await inputBody(request), admitted = uploadAccess??await access(env, request, input, selectedSource), listed = sourceName(admitted.namespace);
@@ -58,7 +58,7 @@ export async function importDoor(request: Request, env: DoorBindings): Promise<R
     auditActor=admitted.c?.uid??null;
     if (action === 'teams-people') {
       if (!admitted.c || listed.kind !== 'teams' || request.method !== 'POST') throw new Fault(403, 'Workspace owner required to admit a Teams roster');
-      return Response.json(await admitTeamsPeople(admitted.c, listed.workspace, input), {headers});
+      return Response.json(await admitTeamsPeople(admitted.c, listed.workspace, input, filePolicy!.version), {headers});
     }
     if (admitted.c) {
       const result = await ownerAction(env, admitted.c, action, input, listed.kind);

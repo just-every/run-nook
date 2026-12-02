@@ -13,7 +13,7 @@ export function htmlText(content, note) {
     if (node.nodeName === '#text') return node.value;
     if (!node.tagName) return (node.childNodes ?? []).map(walk).join('');
     const tag = node.tagName;
-    if (!structural.has(tag)) formatting = true;
+    if (!structural.has(tag) || node.attrs.some(attr => ['style','class'].includes(attr.name))) formatting = true;
     if (hidden.has(tag)) return '';
     if (tag === 'br') return '\n';
     const text = (node.childNodes ?? []).map(walk).join('');
@@ -44,7 +44,7 @@ export function teamsMessage(row, sourceActor, note, omit) {
   const attachments = graphList(row.attachments ?? [], 'invalid Graph attachments');
   const reactions = graphList(row.reactions ?? [], 'invalid Graph reactions');
   for (const [i, file] of attachments.entries()) omit('attachment', graphId(file.id) ? file.id + ':' + i : i,
-    deleted ? 'deleted-message-attachment' : 'graph-attachment-bytes-not-supplied');
+    deleted ? 'deleted-message-attachment' : file.content != null ? 'inline-attachment-content-not-representable' : 'graph-attachment-bytes-not-supplied');
   for (const [i] of graphList(row.mentions ?? [], 'invalid Graph mentions').entries()) omit('mention', i, 'live-mentions-are-not-imported');
   for (const [i] of graphList(row.messageHistory ?? [], 'invalid Graph message history').entries()) omit('messageHistory', i, 'graph-event-history-has-no-equivalent');
   if (changed) omit('editHistory', row.id, 'original-edit-body-not-supplied-by-graph');
@@ -52,6 +52,9 @@ export function teamsMessage(row, sourceActor, note, omit) {
     [{sourceId:graphId(file.id) ? file.id+':'+i : String(i),name:file.name,size:null}] : []);
   const body = row.body;
   teamsCheck(deleted || body && ['text', 'html'].includes(body.contentType) && typeof body.content === 'string' && body.content.isWellFormed(), 'invalid Graph message body');
+  if (deleted && body?.contentType === 'html' && typeof body.content === 'string') {
+    htmlText(body.content,kind => note(kind,'deleted-message-content'));
+  }
   const text = deleted ? '' : body.contentType === 'text' ? body.content : htmlText(body.content, note);
   const keptReactions = [];
   for (const [i, reaction] of reactions.entries()) {
@@ -66,6 +69,7 @@ export function teamsMessage(row, sourceActor, note, omit) {
   }
   return {type:'message', ts:created, text, reactions:keptReactions,
     ...(changed && !deleted ? {edited:{ts:changed}} : {}),
-    nookSource:'teams', teams:{unavailableFiles,id:row.id, replyToId:row.replyToId ?? null, createdDateTime:row.createdDateTime,
+    nookSource:'teams', teams:{unavailableFiles,authorName:row.from?.user?.displayName ?? row.from?.application?.displayName ?? row.from?.device?.displayName ?? null,id:row.id, replyToId:row.replyToId ?? null, createdDateTime:row.createdDateTime,
+      lastModifiedDateTime:row.lastModifiedDateTime ?? null,importance:row.importance ?? null,locale:row.locale ?? null,
       lastEditedDateTime:row.lastEditedDateTime ?? null, deletedDateTime:row.deletedDateTime ?? null, subject:deleted ? null : row.subject ?? null}};
 }
