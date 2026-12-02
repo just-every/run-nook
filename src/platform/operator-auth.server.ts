@@ -10,13 +10,18 @@ export {authBindings,developmentMail,acceptsRequest}
 export function operatorAuth(bindings:Bindings,mailRequest=false){return createConfiguredAuth(bindings,branding,businessSettings(bindings),mailRequest) as import('../base/modules/operator-auth/index.mjs').OperatorAuth}
 export async function authRoute(env:Bindings,request:Request){
  try{
-  if(new URL(request.url).pathname==='/auth/bootstrap'){
+  const path=new URL(request.url).pathname
+  if(path==='/auth/bootstrap'){
    // Signed admission is permanent. Refuse legacy bootstrap before its rate-limit writes.
    if(await env.DB.prepare('SELECT singleton FROM oc_owner_claims WHERE singleton=1').first())return Response.json({error:'already_initialized'},{status:409,headers:{'Cache-Control':'no-store'}})
   }
   const session=await operatorAuth(env).getSession(request)
   const audited={...env,DB:auditDatabase(env.DB,session?.operatorId??null)}
-  const mailRequest=request.method==='POST'&&['/auth/invite','/auth/magic-link','/auth/step-up'].includes(new URL(request.url).pathname)
-  return fontDocumentResponse(await createAuthHandler(operatorAuth(audited,mailRequest))(request))
+  const mailRequest=request.method==='POST'&&['/auth/invite','/auth/magic-link','/auth/step-up'].includes(path)
+  const auth=operatorAuth(audited,mailRequest)
+  // Base's confirmation and refusal pages render the handler's presentation.
+  const document=['/auth/confirm','/auth/owner-signin','/auth/settings/identity','/auth/settings/business'].includes(path)
+  const handler=document&&auth.publicPresentation ? {...auth,presentation:await auth.publicPresentation()} : auth
+  return fontDocumentResponse(await createAuthHandler(handler)(request))
  }catch(error){return Response.json({error:error instanceof AuthError?error.code:'auth_unavailable'},{status:error instanceof AuthError?error.status:503,headers:{'Cache-Control':'no-store'}})}
 }

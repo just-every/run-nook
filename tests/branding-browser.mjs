@@ -31,6 +31,11 @@ export async function brandingBrowser({origin,owner,member,sql,request}){
    await expect(page).toHaveTitle(name)
    await page.goto(origin+'/signin')
    await expect(page.getByRole('heading',{name:`Sign in to ${name}`,exact:true})).toBeVisible()
+   for(const path of ['/auth/confirm','/auth/owner-signin']){
+    const response=await page.goto(origin+path)
+    assert.equal(response.status(),400)
+    await expect(page.locator('.brand [data-rer-name]')).toHaveText(name)
+   }
    await page.goto(origin+'/docs')
    await expect(page).toHaveTitle(`${name} docs`)
    await expect(page.locator('.site-brand')).toHaveAccessibleName(name)

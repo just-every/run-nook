@@ -28,12 +28,16 @@ async function checkWorkspaceBranding(origin,name){
     await page.getByRole('link',{name:'Sign in as NativeOwner',exact:true}).click()
     if(new URL(page.url()).pathname==='/setup'){
      await page.getByRole('checkbox').check()
-     await page.getByRole('button',{name:'Finish setup'}).click()
+     await Promise.all([
+      page.waitForURL(url=>url.pathname==='/app',{waitUntil:'commit',timeout:90_000}),
+      page.getByRole('button',{name:'Finish setup'}).click({noWaitAfter:true}),
+     ])
     }
-    await page.goto(origin+'/app?view=you')
+    await page.goto(origin+'/app?view=you',{waitUntil:'domcontentloaded',timeout:90_000})
     await expect(page.locator('.workspace-brand')).toHaveAttribute('aria-label',name+' home')
     await expect(page.locator('.workspace-brand [data-rer-name]')).toHaveText(name)
-    await expect(page.locator('.workspaces-section [aria-current] strong')).toContainText(name)
+    // This entry is written after hydration. The guided dev server compiles its client on first visit.
+    await expect(page.locator('.workspaces-section [aria-current] strong')).toContainText(name,{timeout:90_000})
     await expect(page.getByRole('region',{name:'Push notifications',exact:true})).toContainText('Install '+name)
     await expect.poll(async()=> (await page.title()).replace(/ Dev$/,'')).toBe('You · '+name)
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`the workspace fits at ${width}px`)

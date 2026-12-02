@@ -7165,7 +7165,7 @@
       "executable": false
     },
     "src/platform/operator-auth.server.ts": {
-      "sha256": "30f8647d82215d11666efdd18ff00763a6df115684d378011b16888c7c64e379",
+      "sha256": "c482e1a7b8f6f325126d7dc7d544b42dd8d6bd857d7acbc8525e7d68492c7e6f",
       "executable": false
     },
     "src/platform/owner-claim.server.ts": {
@@ -8117,7 +8117,7 @@
       "executable": false
     },
     "tests/branding-browser.mjs": {
-      "sha256": "91138e338213ac9ed554d7ade0ba99dc514ae23e0858db44657b7d28fd19cd79",
+      "sha256": "de2c23ce2facd4f51de2a7120509aa3333e2bdfc1ec7f890b369bd153c84f24b",
       "executable": false
     },
     "tests/broadcast-browser.mjs": {
@@ -8309,7 +8309,7 @@
       "executable": false
     },
     "tests/installer-workflow.mjs": {
-      "sha256": "6d0445081330fa7481ccf44d212bf0917f5d7f69cd6ccc2a3fdada2f066873d6",
+      "sha256": "30352f283b79946cb5a2c1aa2565131f1dee1966cd0fa81f7e69fe749916ac44",
       "executable": false
     },
     "tests/integration-tokens-browser.mjs": {
