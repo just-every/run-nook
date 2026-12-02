@@ -13,7 +13,9 @@ without production mail credentials; local entry uses the checkout's dev session
 `setup` generates `SESSION_SECRET` and `SETUP_TOKEN`, takes the explicit
 `OWNER_EMAIL`, and saves `AUTH_ORIGIN`, `AUTH_LOCAL`, `MAIL_PROVIDER` and
 `MAIL_FROM` in owner-only `.dev.vars`. A rerun keeps those bytes and the owner;
-a different owner or origin refuses with exit 4. Never print `.dev.vars` or put
+a different owner or origin refuses with exit 4. Once a workspace has an owner,
+setup also preserves its existing `src/branding.json`. Edit that file to change
+a claimed workspace’s name or accent. Never print `.dev.vars` or put
 its values in a report. `rer dev` prints a private `RER_OPEN` link that admits
 this browser using the checkout's dev key (`.rer/local/dev-key.env`) and opens a
 local owner session. Finish `/setup` first; its confirmation is stored in D1
@@ -189,7 +191,8 @@ at the original binding filename.
 ## Restoring a local archive
 
 Run these steps from the destination checkout after `rer import`. Keep it
-stopped until recovery and replacement are complete. If you already tried
+stopped until recovery and replacement are complete. Setup refuses an archive
+with unrecovered actors before writing workspace branding. If you already tried
 `rer dev` and saw `HTTP 409 (identity_recovery_required)`, stop it and continue
 here; importing content deliberately does not authorize a new owner.
 

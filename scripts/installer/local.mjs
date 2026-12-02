@@ -19,8 +19,9 @@ const operator=operatorInstaller({database:'DB',features,async prepare({root,inp
  if(saved.OWNER_EMAIL&&input.OWNER_EMAIL&&saved.OWNER_EMAIL.toLowerCase()!==input.OWNER_EMAIL.toLowerCase()){
   store.report('The existing owner must be kept. Use the existing mailbox, or follow OPERATIONS.md offline identity recovery.');throw refuse('Preserve the stopped identity store and follow the documented explicit recovery before setup.');
  }
- // Export and import call prepare without branding answers; preserve the saved source bytes.
- if(input.WORKSPACE_NAME===undefined&&input.PRIMARY_COLOR===undefined)return;
+ // Setup can supply default answers when upgrading or restoring a claimed workspace.
+ // Only first setup publishes branding answers to the source file.
+ if(owner?.length||(input.WORKSPACE_NAME===undefined&&input.PRIMARY_COLOR===undefined))return;
  await writeFile(join(root,'src/branding.json'),JSON.stringify({name:saved.WORKSPACE_NAME??input.WORKSPACE_NAME??'Nook',primaryColor:migrateAccent(saved.PRIMARY_COLOR??input.PRIMARY_COLOR??brandAccent)},null,2)+'\n');
 }});
 // Nook keeps its migrations in migrations/, rather than Base's migrations/core/.

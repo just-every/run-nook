@@ -1629,7 +1629,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "60dc3e9893d9215d52cdef3d6e0803943dba0065ccf632e79d902b9b79fcbae0",
+      "sha256": "bca6e3ee4b0aae86d2415eb9f100e651005a0ad791a56a62939d736ae1f9c339",
       "executable": false
     },
     "owner-deployment.json": {
@@ -2533,7 +2533,7 @@
       "executable": false
     },
     "scripts/installer/local.mjs": {
-      "sha256": "d892139d6eca77859ca58538cede8e03dd5a18a93cf3e4daef12bea3cb53d74f",
+      "sha256": "3822162342c50c3909c2b681852131bc5e762b47734687bd1ce51807b8a72b9f",
       "executable": false
     },
     "scripts/installer/seed.mjs": {
@@ -2569,7 +2569,7 @@
       "executable": false
     },
     "scripts/local/prerequisites.mjs": {
-      "sha256": "532f9dbeea2652e26056b97ecf54a4694826a1475e8cda3bab7daf5210ec5d1a",
+      "sha256": "d4ff16e8cd5ac227ee0cceeeeafbca4649ed6f8c6ff612dbd68755f1a7b25c9e",
       "executable": false
     },
     "scripts/local/remote-export.mjs": {
@@ -8481,7 +8481,7 @@
       "executable": false
     },
     "tests/persistence.test.mjs": {
-      "sha256": "a334b2cc64e38296aa03ef62194422ca95cc727b02c2e141fc9c8328e5828eb3",
+      "sha256": "b4ce63932a451dba6b879747a07ce7ea9a7c4843dcde13f734aef8a1f6e7c624",
       "executable": false
     },
     "tests/personal-browser.mjs": {
