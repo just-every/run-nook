@@ -225,11 +225,15 @@ It prints a private link that works once for the recorded owner and expires
 within 15 minutes. Open it immediately and keep it private. Use the same
 `--environment NAME` if you deployed a named environment.
 
-To update to newer source, run `git pull --ff-only`
-and then `rer deploy` again; to remove the deployment, run
-`rer deploy --remove --yes`. The commands are in
-[Updating and deploying](docs/updating.md). `rer release --repo . --output DIR --dry-run`
-runs the Base release checks, including the publication scan.
+To update to newer source, run `git pull --ff-only` and then
+`rer deploy --answers FILE` with your private company answers. If the name was
+saved only in the deployed Worker, include it once per checkout and deployment
+environment with all public contacts you want to keep. See
+[Updating and deploying](docs/updating.md#update-to-newer-nook-source).
+
+To remove the deployment, run `rer deploy --remove --yes`.
+`rer release --repo . --output DIR --dry-run` runs the Base release checks,
+including the publication scan.
 
 ## Update a local Nook
 

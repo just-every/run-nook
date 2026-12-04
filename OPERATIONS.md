@@ -73,16 +73,18 @@ deploy no longer declares it, and the runtime runs without it once an owner exis
 With mail off, the owner runs `rer signin` from the deployment checkout using
 the same Cloudflare credentials and environment. With mail on, the owner can
 sign in by email. `rer deploy --remove --yes` deletes what the deploy created
-for the environment. Update with `git pull --ff-only` then `rer deploy`, keeping
-the same mail mode. Production auth requires the exact HTTPS origin,
+for the environment. Update with `git pull --ff-only` then
+`rer deploy --answers FILE`, keeping the same mail mode. Production auth requires the exact HTTPS origin,
 `AUTH_LOCAL=false` and Cloudflare's `CF-Connecting-IP`.
 
-For an installation deployed before Nook retained the company name, supply its
-existing `company.name` once in a private file passed to `rer deploy --answers FILE`
-for that environment. Include all public contacts the installation should keep.
-A successful deployment or dry run remembers the supplied name in this checkout
-for that environment. Later contact updates can omit the name. Omitted contacts
-are withdrawn.
+If the company name was saved only in an older deployed Worker, supply its
+existing `company.name` once per checkout and deployment environment in the
+private file used by `rer deploy --answers FILE`. Include all public contacts
+the installation should keep. A successful deployment or dry run retains the
+supplied name for that checkout and environment. Later contact updates there can
+omit the name when they use `rer deploy --answers FILE`. Omitted contacts are
+withdrawn. Bare `rer deploy` bypasses the retained name and builds from the
+checkout's branding. See [Updating and deploying](docs/updating.md#update-to-newer-nook-source).
 
 `rer smoke` uses the configured sender for the owner-mail check. A production
 relay requires a verified owner mailbox or completed installation identity claim.

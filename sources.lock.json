@@ -645,7 +645,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "eb19d8c07adcbed57eb891f0a9492da20a51168d5b3bec82d35306923bd2a531",
+      "sha256": "97528fb04a3177f5de78a9d8d7756649481b44efc441747a04732bb439fc37e9",
       "executable": false
     },
     "CLAUDE.md": {
@@ -781,7 +781,7 @@
       "executable": false
     },
     "docs/updating.md": {
-      "sha256": "1d17d8851a2ec182a31ba2a3cf942574f2e72db2797b63a0c6182d7d5dd21286",
+      "sha256": "970abc805ef1e6c87900995ffd45152c92a5e78b76a969f6b5441f09a7a45a56",
       "executable": false
     },
     "docs/verify.md": {
@@ -1637,7 +1637,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "8babb374f1b46203fa8e409a4f3b79a44f5915dccef69607ca1bc908af5d27cb",
+      "sha256": "3f0b0fab70afb0e4f0dd3dc63b5fed46eda5f8a68647d02712cef37841bf1775",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1709,7 +1709,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "1ffba67ee536dcc7eababb1e0af4527db09fa077374585ed645d513073a61bef",
+      "sha256": "81d1763f70b8aa1ad478889e95b0436ac6ac0bcef00a574d045277df6211f596",
       "executable": false
     },
     "release-history/0.4.0.json": {
@@ -1729,7 +1729,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "2acc497da03c36a1b8d39f70789015bdf3bacab1c2991cbd1b9cf3fb6cf37d0f",
+      "sha256": "9d907a49f34d347e8189a475f759db95f29c4d067175d934ee02c0123328a3f5",
       "executable": false
     },
     "rer-project.json": {

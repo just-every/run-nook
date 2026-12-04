@@ -92,10 +92,24 @@ Nook's source is public at https://github.com/just-every/run-nook. To move a dep
 
 ```sh
 git pull --ff-only
-CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… rer deploy
+CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… rer deploy --answers FILE
 ```
 
-`--ff-only` refuses rather than merging when your checkout has its own commits; private settings, `.rer/` and `exports/` are not tracked and stay as they are. If the new source pins a different `rer`, `rer deploy` installs it first. Use the same Cloudflare account, and the same `--environment NAME` if the first deploy used one. Keep `MAIL_PROVIDER=none` in the environment when updating a mail-off deployment. For SendGrid, keep the existing mail configuration available when deploying. To update a workspace from Nook 0.3.0 or earlier with SendGrid enabled, supply `MAIL_FROM` and `SENDGRID_API_KEY` so rer can also bind the shared `MAIL_API_KEY`.
+If your company name was saved only in the deployed Worker, supply its existing `company.name` once per checkout and deployment environment. Use a private JSON answers file (mode 0600) and include all public contact fields you want to keep. For example, `FILE` can contain:
+
+```json
+{
+  "company": {
+    "name": "Alder & Wren Workshop",
+    "email": "contact@alder-wren.example",
+    "website": "https://alder-wren.example/"
+  }
+}
+```
+
+Use the same checkout and environment for later contact updates with `rer deploy --answers FILE`. Those answers may omit the name. Include the full set of contacts you want visitors to see, since omitted contacts are withdrawn. Bare `rer deploy` bypasses the retained name and builds with the checkout's branding.
+
+`--ff-only` refuses rather than merging when your checkout has its own commits; private settings, `.rer/` and `exports/` are not tracked and stay as they are. If the new source pins a different `rer`, `rer deploy` installs it first. Use the same Cloudflare account, and pass the same `--environment NAME` to `rer deploy --answers FILE` if the first deploy used one. Keep `MAIL_PROVIDER=none` in the environment when updating a mail-off deployment. For SendGrid, keep the existing mail configuration available when deploying. To update a workspace from Nook 0.3.0 or earlier with SendGrid enabled, supply `MAIL_FROM` and `SENDGRID_API_KEY` so rer can also bind the shared `MAIL_API_KEY`.
 
 Migrations only add to the database, so the existing workspace keeps its data, sessions and settings. If the deploy fails, nothing is removed: fix the cause and run the same deploy again.
 
