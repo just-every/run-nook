@@ -1,72 +1,88 @@
-# Nook agent guide
+# Nook: agent instructions
 
-## Run it locally
+Nook is a Run Edit Run seed at just-every/run-nook with the run site run-nook.com.
+Run commands from the seed root. Use the exact `@runeditrun/rer` version in
+`package.json` for package-mode seeds. For example, run
+`npx -y --cache .rer-home/npm @runeditrun/rer@PIN dev` with the recorded pin.
 
-Start the app in any checkout with `rer dev` (install `rer` once with
-`npx -y @runeditrun/rer cli install`). Nook runs in package mode: `rer` runs the
-exact `@runeditrun/rer` devDependency this checkout pins, with the Node and pnpm
-versions it declares.
+## Launch for review
 
-```sh
-rer dev          # installs, sets up a placeholder local owner on first launch, opens signed in through RER_OPEN (lands on /setup first); --as admin|member|guest|signed-out; --login uses the same automatic entry
-rer setup --owner-email you@example.com   # optional: a real local owner; stop dev first, keeps the owner ID and data
-rer verify
-rer reset --yes
-rer export --output exports/nook.rer
-rer import --input exports/nook.rer --yes
-rer deploy --dry-run
-```
+Run `rer dev` for a local look. It sets up a fresh checkout on its own.
+Share the ready address and keep `RER_OPEN`, a sign-in credential, private to
+the owner. Stop with `rer dev --stop` before building or verifying.
 
-`rer describe` lists every other command and flag.
+## Set up for a company
 
-Mail settings (mail.sender's answer or the company's own provider) go only in an
-owned mode-0600 `--env-file`, never in `owner-deployment.json`: see OPERATIONS.md.
+Run `rer install`, then `rer setup --answers PATH --non-interactive` with
+a private mode-0600 JSON file keyed by `rer-setup.json`. Use the company's
+approved details and owner mailbox. Keep answers, credentials and sign-in
+links out of Git and logs. Use `rer dev` to check setup and sign-in locally.
+Follow [bring-it-up](https://github.com/runeditrun/agent-harness/blob/main/skills/bring-it-up/SKILL.md)
+for handover and owner approvals.
 
-## Working on Nook
+## Change, deploy and prove
 
-Read README.md, CONTRACT.md, OPERATIONS.md and ACCEPTANCE.md first. Nook is a
-team workspace: every private read and write checks the caller's current session
-and current conversation membership on the server, and owner or admin roles never
-open another person's DMs. Decisions keep their version history; a commitment is
-accepted only by its assignee; imported history never creates unread, attention
-or accepted work.
+Read `CONTRACT.md` and the seed notes below. Change the UI, rules, schema or
+infrastructure to meet the company’s requirements. Run typecheck, the affected
+journeys and `rer build`. Use the owner-approved account and settings for
+`rer deploy`. After an authorized deployment, run `rer smoke` against that
+environment and check the declared job and its cleanup. Use synthetic records
+and local mail sinks during development. The owner handles provider sign-in
+and payments.
+
+## Take an update
+
+Follow [take-update](https://github.com/runeditrun/agent-harness/blob/main/skills/take-update/SKILL.md)
+to merge the release tag and rehearse schema changes on restored data.
+For a rer pin move, run `node /path/to/base/foundation/pin-move.mjs --to VERSION`
+from the seed root. Review the reported migrations and run the door tests.
+Regenerate the edition source lock after the last source or documentation change.
+
+## Agent door and data
+
+Keep the shared [agent door](https://github.com/runeditrun/base/blob/main/modules/agent-door/ADOPTING.md)
+and its declared conformance journey current with the rer pin. Enforce live
+authority, scoped grants and consent at the server. Require native human
+approval when the door declares it. Preserve audit and erasure guarantees.
+
+Keep applied migrations byte-for-byte and put schema changes in new numbered
+files. Back up before destructive work and rehearse restore in an empty
+destination. Use the product’s signed-in move-in flow to review and reconcile
+incoming records. Keep exports private and follow
+[backup-and-restore](https://github.com/runeditrun/agent-harness/blob/main/skills/backup-and-restore/SKILL.md).
+List new Markdown in `docs/site.json` as a page or GitHub-only file.
+
+<!-- The sections above are Base's, regenerated from Base's foundation/template/AGENTS.md. Everything below is this seed's own and is kept as it is. -->
+
+## Work on Nook
+
+Read [README.md](README.md), [CONTRACT.md](CONTRACT.md),
+[OPERATIONS.md](OPERATIONS.md) and [ACCEPTANCE.md](ACCEPTANCE.md).
+Nook is the `team-workspace` catalogue seed and the `nook` agent surface.
+Use `OWNER_EMAIL` and the `company` object for setup. The public home uses
+the company name and public links. Optional `about` and `offers` go into
+the staff welcome in `#welcome`. Always confirm the owner at `/setup`.
+Use an owned mode-0600 deploy env file for mail settings, as in OPERATIONS.md.
 
 Keep product policy in `src/family/team-chat`, sign-in and D1 access in
-`src/platform` and routing in `src/server.ts`. Files under `scripts/edition-authoring`, `src/base` and the other
-paths in `base-copies.json` are byte-exact Base copies: change them only by
-refreshing from Base, never by local edits. Migrations are additive; never edit
-one that has shipped. After an intentional source change run
-`node scripts/edition-authoring/cli.mjs lock`. The CLI and installer come from the exact `@runeditrun/rer` devDependency.
-To update them, pin a published package version and refresh the lockfile. Refresh
-individual runtime copies from the reviewed Base commit, record them with
-`record-base`, then run `verify-base` and `lock`.
-Copy no Base tests. `migrations/0005_operator_auth.sql` is an applied migration kept as shipped (it is not a Base copy):
-Base's later operator-auth schema changes arrive as new numbered migrations, like `0015_dev_sessions.sql`. Nook's look on the installer, `/setup` and the sign-in confirmation page is `public/rer-theme.css` (tokens and Nook Display/Nook Text fonts; `src/theme.ts` and the installer descriptor point at it). Nook owns its fonts and favicon: `public/fonts/fonts.css`, `public/favicon.svg` and `src/base/font-head.ts`
-(not a Base copy) link the fonts and the icon once from the root head, the native sign-in documents and the
-first-run page; Base's Outfit default does not apply. Base copies import the names `fontHead` and `fontLinks`
-from that file, so they keep their names although the list carries the icon link too.
+`src/platform`, and HTTP routing in `src/server.ts`. Every private read
+and write checks the current session and conversation membership. Owners
+and admins have no special access to another person's DM. Decisions keep
+version history and only the assignee can accept a commitment. Imported
+history creates no unread work, Attention, or notifications.
 
-User guides live in `docs/` and are published at `/docs`.
-Add a guide in `docs/site.json` with its Markdown source and navigation label; give every unpublished root Markdown file a reason under `githubOnly`.
+Refresh the paths in `base-copies.json` from Base. Keep Nook's theme in
+`public/rer-theme.css` and its fonts and icon in the existing `public/`
+assets and `src/base/font-head.ts`. Dev identity lives in `src/server.dev.ts`
+and `src/dev/`. Open the private `RER_OPEN` link before using the local
+persona routes. Invite real addresses only on an authorized hosted install.
 
-Local sign-in is a dev session behind this checkout's dev key (`rer dev` opens signed in; the
-personas live in `src/dev/personas.ts` and are admitted by `src/dev/admit.server.ts`; only
-`src/server.dev.ts` loads the dev layer, never `src/server.ts`, and `rer build` refuses output that
-contains it). Open `RER_OPEN` as the owner first and finish `/setup`. In that
-same browser, `/auth/dev/enter?as=member` creates `member@dev.localhost`; return via
-`/auth/dev/enter?as=owner` to grant channel access through the channel’s **Details** control, then re-enter
-as the member. `admin` and `guest` also have local personas. Arbitrary email
-invitations are for hosted installations. Local development sends and stores no
-mail and has no mail viewer. Never commit `.dev.vars`,
-`.rer/`, `.seed/`, `.wrangler/`, archives or production secrets, and never print
-their values. Deploys, provider calls and publication need the owner's approval.
-Tests use isolated synthetic workspaces; do not weaken an assertion to make a
-change pass.
-
-## Contract regeneration
+After contract changes regenerate the acceptance views, run
+`node src/base/contract-docs.mjs check`, and then run
+`node scripts/edition-authoring/cli.mjs lock` after staging source changes.
+Regenerate the tool inventory in `docs/agents.md` with
+`pnpm integration:generate` when `agent-surface.json` changes.
+Use isolated synthetic workspaces for tests. Keep `.dev.vars`, `.rer/`,
+`.seed/`, `.wrangler/`, archives and credentials private.
 
 Lander-Regenerate: node src/base/contract-docs.mjs write
-
-Lander-Regenerate: node scripts/edition-authoring/cli.mjs lock
-
-Run `node src/base/contract-docs.mjs check` after generation, then the source-lock check. CONTRACT.md owns acceptance text and status; never resolve the generated views by hand.

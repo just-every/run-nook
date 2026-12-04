@@ -2206,37 +2206,29 @@
       "file": "CONTRACT.md",
       "line": 339,
       "text": "CT policy ruling, 26 October 2026: When an app targets another app identity\u2019s message within its granted conversation, chat.delete returns ok:false with cant_delete_message; chat.update returns ok:false with cant_update_message. The refusal changes no message. This corrects the deletion error name only; current grants, app identity, membership, revocation and posting controls remain unchanged.",
-      "to": "rulings",
-      "ids": [
-        "RL-4"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
       "line": 341,
       "text": "CT policy ruling, 26 October 2026: On an accepted Web API message whose formatting Nook cannot render, response_metadata.warnings contains unsupported_formatting as a Nook-specific extension, not a Slack-defined warning code. The payload\u2019s text fallback and the existing visible-notice requirement remain mandatory. Compatibility documentation classifies this behavior as degraded and identifies the extension explicitly. It establishes no Slack validation equivalence. Gap: the complete contracted Block Kit subset, exhaustive method, event, field and block matrix, and real SDK behavior remain unproved where existing evidence is absent.",
-      "to": "rulings",
-      "ids": [
-        "RL-5"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
       "line": 343,
       "text": "CT policy ruling, 26 October 2026: Pending Slack ID mapping, auth.test retains team as the Nook branding display name and team_id as the request URL\u2019s host, including a nondefault port. These are explicitly degraded native metadata: team is not proof of a customer-specific workspace name, and team_id is an origin-local locator, not a Slack workspace ID or a durable installation identifier across host changes. The returned user_id and bot_id identify the existing approved app-name and channel pair, not mapped Slack identities or a person. Compatibility documentation discloses these limits; clients requiring Slack identifier semantics remain unsupported. Gap: stable Slack-style identity mapping and imported Slack ID resolution remain required in NOOK-063 with NOOK-041 and are not satisfied by a hostname or native approval ID.",
-      "to": "rulings",
-      "ids": [
-        "RL-6"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
       "line": 345,
       "text": "CT policy ruling, 26 October 2026: Web API application-level failures return HTTP 200 with ok:false and the applicable error, including unknown_method for unavailable methods. A rate refusal returns HTTP 429 with ok:false, error ratelimited and Retry-After in seconds. HTTP 200 does not imply application success, and unknown_method does not satisfy any required method. This convention does not alter incoming-webhook status behavior, grant authority, authorize effects on refusal or waive any required Web API, event or app journey.",
-      "to": "rulings",
-      "ids": [
-        "RL-7"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
@@ -2930,10 +2922,8 @@
       "file": "CONTRACT.md",
       "line": 477,
       "text": "Ruled default APPROVED by ct, 22 October 2026 22:10Z: recheck the approving session, access generation, source, owner policy and each destination at delivery; a refused destination sends nothing and the member sees which destination was refused and why; the still-authorized subset commits atomically through NOOK-067 inside NOOK-034's occurrence transaction; never silently downgrade Show message; restores pause schedules and discard approving-session authority; no second scheduler. Native desktop, iOS and Android clients inherit the forward action through the same door when NOOK-021 ships; responsive web at 1440 and 390 is the acceptance. External shared forwarding remains NOOK-083/031. Pending forwards use the existing schedule payload and occurrence ledger; no source body or file snapshot is kept before delivery. Restore pauses the schedule and removes its approving session ID. Source erasure cancels and strips its held request; sender erasure removes it.",
-      "to": "rulings",
-      "ids": [
-        "RL-2"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
@@ -2984,10 +2974,8 @@
       "file": "CONTRACT.md",
       "line": 487,
       "text": "Ruled default APPROVED with riders by ct, 22 October 2026 22:15Z: off until the member approves their own daily or weekly in-app or email-link digest; an owner cannot opt anyone else in; access and quiet time are recomputed at delivery; one bounded NOOK-035/036 provider path (8 passages / 32 KiB); next-run cancel and opt-out (an already-delivering occurrence may finish); skipped, never queued and with no retry row, when the shared NOOK-036 daily cap is spent; no digest or answer cache and no embeddings; restored schedules disabled; a body-free NOOK-051 audit row for the member's own enable/disable. Shared and external channels are excluded entirely until NOOK-031 exists (NOOK-035's rule wins over the first sentence's shared-channel phrase). Cap and provider failures are visible to the recipient only, as a reason class with no content, as NOOK-014 does for undelivered email. Member erasure removes the member's schedules and any in-flight occurrence; archives carry no digest schedule state that restores enabled. Corrections and dismissals follow NOOK-035: private, attributed and erased with the member. NOOK-051 inherits digest-schedule enable/disable kinds `digest.enable` and `digest.disable` in the same batch. Gap:",
-      "to": "rulings",
-      "ids": [
-        "RL-3"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
@@ -3146,10 +3134,8 @@
       "file": "CONTRACT.md",
       "line": 511,
       "text": "Ruled default APPROVED by ct, 22 October 2026 21:55Z: app identity is the exact owner/admin-approved (app name, channel) pair read from immutable approval rows, never token text or a client claim; after replacement approval the replacement token may edit earlier posts of that same pair under current authority; no other pair and no revoked token can; a post into a channel the pair can no longer reach is refused; each edit is attributed to the app identity in the existing audit; no new identity table. No new durable category",
-      "to": "rulings",
-      "ids": [
-        "RL-1"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
@@ -3708,10 +3694,8 @@
       "line": 580,
       "cell": "gap",
       "text": "ct ruling applied: team leaders are current full-member channel managers, owners and admins, only over conversations they can currently read. Unreadable private channels, DMs and group DMs form one anonymous bucket, suppressed below five conversations in JSON, the page and CSV; other activity, storage and delivery figures cover readable conversations only.",
-      "to": "rulings",
-      "ids": [
-        "RL-9"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
@@ -4254,10 +4238,8 @@
       "line": 617,
       "cell": "gap",
       "text": "Ruled default APPROVED with riders by ct, 22 October 2026 22:15Z: off until the member approves their own daily or weekly in-app or email-link digest; an owner cannot opt anyone else in; access and quiet time are recomputed at delivery; one bounded NOOK-035/036 provider path (8 passages / 32 KiB); next-run cancel and opt-out (an already-delivering occurrence may finish); skipped, never queued and with no retry row, when the shared NOOK-036 daily cap is spent; no digest or answer cache and no embeddings; restored schedules disabled; a body-free NOOK-051 audit row for the member's own enable/disable. Shared and external channels are excluded entirely until NOOK-031 exists (NOOK-035's rule wins over the first sentence's shared-channel phrase). Cap and provider failures are visible to the recipient only, as a reason class with no content, as NOOK-014 does for undelivered email. Member erasure removes the member's schedules and any in-flight occurrence; archives carry no digest schedule state that restores enabled. Corrections and dismissals follow NOOK-035: private, attributed and erased with the member. NOOK-051 inherits digest-schedule enable/disable kinds `digest.enable` and `digest.disable` in the same batch. Gap:",
-      "to": "rulings",
-      "ids": [
-        "RL-3"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
@@ -4325,10 +4307,8 @@
       "line": 620,
       "cell": "gap",
       "text": "Implementation default ADOPTED: one owner-supplied provider through the same sealed-credential pattern as NOOK-036 (the code names a default model id, no assertion does); only the clip's author and owners and admins who can read it may request.",
-      "to": "rulings",
-      "ids": [
-        "RL-8"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
@@ -4366,10 +4346,8 @@
       "line": 622,
       "cell": "gap",
       "text": "Ruled default APPROVED by ct, 22 October 2026 21:55Z: app identity is the exact owner/admin-approved (app name, channel) pair read from immutable approval rows, never token text or a client claim; after replacement approval the replacement token may edit earlier posts of that same pair under current authority; no other pair and no revoked token can; a post into a channel the pair can no longer reach is refused; each edit is attributed to the app identity in the existing audit; no new identity table. No new durable category",
-      "to": "rulings",
-      "ids": [
-        "RL-1"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "CONTRACT.md",
@@ -5890,10 +5868,8 @@
       "file": "ACCEPTANCE.md",
       "line": 318,
       "text": "ct ruling applied: team leaders are current full-member channel managers, owners and admins, only over conversations they can currently read. Unreadable private channels, DMs and group DMs form one anonymous bucket, suppressed below five conversations in JSON, the page and CSV; other activity, storage and delivery figures cover readable conversations only. Original channel-creation times, imported message volume, blocked commitment state and separate decision resolution are unavailable and explicitly disclosed. Capacity repeat at 1,000 members / 5,000 channels NOT RUN; retention jobs (NOOK-038), failed workflows (NOOK-026), client-health detail beyond registered push devices (NOOK-021), connector sync beyond import jobs (NOOK-025/027), scheduled report delivery remain unbuilt.",
-      "to": "rulings",
-      "ids": [
-        "RL-9"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "ACCEPTANCE.md",
@@ -6091,37 +6067,29 @@
       "file": "ACCEPTANCE.md",
       "line": 367,
       "text": "CT policy ruling, 26 October 2026: When an app targets another app identity\u2019s message within its granted conversation, chat.delete returns ok:false with cant_delete_message; chat.update returns ok:false with cant_update_message. The refusal changes no message. This corrects the deletion error name only; current grants, app identity, membership, revocation and posting controls remain unchanged.",
-      "to": "rulings",
-      "ids": [
-        "RL-4"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "ACCEPTANCE.md",
       "line": 369,
       "text": "CT policy ruling, 26 October 2026: On an accepted Web API message whose formatting Nook cannot render, response_metadata.warnings contains unsupported_formatting as a Nook-specific extension, not a Slack-defined warning code. The payload\u2019s text fallback and the existing visible-notice requirement remain mandatory. Compatibility documentation classifies this behavior as degraded and identifies the extension explicitly. It establishes no Slack validation equivalence. Gap: the complete contracted Block Kit subset, exhaustive method, event, field and block matrix, and real SDK behavior remain unproved where existing evidence is absent.",
-      "to": "rulings",
-      "ids": [
-        "RL-5"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "ACCEPTANCE.md",
       "line": 371,
       "text": "CT policy ruling, 26 October 2026: Pending Slack ID mapping, auth.test retains team as the Nook branding display name and team_id as the request URL\u2019s host, including a nondefault port. These are explicitly degraded native metadata: team is not proof of a customer-specific workspace name, and team_id is an origin-local locator, not a Slack workspace ID or a durable installation identifier across host changes. The returned user_id and bot_id identify the existing approved app-name and channel pair, not mapped Slack identities or a person. Compatibility documentation discloses these limits; clients requiring Slack identifier semantics remain unsupported. Gap: stable Slack-style identity mapping and imported Slack ID resolution remain required in NOOK-063 with NOOK-041 and are not satisfied by a hostname or native approval ID.",
-      "to": "rulings",
-      "ids": [
-        "RL-6"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "ACCEPTANCE.md",
       "line": 373,
       "text": "CT policy ruling, 26 October 2026: Web API application-level failures return HTTP 200 with ok:false and the applicable error, including unknown_method for unavailable methods. A rate refusal returns HTTP 429 with ok:false, error ratelimited and Retry-After in seconds. HTTP 200 does not imply application success, and unknown_method does not satisfy any required method. This convention does not alter incoming-webhook status behavior, grant authority, authorize effects on refusal or waive any required Web API, event or app journey.",
-      "to": "rulings",
-      "ids": [
-        "RL-7"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "ACCEPTANCE.md",
@@ -6621,10 +6589,8 @@
       "file": "ACCEPTANCE.md",
       "line": 500,
       "text": "Ruled default APPROVED with riders by ct, 22 October 2026 22:15Z: off until the member approves their own daily or weekly in-app or email-link digest; an owner cannot opt anyone else in; access and quiet time are recomputed at delivery; one bounded NOOK-035/036 provider path (8 passages / 32 KiB); next-run cancel and opt-out (an already-delivering occurrence may finish); skipped, never queued and with no retry row, when the shared NOOK-036 daily cap is spent; no digest or answer cache and no embeddings; restored schedules disabled; a body-free NOOK-051 audit row for the member's own enable/disable. Shared and external channels are excluded entirely until NOOK-031 exists (NOOK-035's rule wins over the first sentence's shared-channel phrase). Cap and provider failures are visible to the recipient only, as a reason class with no content, as NOOK-014 does for undelivered email. Member erasure removes the member's schedules and any in-flight occurrence; archives carry no digest schedule state that restores enabled. Corrections and dismissals follow NOOK-035: private, attributed and erased with the member. NOOK-051 inherits digest-schedule enable/disable kinds `digest.enable` and `digest.disable` in the same batch. Gap:",
-      "to": "rulings",
-      "ids": [
-        "RL-3"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "ACCEPTANCE.md",
@@ -6732,10 +6698,8 @@
       "file": "ACCEPTANCE.md",
       "line": 524,
       "text": "Ruled default APPROVED by ct, 22 October 2026 21:55Z: app identity is the exact owner/admin-approved (app name, channel) pair read from immutable approval rows, never token text or a client claim; after replacement approval the replacement token may edit earlier posts of that same pair under current authority; no other pair and no revoked token can; a post into a channel the pair can no longer reach is refused; each edit is attributed to the app identity in the existing audit; no new identity table. No new durable category",
-      "to": "rulings",
-      "ids": [
-        "RL-1"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "ACCEPTANCE.md",
@@ -7136,10 +7100,8 @@
       "file": "docs/CLAIMS.md",
       "line": 34,
       "text": "Ruled default APPROVED by ct, 22 October 2026 21:55Z: app identity is the exact owner/admin-approved (app name, channel) pair read from immutable approval rows, never token text or a client claim; after replacement approval the replacement token may edit earlier posts of that same pair under current authority; no other pair and no revoked token can; a post into a channel the pair can no longer reach is refused; each edit is attributed to the app identity in the existing audit; no new identity table. No new durable category",
-      "to": "rulings",
-      "ids": [
-        "RL-1"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "docs/CLAIMS.md",
@@ -7187,10 +7149,8 @@
       "file": "docs/CLAIMS.md",
       "line": 38,
       "text": "Ruled default APPROVED with riders by ct, 22 October 2026 22:15Z: off until the member approves their own daily or weekly in-app or email-link digest; an owner cannot opt anyone else in; access and quiet time are recomputed at delivery; one bounded NOOK-035/036 provider path (8 passages / 32 KiB); next-run cancel and opt-out (an already-delivering occurrence may finish); skipped, never queued and with no retry row, when the shared NOOK-036 daily cap is spent; no digest or answer cache and no embeddings; restored schedules disabled; a body-free NOOK-051 audit row for the member's own enable/disable. Shared and external channels are excluded entirely until NOOK-031 exists (NOOK-035's rule wins over the first sentence's shared-channel phrase). Cap and provider failures are visible to the recipient only, as a reason class with no content, as NOOK-014 does for undelivered email. Member erasure removes the member's schedules and any in-flight occurrence; archives carry no digest schedule state that restores enabled. Corrections and dismissals follow NOOK-035: private, attributed and erased with the member. NOOK-051 inherits digest-schedule enable/disable kinds `digest.enable` and `digest.disable` in the same batch. Gap:",
-      "to": "rulings",
-      "ids": [
-        "RL-3"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "docs/CLAIMS.md",
@@ -7224,10 +7184,8 @@
       "file": "docs/CLAIMS.md",
       "line": 40,
       "text": "ct ruling applied: team leaders are current full-member channel managers, owners and admins, only over conversations they can currently read. Unreadable private channels, DMs and group DMs form one anonymous bucket, suppressed below five conversations in JSON, the page and CSV; other activity, storage and delivery figures cover readable conversations only. Original channel-creation times, imported message volume, blocked commitment state and separate decision resolution are unavailable and explicitly disclosed. Capacity repeat at 1,000 members / 5,000 channels NOT RUN; retention jobs (NOOK-038), failed workflows (NOOK-026), client-health detail beyond registered push devices (NOOK-021), connector sync beyond import jobs (NOOK-025/027), scheduled report delivery remain unbuilt.",
-      "to": "rulings",
-      "ids": [
-        "RL-9"
-      ]
+      "to": "docs",
+      "path": "docs/contract/mechanism.md"
     },
     {
       "file": "docs/CLAIMS.md",

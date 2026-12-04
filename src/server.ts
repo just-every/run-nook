@@ -19,6 +19,10 @@ import {broadcastPolicy,updateBroadcastPolicy,readIgnore,updateIgnore} from './b
 import {broadcastPresence} from './broadcast/presence'
 import {unreads,markUnreads} from './platform/storage/unreads'
 import {withDemo} from './base/modules/demo/index.mjs'
+import {withFirstRun} from '@runeditrun/rer/modules/first-run'
+import companyContent from 'virtual:nook-first-run'
+import {applyCompanySetup,welcomeChannel} from './platform/company-setup.server'
+import {companyLobby} from './platform/company-lobby.server'
 import {seedDemo} from './demo'
 import {devices,register,remove,presence,revokeSession,setMobile} from './push/devices'
 import {authorizedPushSnapshot} from './push/snapshot'
@@ -41,7 +45,7 @@ import {outcomeVersions} from './platform/storage/outcome-history'
 import {readUpload} from './platform/storage/files'
 export {ChatHub} from './platform/storage/live'
 import {authRoute,operatorAuth,acceptsRequest,authBindings} from './platform/operator-auth.server'
-import {firstRunResponse} from './base/setup'
+import {firstRunResponse,needsFirstRun} from './base/setup'
 import {lobbyResponse} from './base/lobby'
 import {baseOwnerClaim,setupStateResponse} from './base/setup-state'
 import {identity} from './identity'
@@ -144,7 +148,7 @@ api.all('/api/*', async c => {
 })
 api.all('/api', async c => { await new Repository(c.env).session(c.req.raw.headers); return c.json({error:'Not found'},404) })
 api.onError((error,c) => { const status = error instanceof Fault || error instanceof AuthError ? error.status : 500; if(status === 500) console.error(error); return c.json({error:status === 500 ? 'Internal error' : error.message,...(error instanceof BroadcastDenied?{code:error.code}:{}),...(error instanceof BroadcastConfirmation?{broadcast:error.broadcast}:{})},status as any) })
-export default withDemo({
+const worker = {
  async fetch(request,env,execution) {
   // Built files first: a hosted deploy runs this Worker before its assets.
   const asset = await staticAssetResponse(request,env)
@@ -157,15 +161,16 @@ export default withDemo({
   if(agentResponse)return agentResponse
   const state = await setupStateResponse(request,publicEnv)
   if(state) return state
+  const url = new URL(request.url),repository=new Repository(env)
+  const content=env.RER_DEMO==='1'?undefined:companyContent
+  if(content&&url.pathname==='/')return companyLobby(request,async()=>request.headers.has('cookie')&&Boolean(await repository.nativeSession(request.headers)))
   const lobby = await lobbyResponse(request,publicEnv,identity,baseOwnerClaim)
   if(lobby) return lobby
-  const url = new URL(request.url),repository=new Repository(env)
   const aliases:Record<string,string>={'/settings':'/app?view=you','/app/settings':'/app?view=you','/app/channels':'/app?view=channels','/app/people':'/app?view=people','/login':'/signin','/sign-in':'/signin'}
   if((request.method==='GET'||request.method==='HEAD')&&aliases[url.pathname])return new Response(null,{status:307,headers:{Location:aliases[url.pathname],'Cache-Control':'no-store'}})
   if(url.pathname==='/signin')return await signInRoute(env,request)??new Response('Not found',{status:404})
   if(url.pathname==='/notify/off') return unsubscribeRoute(env,request)
   if(isWebhookRequest(request)) return webhookRequest(env,request)
-  if(url.pathname==='/auth/owner-claim') return await ownerClaim(env,request)??new Response('Not found',{status:404})
   if(url.pathname==='/api/editor/config'||url.pathname==='/api/editor/session') return editorRoute(env,request)
   if(url.pathname.startsWith('/api/mattermost-emoji/'))return (await mattermostEmojiRoute(request,env))!
   const multipart=await resumableRoute(env,request);if(multipart)return multipart;
@@ -175,18 +180,35 @@ export default withDemo({
   if(url.pathname==='/api/live'){if(request.headers.get('origin')!==url.origin)return new Response('Origin denied',{status:403});try{return await new Repository(env).live(request)}catch(error){return Response.json({error:error instanceof Error?error.message:'Live unavailable'},{status:error instanceof Fault?error.status:500})}}
   if(url.pathname==='/auth/bootstrap' && (await env.DB.prepare('SELECT authority FROM nook_storage WHERE id=1').first<{authority:string}>())?.authority!=='normalized')return Response.json({error:'offline_storage_conversion_required'},{status:503,headers:{'Cache-Control':'no-store'}})
   if(url.pathname==='/auth/bootstrap' && !await env.DB.prepare('SELECT singleton FROM oa_bootstrap WHERE singleton=1').first() && await env.DB.prepare('SELECT id FROM nook_actors LIMIT 1').first())return Response.json({error:'identity_recovery_required'},{status:409,headers:{'Cache-Control':'no-store'}})
-  if(url.pathname.startsWith('/auth/')) return await authRoute(env,request)??new Response('Not found',{status:404})
+  if(url.pathname.startsWith('/auth/')){
+   const signedClaim=url.pathname==='/auth/owner-claim'
+   const response=await (signedClaim?ownerClaim(env,request):authRoute(env,request))
+   if(content&&request.method==='POST'&&((signedClaim&&response?.ok)||(url.pathname==='/auth/bootstrap'&&response?.status===303)))await applyCompanySetup(env,content)
+   return response??new Response('Not found',{status:404})
+  }
   const application=url.pathname === '/app'||url.pathname.startsWith('/app/')
-  const authentication=application?repository.authenticated(request.headers).then(()=>null,error=>error):null
   if(url.pathname === '/setup' || application) {
-   // An owner who has not confirmed first-run setup is sent to /setup from every app route.
-   // Like the lobby, it admits the origin a local run serves, not only the saved one.
+   // Setup can start the Worker before claiming the owner. Finish the pending
+   // installation after that claim, using only the native owner authority.
+   if(content&&request.headers.has('cookie')){
+    const session=await repository.nativeSession(request.headers)
+    if(session&&await needsFirstRun(publicEnv,session))await applyCompanySetup(env,content)
+   }
+   // Like the lobby, the native setup admits the origin a local run serves.
    const setup = await firstRunResponse(request,publicEnv,{getSession:()=>repository.nativeSession(request.headers)},{theme})
    if(setup) return setup
   }
   if(application) {
-   const error=await authentication
-   if(error){if(error instanceof Fault&&error.status===401)return new Response(null,{status:307,headers:{Location:'/signin','Cache-Control':'no-store'}});throw error}
+   try {
+    const context=await repository.authenticated(request.headers)
+    if(content&&request.method==='GET'&&url.pathname==='/app'&&!url.search){
+     const starter=await welcomeChannel(context)
+     if(starter)return new Response(null,{status:303,headers:{Location:'/app?conversation='+encodeURIComponent(starter.id),'Cache-Control':'no-store'}})
+    }
+   } catch(error) {
+    if(error instanceof Fault&&error.status===401)return new Response(null,{status:307,headers:{Location:'/signin','Cache-Control':'no-store'}})
+    throw error
+   }
   }
   const response = await dispatch(request,() => api.fetch(request,env,execution),() => withRepository(repository,()=>start.fetch(request)))
   const isDocument = response.headers.get('content-type')?.includes('text/html')
@@ -194,4 +216,6 @@ export default withDemo({
   const document=new Response(response.body,{status:response.status,statusText:response.statusText,headers})
   return isDocument?await editorDocument(document,env,request,application?repository.nativeSession(request.headers):undefined):document
  },
-} satisfies ExportedHandler<Bindings>, {seed:seedDemo})
+} satisfies ExportedHandler<Bindings>
+
+export default withDemo(withFirstRun<Bindings,typeof worker>(worker,{content:companyContent??undefined,apply:applyCompanySetup}),{seed:seedDemo})

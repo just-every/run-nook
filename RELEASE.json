@@ -1,17 +1,17 @@
 {
-  "version": "0.6.4",
-  "previousVersion": "0.6.3",
-  "date": "2026-12-02",
-  "publicReleaseNotes": "## 0.6.4 — 2026-12-02\n\nA first rer deploy with no mail settings no longer stops at \"Production sign-in is not configured\": from a computer connected to a Run Edit Run Business it asks the Business for its relay sender, and sign-in and notification mail go through the relay to the Business owner; from any other computer it deploys with mail off and prints the rer signin command. Mail settings given in the environment or --env-file are bound as before. Channel app commands: the workspace owner can register a slash command for an approved notification app under Team > Notification apps (name, receiver URL and signing secret); members of that channel type it after the built-ins and the reply appears privately above the conversation. Revoking or reissuing the approval removes its commands. Migration 0109_app_commands adds the nook_app_commands table.",
+  "version": "0.6.5",
+  "previousVersion": "0.6.4",
+  "date": "2026-12-04",
+  "publicReleaseNotes": "## 0.6.5 — 2026-12-04\n\nNook pins rer 0.2.190 and refreshes the Base agent door. A company can supply its name, public contact links and an optional staff introduction through setup answers. After confirming the owner, the workspace opens an editable first message in #welcome. The conversation clerk still uses the 14 declared MCP tools under current membership and company policy. AGENTS.md now includes Base's setup, adaptation and update instructions.\n\nMigration 0110_company_first_run.sql creates the installer bookkeeping tables. Update in place with rer setup or rer deploy.",
   "contractChanges": {},
   "proseChanges": {},
   "extensionPointChanges": [],
   "migrations": [
     {
-      "id": "0109_app_commands.sql",
-      "buyerSteps": "Apply through rer setup locally or rer deploy against the same hosted environment. Preserve populated data and all applied migration bytes; do not reset."
+      "id": "0110_company_first_run.sql",
+      "buyerSteps": "Run rer setup locally or rer deploy against the same hosted environment. The migration creates installer bookkeeping tables and keeps existing workspaces intact."
     }
   ],
   "breaking": false,
-  "agentUpdateInstructions": "Upgrade in place from 0.6.3 with the normal rer upgrade; it applies migration 0109_app_commands (a new table). A Worker an earlier Nook deployed keeps its D1 database, owner and mail. Keep existing deployment identities and backups."
+  "agentUpdateInstructions": "Update in place from 0.6.4 and apply 0110_company_first_run.sql with rer setup or rer deploy. Keep the existing D1 database, owner, mail settings and applied migrations. Company first content is optional and setup preserves existing conversations."
 }

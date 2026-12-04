@@ -393,8 +393,7 @@ a record and invalid records refuse; full-history checkouts need no record.
   How to read this contract; Door rules; Shared duties (Base); Published
   clauses; Target clauses; Push further; Field proof register; Boundaries;
   Homepage claims; Retired clauses; Status. Omit only Door rules, Push further
-  and Retired clauses when empty. History goes to `CHANGELOG.md`, rulings to
-  `RULINGS.md` and mechanism to `docs/`.
+  and Retired clauses when empty. Keep history in `CHANGELOG.md` and current compatibility rules and mechanisms in `docs/`.
 - **Product target and tiers.** The two-column table has Category, Incumbents a
   buyer switches from, Up-and-comers it must also beat, and First buyer, naming
   location, currency and time zone. Follow it with `The primary journey:` and
@@ -473,13 +472,8 @@ rer check
 Use the generator beside the seed's actual parser when its path differs. Commit
 the generated outputs with the contract, and run the generator's `check` in CI.
 Follow `platform/CONTRACT-STANDARD.md`; `node src/base/contract-docs.mjs check-prose` (also run by `check`) fails generated acceptance mappings and tools without a class, and warns on literal Base-duty and ruling/history/mechanism phrases.
-For an edition carrying the source-lock tool, regenerate before refreshing its
-lock. Its `AGENTS.md` carries these lines in order, with its actual paths:
-
-```text
-Lander-Regenerate: node src/base/contract-docs.mjs write
-Lander-Regenerate: node scripts/edition-authoring/cli.mjs lock
-```
+For an edition carrying the source-lock tool, regenerate the contract views
+using the command recorded in `AGENTS.md`, then refresh the source lock.
 
 The shared parser remains compatible with older bullet and paragraph clause
 definitions and ISO judged dates; new authoring follows the standard above.

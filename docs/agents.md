@@ -63,3 +63,22 @@ the exposed tools make no outbound provider call. Native owner/team mail uses
 Base's built-in isolated mail edge during verification. The wider contract's
 conversation-clerk week, external handoffs and optional
 families remain partial.
+
+## Tools
+
+| Tool | Scope | Classes | Contract clauses |
+| --- | --- | --- | --- |
+| `nook.workspace.snapshot` | `workspace:read` | standard | NOOK-001, NOOK-011, NOOK-054 |
+| `nook.conversations.list` | `conversations:read` | standard | NOOK-001, NOOK-003 |
+| `nook.conversations.create` | `conversations:write` | standard | NOOK-003, NOOK-016 |
+| `nook.conversations.read` | `conversations:read` | standard | NOOK-001, NOOK-011 |
+| `nook.notes.list` | `notes:read` | standard | NOOK-053 |
+| `nook.notes.read` | `notes:read` | standard | NOOK-053 |
+| `nook.notes.create` | `notes:write` | standard | NOOK-053, SURFACE-001, SURFACE-002 |
+| `nook.notes.revise` | `notes:write` | standard | NOOK-053, SURFACE-001, SURFACE-002 |
+| `nook.notes.revert` | `notes:write` | standard | NOOK-053 |
+| `nook.conversations.preferences` | `conversations:write` | standard | NOOK-013 |
+| `nook.messages.read` | `conversations:read` | standard | NOOK-001, NOOK-011 |
+| `nook.outcomes.read` | `conversations:read` | standard | NOOK-004, NOOK-010 |
+| `nook.decisions.create` | `decisions:write` | commitment | NOOK-004, NOOK-056, SURFACE-003 |
+| `nook.decisions.revise` | `decisions:write` | commitment | NOOK-004, NOOK-056, SURFACE-003 |

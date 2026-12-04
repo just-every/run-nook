@@ -31,7 +31,7 @@
 
 # Nook
 
-The current release is **0.6.3**. See the [release notes](CHANGELOG.md#063--2026-12-01)
+The current release is **0.6.5**. See the [release notes](CHANGELOG.md#065--2026-12-04)
 and [updating guide](docs/updating.md) before upgrading an existing Nook.
 
 Nook is a team workspace with private channels, fixed-participant DMs, threads,
@@ -64,11 +64,11 @@ export PATH="$HOME/.local/bin:$PATH"
 To start it again later, run the same line from the same folder,
 or `cd run-nook && rer dev`.
 
-To run the **0.6.3 release** instead, clone it in place of the line above,
+To run the **0.6.5 release** instead, clone it in place of the line above,
 then run `rer dev` from the cloned folder:
 
 ```sh
-git clone --branch v0.6.3 https://github.com/just-every/run-nook.git run-nook && cd run-nook
+git clone --branch v0.6.5 https://github.com/just-every/run-nook.git run-nook && cd run-nook
 ```
 
 The release tag checks out a fixed version. The `git pull --ff-only` update
@@ -103,8 +103,7 @@ The `admin` and `guest` personas are also available at the same entry route.
 A fresh browser must open `RER_OPEN` before any local persona route works.
 These local personas do not accept invitations to arbitrary email addresses.
 Local development sends and stores no email and has no mail viewer; no mail
-provider account is needed. `rer dev --login` uses the same automatic owner
-entry as `rer dev`.
+provider account is needed.
 
 ```sh
 rer dev --stop
@@ -121,6 +120,21 @@ and data, and `rer doctor` reports tool versions, missing
 inputs and where your local state lives. `rer describe` lists
 every command and flag. Each verb is also a package script, for example
 `npm run dev -- --port 8790`.
+
+### Start with your company’s details
+
+For an agent-led install, run `rer setup --answers FILE` with a private JSON
+file containing `OWNER_EMAIL` and a `company` object. Use your company’s
+name and public contact email or website. Include `about` and `offers`
+(an array of objects with a `name`) for the staff introduction.
+
+Visitors see your company’s name, contact links and invitation sign-in.
+After the owner confirms their account, a new workspace opens to an editable welcome
+message in `#welcome`. Full members join it by default on first admission.
+Use **You → Team** to invite staff and choose the channels they can access.
+Guests see only the channels they’re granted. An existing workspace keeps
+its channels and setup, and rerunning setup preserves edits to the welcome
+message and default-channel policy.
 
 ### Move or reset your data
 

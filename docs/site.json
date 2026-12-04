@@ -187,10 +187,6 @@
       "reason": "Maintainer adoption and exact Base divergence record; source-specific moving-in guides cover the product flow."
     },
     {
-      "source": "RULINGS.md",
-      "reason": "Recorded product policy decisions for maintainers; current behavior is described by the public guides."
-    },
-    {
       "source": "docs/contract/DONE-AUDIT.md",
       "reason": "Clause-by-clause assertion references and unresolved proof for contract maintainers."
     },

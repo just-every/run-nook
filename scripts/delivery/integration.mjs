@@ -4,6 +4,7 @@ import {parseArgs} from 'node:util';
 import {deploymentSpec} from './base/spec.mjs';
 import {packagingPolicy} from './config.mjs';
 import {projectDescriptor} from './project.mjs';
+import {agentGuide} from './agent-guide.mjs';
 import {generateManagedWorkflow} from './base/generators/managed.mjs';
 import {localSetupManifest} from '../installer/setup-manifest.mjs';
 
@@ -16,6 +17,7 @@ const outputs = {
  'management/integration/deployment-spec.json': await deploymentSpec(root,policy.artifact.specInputs),
  'scripts/installer/local-setup.json': localSetupManifest(manifest),
  'rer-project.json': await projectDescriptor(root),
+ 'docs/agents.md': await agentGuide(root),
  '.github/workflows/rer-managed.yml': generateManagedWorkflow(policy.managed),
 };
 for (const [path,value] of Object.entries(outputs)) {

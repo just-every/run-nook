@@ -1,4 +1,4 @@
-import {writeFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {operatorInstaller,developmentTarget,previewTarget} from '@runeditrun/rer/operator-installer';
 import {localInstaller} from '@runeditrun/rer/local-installer';
@@ -21,7 +21,17 @@ const operator=operatorInstaller({database:'DB',features,async prepare({root,inp
  }
  // Export and import call prepare without branding answers; preserve the saved source bytes.
  if(input.WORKSPACE_NAME===undefined&&input.PRIMARY_COLOR===undefined)return;
- await writeFile(join(root,'src/branding.json'),JSON.stringify({name:saved.WORKSPACE_NAME??input.WORKSPACE_NAME??'Nook',primaryColor:migrateAccent(saved.PRIMARY_COLOR??input.PRIMARY_COLOR??brandAccent)},null,2)+'\n');
+ const path=join(root,'src/branding.json');
+ const before=await readFile(path,'utf8'),branding=JSON.parse(before);
+ const next={...branding,name:saved.WORKSPACE_NAME??input.WORKSPACE_NAME??branding.name,
+  primaryColor:migrateAccent(saved.PRIMARY_COLOR??input.PRIMARY_COLOR??branding.primaryColor??brandAccent)};
+ // The current company content omits removed contacts, while rer can leave
+ // the previous branding contact object in place when all contacts are omitted.
+ const {content}=JSON.parse(await readFile(join(root,'src/first-run.json'),'utf8'));
+ if(content)next.contact=Object.fromEntries(['email','phone','address','website']
+   .filter(key=>typeof content[key]==='string').map(key=>[key,content[key]]));
+ const output=JSON.stringify(next,null,2)+'\n';
+ if(output!==before)await writeFile(path,output);
 }});
 // Nook keeps its migrations in migrations/, rather than Base's migrations/core/.
 // Read the source config so a dev restart applies newly acquired migrations too.

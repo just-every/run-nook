@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.5 — 2026-12-04
+
+Nook pins rer 0.2.190 and refreshes the Base agent door. A company can supply its name, public contact links and an optional staff introduction through setup answers. After confirming the owner, the workspace opens an editable first message in #welcome. The conversation clerk still uses the 14 declared MCP tools under current membership and company policy. AGENTS.md now includes Base's setup, adaptation and update instructions.
+
+Migration 0110_company_first_run.sql creates the installer bookkeeping tables. Update in place with rer setup or rer deploy.
+
 ## 0.6.4 — 2026-12-02
 
 A first `rer deploy` with no mail settings no longer stops at "Production sign-in is not configured". Nook's deploy now runs through the pinned rer's own deploy from the staged product: from a computer connected to a Run Edit Run Business it asks the Business for its relay sender, and sign-in and notification mail go through the relay to the Business owner; from any other computer it deploys with mail off (`MAIL_PROVIDER=none`) and prints the `rer signin` command. Mail settings given in the environment or `--env-file` are bound as before. A Worker an earlier Nook deployed keeps its D1 database, owner and mail.
@@ -434,7 +440,7 @@ historical recovery, installer, desktop/mobile, keyboard and homepage behavior.
 
 ## Contract record — 28 October 2026
 
-The structural rewrite sits on main 74380c56f0f5ae57106250e7343ba1c546f33c39 and preserves the last judgement at 9f42ce1ef9193fc3fa2115b7c16164aa16067070 (26 October 2026). No status is promoted. Current status and gaps are in CONTRACT.md; implementation and compatibility details are in docs/contract/mechanism.md; rulings are in RULINGS.md.
+The structural rewrite sits on main 74380c56f0f5ae57106250e7343ba1c546f33c39 and preserves the last judgement at 9f42ce1ef9193fc3fa2115b7c16164aa16067070 (26 October 2026). No status is promoted. Current status and gaps are in CONTRACT.md; implementation and compatibility details are in docs/contract/mechanism.md.
 
 ### Legacy acceptance record
 

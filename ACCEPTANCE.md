@@ -981,8 +981,9 @@ Core · target · **partial** · From NOOK-050 · Cites BASE-INSTALL-001, BASE-O
 2. Inspect the disclosure of operator disk custody for Nook’s private conversations and files.
 3. Install with an explicit data jurisdiction and confirm setup and doctor show it.
 4. Open the subprocessor list in `/docs` and doctor: it names the NOOK-078, NOOK-134 Nook Push Gateway with its region, what it sees, availability objective, price and terms, and the reference estimate shows the gateway's price as its own line; switch to owner-credential mode and see the gateway leave the list and the developer account fees appear.
+5. Set up a fresh workspace from company answers and open its public home signed out: it shows the company name, supplied public contact links and invitation sign-in. Claim and sign in as the owner, then confirm the account: Nook opens the staff welcome channel with the supplied introduction and offer names. An admitted full member gets the welcome channel by default. An ungranted guest and signed-out visitor cannot read the message. Rerun setup after editing the welcome and confirm the edits stay and the installer audit is recorded once.
 
-**Evidence.** `src/platform/operator-auth-runtime.mjs`; `src/platform/owner-claim.server.ts`; `src/platform/portability.server.ts`; `scripts/installer/local.mjs`; `tests/installer-workflow.mjs`; `tests/owner-deploy.test.mjs`; `tests/part6.mjs`
+**Evidence.** `src/platform/operator-auth-runtime.mjs`; `src/platform/owner-claim.server.ts`; `src/platform/portability.server.ts`; `scripts/installer/local.mjs`; `tests/installer-workflow.mjs`; `tests/owner-deploy.test.mjs`; `tests/company-first-run.test.mjs`; `tests/part6.mjs`
 **Gap.** Base-backed local lifecycle, owner claim, portability and fake-account deployment checks exist; live hosted/provider/native operating proof, data-location choice, full cost reporting, the published subprocessor list naming the NOOK-078 gateway and the published 50/300-member reference cost with its gateway and owner-credential lines are missing.
 
 #### NOOK-109 — Measured operating costs
@@ -995,7 +996,7 @@ Core · target · **partial** · From NOOK-050 · Cites BASE-INSTALL-001, BASE-O
 1. Reproduce on a real supported owner account and inspect actual USD provider usage separately from local/fake-account tests.
 2. Open the published reference cost for 50 and 300 members, check its unit costs and assumptions against the measured release figures, and compare the installation's actual cost per active member with it.
 
-**Evidence.** `src/platform/operator-auth-runtime.mjs`; `src/platform/owner-claim.server.ts`; `src/platform/portability.server.ts`; `scripts/installer/local.mjs`; `tests/installer-workflow.mjs`; `tests/owner-deploy.test.mjs`; `tests/part6.mjs`
+**Evidence.** `src/platform/operator-auth-runtime.mjs`; `src/platform/owner-claim.server.ts`; `src/platform/portability.server.ts`; `scripts/installer/local.mjs`; `tests/installer-workflow.mjs`; `tests/owner-deploy.test.mjs`; `tests/company-first-run.test.mjs`; `tests/part6.mjs`
 **Gap.** Source scope remains partial. Base-backed local lifecycle, owner claim, portability and fake-account deployment checks exist; live hosted/provider/native operating proof, data-location choice, full cost reporting, the published subprocessor list naming the NOOK-078 gateway and the published 50/300-member reference cost with its gateway and owner-credential lines are missing.
 
 #### NOOK-051 — Auditable authority and actions
@@ -1139,7 +1140,7 @@ Core · target · **partial** · From NOOK-063 · Cites BASE-OPS-003, BASE-ROLE-
 
 Core · target · **partial** · From NOOK-063 · Cites BASE-OPS-003, BASE-ROLE-001 · Rules D-1
 
-**Requirement.** Slack SDK apps move by changing only base URL and token. The [compatibility protocol](docs/contract/mechanism.md#nook-063) retains every promised method for identity, messages, reactions, conversations, people, profiles, app DMs, channel management, files, scheduled messages and modal views. Mapped Slack identities resolve imported records. Missing scopes, blocked app DMs and out-of-grant conversations disclose no extra authority. The company's policy decides any accountable agent call's computed classes; service-app scope conveys no person's confirmation. Rulings RL-4 to RL-7 state the degraded metadata, formatting and failure conventions; they waive no required method or journey. An app cannot edit or delete another app identity’s message. Native branding and origin metadata are degraded locators, not mapped Slack identities or a durable installation identifier across host changes.
+**Requirement.** Slack SDK apps move by changing only base URL and token. The [compatibility protocol](docs/contract/mechanism.md#nook-063) retains every promised method for identity, messages, reactions, conversations, people, profiles, app DMs, channel management, files, scheduled messages and modal views. Mapped Slack identities resolve imported records. Missing scopes, blocked app DMs and out-of-grant conversations disclose no extra authority. The company's policy decides any accountable agent call's computed classes; service-app scope conveys no person's confirmation. The compatibility protocol specifies native metadata, formatting warnings and failure responses. An app cannot edit or delete another app identity’s message. Native branding and origin metadata are degraded locators, not mapped Slack identities or a durable installation identifier across host changes.
 
 **Acceptance.**
 1. The same Bolt app calls `conversations.open` for a user and `chat.postMessage` into the result: that person receives one app DM showing the app identity.
@@ -1165,7 +1166,7 @@ Core · target · **partial** · From NOOK-063 · Cites BASE-OPS-003, BASE-ROLE-
 
 Core · target · **partial** · From NOOK-063 · Cites BASE-OPS-003, BASE-ROLE-001
 
-**Requirement.** Render the complete contracted Block Kit and text-format subset. Unsupported content has a visible text fallback and warning; publish an exhaustive supported, degraded or unsupported matrix for methods, events, fields and blocks. The recorded Web API rulings preserve cross-app refusals, native metadata limits and truthful error outcomes. Rulings RL-4 to RL-7 state the degraded metadata, formatting and failure conventions; they waive no required method or journey. Unsupported formatting keeps the text fallback and visible notice, and its Nook-specific warning claims no Slack validation equivalence. Transport acknowledgment does not establish application success; operation failures and rate refusals retain their distinct truthful outcomes.
+**Requirement.** Render the complete contracted Block Kit and text-format subset. Unsupported content has a visible text fallback and warning; publish an exhaustive supported, degraded or unsupported matrix for methods, events, fields and blocks. The recorded Web API rulings preserve cross-app refusals, native metadata limits and truthful error outcomes. The compatibility protocol specifies native metadata, formatting warnings and failure responses. Unsupported formatting keeps the text fallback and visible notice, and its Nook-specific warning claims no Slack validation equivalence. Transport acknowledgment does not establish application success; operation failures and rate refusals retain their distinct truthful outcomes.
 
 **Acceptance.**
 1. Post an unsupported block and see the text fallback, visible notice and warning.
