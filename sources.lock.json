@@ -8269,7 +8269,7 @@
       "executable": false
     },
     "tests/exit-export.test.mjs": {
-      "sha256": "06894c7d4ab8c0639e926c9a1cfd094b5e6c474164db5c5c1fce64967f5b66e6",
+      "sha256": "68e6282de9ac213bbc4c8212e7239bcf3f224a7768268ccd7032408ea053380a",
       "executable": false
     },
     "tests/fake-account.mjs": {
