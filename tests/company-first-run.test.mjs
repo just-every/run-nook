@@ -8,6 +8,7 @@ import {catalogue,policy} from '@runeditrun/rer/modules/portability/catalogue'
 import {normalizedPortability} from '../src/platform/storage/portability.mjs'
 import {teamFixture} from './team-sql-support.mjs'
 import {platformSource} from './part6/ts-source.mjs'
+import {companyProduction} from './company-production.mjs'
 import {pilotInstallation} from './pilot/runtime.mjs'
 
 const root=fileURLToPath(new URL('..',import.meta.url))
@@ -164,8 +165,11 @@ test('company setup through rer serves private onboarding and current public con
   assert.equal((await request('/app',{cookie:guest})).status,200)
  })
 
+ await installation.stop()
+ await t.test('production answers update public contacts and the lobby follows the durable owner claim',
+  ()=>companyProduction(installation,contacts))
+
  await t.test('a new set of company answers clears removed public contacts',async()=>{
-  await installation.stop()
   const answers=join(directory,'company-answers.json')
   await writeFile(answers,JSON.stringify({company}),{mode:0o600})
   await installation.run('setup','--answers',answers,'--non-interactive')

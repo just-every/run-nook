@@ -1,6 +1,7 @@
 {
   "opens": "a company welcome page at / and the #welcome channel for signed-in staff at /app",
   "takes": {
+    "name": { "label": "public company name", "optional": true },
     "about": { "label": "staff welcome introduction", "optional": true },
     "offers": { "label": "offer names for the staff welcome", "optional": true }
   }

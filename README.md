@@ -128,7 +128,10 @@ file containing `OWNER_EMAIL` and a `company` object. Use your company’s
 name and public contact email or website. Include `about` and `offers`
 (an array of objects with a `name`) for the staff introduction.
 
-Visitors see your company’s name, contact links and invitation sign-in.
+For a hosted build, pass the same private file to `rer deploy --answers FILE`.
+Visitors see the company name and current public links. The lobby offers
+**Finish setup** until the owner claim, then **Sign in** or **Open workspace**
+for a signed-in member.
 After the owner confirms their account, a new workspace opens to an editable welcome
 message in `#welcome`. Full members join it by default on first admission.
 Use **You → Team** to invite staff and choose the channels they can access.

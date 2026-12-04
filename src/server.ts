@@ -163,7 +163,7 @@ const worker = {
   if(state) return state
   const url = new URL(request.url),repository=new Repository(env)
   const content=env.RER_DEMO==='1'?undefined:companyContent
-  if(content&&url.pathname==='/')return companyLobby(request,async()=>request.headers.has('cookie')&&Boolean(await repository.nativeSession(request.headers)))
+  if(content&&url.pathname==='/')return companyLobby(request,publicEnv.DB,async()=>request.headers.has('cookie')&&Boolean(await repository.nativeSession(request.headers)))
   const lobby = await lobbyResponse(request,publicEnv,identity,baseOwnerClaim)
   if(lobby) return lobby
   const aliases:Record<string,string>={'/settings':'/app?view=you','/app/settings':'/app?view=you','/app/channels':'/app?view=channels','/app/people':'/app?view=people','/login':'/signin','/sign-in':'/signin'}

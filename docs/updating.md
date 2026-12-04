@@ -32,7 +32,9 @@ rer setup
 rer dev
 ```
 
-To restore an archive you exported earlier, restore it into a checkout of the release it was exported from (that release tag's own clone), then run the update steps above. A fresh clone of newer `main` refuses an older archive with `schema_mismatch` ([Backups and export](backups.md) has the steps).
+For Nook 0.6.5, replace `rer dev --login` in launch scripts with `rer dev`. Open the private `RER_OPEN` URL to enter as the local owner. Use `rer dev --as PERSONA` for a different local identity.
+
+A 0.6.4 archive can be imported directly into an empty 0.6.5 checkout before setup. If an older archive is refused with `schema_mismatch`, restore it with the release that exported it, then update that installation in place. [Backups and export](backups.md) covers the restore and identity recovery steps.
 
 Setup applies pending migrations and keeps your owner, conversations, files and other local data. If setup is needed after an update, `rer dev` stops and tells you to run `rer setup`. `--ff-only` refuses rather than merging when your checkout has its own commits. Private settings, `.rer/` and `exports/` are not tracked and stay as they are.
 

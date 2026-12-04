@@ -28,7 +28,7 @@ chmod 600 exports/nook-workspace.rer
 rer import --input exports/nook-workspace.rer --yes
 ```
 
-Restore an archive into a checkout of the release it was exported from: use the release tag's own clone (for example `git clone --branch v0.4.0 https://github.com/just-every/run-nook.git nook`), import there, then update that checkout locally as [Updating and deploying](updating.md) describes. A fresh clone of newer `main` refuses an older archive with `schema_mismatch`.
+Nook 0.6.5 can restore a 0.6.4 archive directly into an empty checkout. If an older archive is refused with `schema_mismatch`, import it into a fresh checkout of the release that exported it, then update that installation in place. [Updating and deploying](updating.md)
 
 Then follow the identity recovery procedure above. Reopen the restored workspace and compare messages, file downloads and search results before stopping the original hosting. The archive's manifest also carries its erasure journal; retain your latest archive when restoring an older one.
 

@@ -11,6 +11,7 @@ import {features} from './ui/seed.mjs';
 import {localPrerequisites,existingIdentity} from '../local/prerequisites.mjs';
 import {portability} from '../local/portability.mjs';
 import {brandAccent,migrateAccent} from '../../src/brand/accent-colour.mjs';
+import {companyContacts} from './company-branding.ts';
 const operator=operatorInstaller({database:'DB',features,async prepare({root,input,store}){
  try{assertBuildStateSafe(root)}catch{throw refuse('Preserve the existing local state and resolve its placement before setup.')}
  let owner;try{owner=await existingIdentity(root)}catch{store.report('Preserve the stopped identity store and follow OPERATIONS.md offline recovery before setup.');throw refuse('Preserve the stopped identity store and follow the documented explicit recovery before setup.')}
@@ -25,11 +26,8 @@ const operator=operatorInstaller({database:'DB',features,async prepare({root,inp
  const before=await readFile(path,'utf8'),branding=JSON.parse(before);
  const next={...branding,name:saved.WORKSPACE_NAME??input.WORKSPACE_NAME??branding.name,
   primaryColor:migrateAccent(saved.PRIMARY_COLOR??input.PRIMARY_COLOR??branding.primaryColor??brandAccent)};
- // The current company content omits removed contacts, while rer can leave
- // the previous branding contact object in place when all contacts are omitted.
  const {content}=JSON.parse(await readFile(join(root,'src/first-run.json'),'utf8'));
- if(content)next.contact=Object.fromEntries(['email','phone','address','website']
-   .filter(key=>typeof content[key]==='string').map(key=>[key,content[key]]));
+ if(content)next.contact=companyContacts(content);
  const output=JSON.stringify(next,null,2)+'\n';
  if(output!==before)await writeFile(path,output);
 }});

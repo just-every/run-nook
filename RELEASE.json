@@ -2,9 +2,35 @@
   "version": "0.6.5",
   "previousVersion": "0.6.4",
   "date": "2026-12-04",
-  "publicReleaseNotes": "## 0.6.5 — 2026-12-04\n\nNook pins rer 0.2.190 and refreshes the Base agent door. A company can supply its name, public contact links and an optional staff introduction through setup answers. After confirming the owner, the workspace opens an editable first message in #welcome. The conversation clerk still uses the 14 declared MCP tools under current membership and company policy. AGENTS.md now includes Base's setup, adaptation and update instructions.\n\nMigration 0110_company_first_run.sql creates the installer bookkeeping tables. Update in place with rer setup or rer deploy.",
-  "contractChanges": {},
-  "proseChanges": {},
+  "publicReleaseNotes": "## 0.6.5 — 2026-12-04\n\nNook pins rer 0.2.190 and refreshes the Base agent door. A company can supply its name, public contact links and an optional staff introduction through setup answers. After confirming the owner, the workspace opens an editable first message in #welcome. The conversation clerk still uses the 14 declared MCP tools under current membership and company policy. AGENTS.md now includes Base's setup, adaptation and update instructions.\n\nMigration 0110_company_first_run.sql creates the installer bookkeeping tables. Update in place with rer setup or rer deploy.\n\nLocal launch scripts upgrading from 0.6.4 must replace `rer dev --login` with `rer dev`. Open the private `RER_OPEN` URL for the owner session. Use `rer dev --as PERSONA` to select another local identity.",
+  "contractChanges": {
+    "BASE-AGENT-007": {
+      "change": "changed",
+      "summary": "Document the standalone revision-zero policy, its owner approvals and the separate signed Business policy.",
+      "was": "The contract required an explicitly completed policy before any agent call could run.",
+      "now": "Standalone revision zero requires owner approval for money and gated provider steps and defaults other classes to autonomous within existing authority. A paired installation requires its signed Business policy."
+    }
+  },
+  "proseChanges": [
+    {
+      "document": "README.md",
+      "section": "Start with your company’s details",
+      "change": "changed",
+      "date": "2026-12-04",
+      "summary": "Company answers configure the public lobby and optional staff welcome.",
+      "was": "The install guide described workspace branding and local owner setup.",
+      "now": "Local setup and hosted deployment take a private company answers file. The lobby shows the current public links and follows the owner claim."
+    },
+    {
+      "document": "AGENTS.md",
+      "change": "changed",
+      "date": "2026-12-04",
+      "summary": "Use the pinned CLI for local owner entry and company setup.",
+      "was": "The local launch instructions accepted rer dev --login for owner entry.",
+      "now": "Plain rer dev opens the local owner session through the private RER_OPEN URL.",
+      "ownerAction": "Replace rer dev --login in existing launch scripts with rer dev."
+    }
+  ],
   "extensionPointChanges": [],
   "migrations": [
     {
@@ -12,6 +38,6 @@
       "buyerSteps": "Run rer setup locally or rer deploy against the same hosted environment. The migration creates installer bookkeeping tables and keeps existing workspaces intact."
     }
   ],
-  "breaking": false,
-  "agentUpdateInstructions": "Update in place from 0.6.4 and apply 0110_company_first_run.sql with rer setup or rer deploy. Keep the existing D1 database, owner, mail settings and applied migrations. Company first content is optional and setup preserves existing conversations."
+  "breaking": true,
+  "agentUpdateInstructions": "Update in place from 0.6.4 and apply 0110_company_first_run.sql with rer setup or rer deploy. Keep the existing D1 database, owner, mail settings and applied migrations. Company first content is optional and setup preserves existing conversations. Local launch scripts upgrading from 0.6.4 must replace `rer dev --login` with `rer dev`. Open the private `RER_OPEN` URL for the owner session. Use `rer dev --as PERSONA` to select another local identity."
 }

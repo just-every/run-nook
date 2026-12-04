@@ -240,6 +240,20 @@
       ]
     },
     {
+      "path": "migrations/0108_business_retired.sql",
+      "originPath": "modules/business-settings/schema/0003_business_retired.sql",
+      "revision": "c2efb501cbc148c2aee4d5e1107ebdba81469006",
+      "files": {
+        "migrations/0108_business_retired.sql": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c"
+      },
+      "modes": {
+        "migrations/0108_business_retired.sql": "100644"
+      },
+      "originFiles": [
+        "modules/business-settings/schema/0003_business_retired.sql"
+      ]
+    },
+    {
       "path": "RUN-LOCALLY.md",
       "originPath": "export/RUN-LOCALLY.md",
       "revision": "e881e6f66ce7cd737d17dbeb945995aab83c30d8",
@@ -251,7 +265,16 @@
       },
       "originFiles": [
         "export/RUN-LOCALLY.md"
-      ]
+      ],
+      "adapted": {
+        "RUN-LOCALLY.md": "e881e6f66ce7cd737d17dbeb945995aab83c30d8"
+      },
+      "acknowledged": {
+        "RUN-LOCALLY.md": {
+          "sha256": "a7cf99e8b44987db628a38bb2969979f07db431afddecaf6bb4d3d4391b6ae4d",
+          "mode": "100644"
+        }
+      }
     },
     {
       "path": "scripts/BASE-LICENSE",
@@ -1137,7 +1160,7 @@
       },
       "acknowledged": {
         "SEED-COMMAND-CONTRACT.md": {
-          "sha256": "e9c6ea39ff5902df3c6f0d1c8f77b0ba7613dd859dd485e349198b89dfb5dd0f",
+          "sha256": "c3d4e759254200223ad33597a17fbb825c4a22375d449dd037792887fdf6725e",
           "mode": "100644"
         }
       }

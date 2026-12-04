@@ -7,7 +7,7 @@ const {Miniflare,Log,LogLevel,convertV4MiniflareOptions}=createRequire(require.r
 
 // Emitted application and ordinary provider configuration. Only outbound mail is
 // substituted at the network boundary; local identity and every binding are real.
-export async function mailRuntime({root=process.cwd(),state,origin,bindings={},configPath,edge=mailEdge()}){
+export async function mailRuntime({root=process.cwd(),state,origin,hostedOrigin,bindings={},configPath,edge=mailEdge()}){
  const path=configPath??resolve(root,'dist/server/wrangler.json');
  const config=JSON.parse(await readFile(path,'utf8')),directory=dirname(path);
  const main=resolve(directory,config.main),assets=resolve(root,'dist/server/assets');
@@ -20,7 +20,7 @@ export async function mailRuntime({root=process.cwd(),state,origin,bindings={},c
   r2Buckets:Object.fromEntries(config.r2_buckets.map(bucket=>[bucket.binding,bucket.bucket_name])),
   durableObjects:Object.fromEntries(config.durable_objects.bindings.map(binding=>[binding.name,{className:binding.class_name,useSQLite:true}])),
   ...(state?{resourcePersistencePath:resolve(state,'v3')}:{}),
-  bindings:{...config.vars,...bindings,...mailBindings,AUTH_LOCAL:'true',AUTH_ORIGIN:origin,RER_DEV_ORIGIN:origin},
+  bindings:{...config.vars,...bindings,...mailBindings,...(hostedOrigin?{AUTH_ORIGIN:hostedOrigin,AUTH_LOCAL:'false'}:{AUTH_LOCAL:'true',AUTH_ORIGIN:origin,RER_DEV_ORIGIN:origin})},
   assets:{directory:resolve(root,'dist/client'),binding:'ASSETS',run_worker_first:true},
   outboundService:request=>edge.fetch(request),log:new Log(LogLevel.ERROR)};
  const mf=new Miniflare(convertV4MiniflareOptions(options));

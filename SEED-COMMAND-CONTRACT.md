@@ -104,7 +104,7 @@ Run from the project root, or use `--cwd PATH`. Every new verb accepts `--help`,
 | --- | --- | --- |
 | `install` | `--no-queue` | Frozen dependency installation using the pinned pnpm and lockfile; no app setup, global tool changes or deployment. |
 | `setup` | `--owner-email EMAIL`, `--owner-name NAME`, `--port P`, `--host HOST`, `--answers FILE`, `--door`, `--no-queue` | Manifest answers validated; real build, all local migrations, private settings and first owner prepared; temporary app stopped before exit. `--door` sets a fresh checkout up at its front-door origin `http://NAME.localhost:PORT` once `rer door enable` has run. |
-| `dev` | `--detach`, `--foreground`, `--port P`, `--host HOST`, `--idle-timeout SECONDS`, `--stop`, `--as PERSONA`, `--login`, `--door`, `--direct`, `--demo`, `--no-queue` | Managed foreground development server with assets/HMR, health-gated readiness and the project's declared Cron Triggers run locally on their schedule (`commandAdapter` option `scheduled: false` turns that off). The Cron Triggers are read from every file the deployed-Worker check reads: `devIdentity.deployConfig` when declared, else `wrangler.jsonc`, `wrangler.json`, `wrangler.toml` (unless `generatedOutputs` lists it) and deploy templates such as `deploy/wrangler.template.toml`. Two of those files that both declare `triggers.crons` must declare the same ones, or the command refuses with one line naming both files and their crons. A seed declaring `devIdentity` opens signed in as the owner `rer setup` claimed; `--as` starts as another declared persona or `signed-out`, and legacy `--login` uses the same automatic sign-in. A checkout whose saved origin is a front-door origin serves on `127.0.0.1` behind the machine's door; `--door` moves a direct checkout there and `--direct` moves it back, rewriting only the saved origin; `--port` and `--host` always serve directly. `--demo` (also spelled `rer demo`) serves a throwaway demo on fresh state in `.rer/demo/START/` (deleted when it stops: `--stop`, Ctrl-C, or its end, one hour by default or `--idle-timeout`), signed in as the saved owner, with the seed's demo data, real public reads/checks and simulated external writes; see `DEMO.md`. |
+| `dev` | `--detach`, `--foreground`, `--port P`, `--host HOST`, `--idle-timeout SECONDS`, `--stop`, `--as PERSONA`, `--door`, `--direct`, `--demo`, `--no-queue` | Managed foreground development server with assets/HMR, health-gated readiness and the project's declared Cron Triggers run locally on their schedule (`commandAdapter` option `scheduled: false` turns that off). The Cron Triggers are read from every file the deployed-Worker check reads: `devIdentity.deployConfig` when declared, else `wrangler.jsonc`, `wrangler.json`, `wrangler.toml` (unless `generatedOutputs` lists it) and deploy templates such as `deploy/wrangler.template.toml`. Two of those files that both declare `triggers.crons` must declare the same ones, or the command refuses with one line naming both files and their crons. A seed declaring `devIdentity` opens signed in as the owner `rer setup` claimed; `--as` starts as another declared persona or `signed-out`. A checkout whose saved origin is a front-door origin serves on `127.0.0.1` behind the machine's door; `--door` moves a direct checkout there and `--direct` moves it back, rewriting only the saved origin; `--port` and `--host` always serve directly. `--demo` (also spelled `rer demo`) serves a throwaway demo on fresh state in `.rer/demo/START/` (deleted when it stops: `--stop`, Ctrl-C, or its end, one hour by default or `--idle-timeout`), signed in as the saved owner, with the seed's demo data, real public reads/checks and simulated external writes; see `DEMO.md`. |
 | `preview` | `--port P`, `--host HOST`, `--idle-timeout SECONDS`, `--stop`, `--detach`, `--foreground`, `--no-queue` | Managed production output; `--detach` returns after actual health readiness, leaving the server running until `--stop` or idle timeout. `--foreground` stays serving. Changes to built assets refresh the manifest and ETags; no source rebuild runs. Same owner and canonical durable state, and the same local Cron Triggers as `dev` (the seed's `preview` target receives `scheduled: true` and must start its runtime with Miniflare's trigger handler, `unsafeTriggerHandlers`, which the shared `previewTarget` does). |
 | `build` | `--site`, `--no-queue` | With `--site`, the static run site (see Installed homepage and run site) written to the declared folder, checked and named in the output; a seed without a declared run site refuses with exit 4 before any effect. Otherwise: real production Worker/assets built with private local settings excluded, then restored exactly. A `devIdentity` seed's build fails with exit 4, naming the file, when its output contains the dev layer's marker. |
 | `verify` | `--no-queue` | The seed's complete verification command runs; it never calls its own public `verify` alias recursively. Then its production build is served on loopback as `rer deploy` hosts it (see Hosted assets and deploy identity); verify fails, listing each path, when a built file does not answer 200 or `/health` lacks the deploy identity. Then Chromium loads each public page of that served build and verify fails, naming the page, case, section and evidence, when page sections do not hydrate as separate units (see Hydration units). |
@@ -204,7 +204,7 @@ Local setting names come from the seed's existing declarations: `commandAdapter.
 
 Human dev output also prints one line `RER_SCHEDULED TIME "CRON" ok MSms` (or `failed (...)` / `skipped (...)`) per local Cron Trigger run, and `--json` a `scheduled` event, under `dev` and `preview` alike. Human dev/preview output includes exactly one line `RER_READY http://HOST:P` (IPv6 bracketed, no trailing slash) only after the real application health check succeeds. Then:
 
-- **Dev identity** (a `devIdentity` seed's `dev`, including legacy `--login`): `RER_SIGNED_IN EMAIL` names the identity the browser will hold (the owner, or the `--as` persona; omitted for `--as signed-out`), then `RER_OPEN http://HOST:P/__dev/key#rer-dev=KEY&as=PERSONA`. Opening it signs the browser in.
+- **Dev identity** (a `devIdentity` seed's `dev`): `RER_SIGNED_IN EMAIL` names the identity the browser will hold (the owner, or the `--as` persona; omitted for `--as signed-out`), then `RER_OPEN http://HOST:P/__dev/key#rer-dev=KEY&as=PERSONA`. Opening it signs the browser in.
 - **Demo** (`dev --demo`): after the dev-identity lines, `RER_DEMO_ENDS_ON_STOP FOLDER` names the demo's own data folder, deleted when it stops. The JSON `ready` event carries `demo:{state,ends}`.
 
 **Why `RER_OPEN` may carry the key.** `RER_DEV_KEY` admits only this checkout's loopback runtime and is never a deploy binding, so the line hands the person at this terminal the same authority as reading `.rer/local/`. The key travels only in the URL fragment: browsers never send a fragment to a server, proxy or log, and the page removes it from the address bar before trading it, through a same-origin POST to `/__dev/key`, for a host-only `HttpOnly; SameSite=Strict; Path=/` cookie. It never appears in a query string, captured log (rer redacts it), JSON progress event or file outside `.rer/local/`. Treat the line as a credential: do not paste it into chats, tickets or another machine.
@@ -234,8 +234,7 @@ Release keeps 0 success, 1 BLOCKED receipt, 2 failed argument/source/artifact va
 
 ## Local sign-in and state
 
-Local dev uses automatic `RER_OPEN` sign-in; the legacy `--login` flag uses the
-same flow. Setup builds and migrates, briefly starts the app, claims its first
+Local dev uses automatic `RER_OPEN` sign-in. When upgrading from Nook 0.6.4, replace `rer dev --login` with `rer dev`. Setup builds and migrates, briefly starts the app, claims its first
 owner using the private setup token and then stops. Existing owners, data and
 private settings survive repeat setup. No captured-mail UI or sign-in messages
 participate in this lifecycle. Local operator tooling can obtain a native owner
@@ -678,7 +677,7 @@ HEAD, Git index and working-tree bytes) are published examples and do not refuse
 the site build. Untracked files, staged or dirty changes and private settings
 cannot exempt an identifier. Secrets and dev keys are always refused, even if
 committed. Without Git, identifiers remain private.
-The Lobby stays script-free in dev; `RER_OPEN` and `dev --login` use the separate
+The Lobby stays script-free in dev. `RER_OPEN` uses the separate
 `/__dev/key` document for key exchange, with its exact-hash CSP.
 
 `export/run-site.yml` is the guarded push-to-main/manual deployment template:
@@ -1100,8 +1099,7 @@ rer dev
 
 Explain how to enter the real owner mailbox through the setup prompt or an
 approved flag, then open the app: a `devIdentity` seed's `dev` prints
-`RER_OPEN`, which opens it signed in as the owner (`--as` selects another persona;
-legacy `--login` uses the same entry). State whether external mail is sent
+`RER_OPEN`, which opens it signed in as the owner (`--as` selects another persona). State whether external mail is sent
 and preserve the actual local auth and data requirements. Stop `dev` with
 `rer dev --stop` or Ctrl-C, and stop `preview` with
 `rer preview --stop` before build or verification. Then show the current
