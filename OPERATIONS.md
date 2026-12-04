@@ -77,11 +77,16 @@ for the environment. Update with `git pull --ff-only` then `rer deploy`, keeping
 the same mail mode. Production auth requires the exact HTTPS origin,
 `AUTH_LOCAL=false` and Cloudflare's `CF-Connecting-IP`.
 
-A successful `rer deploy --answers FILE` or dry run remembers an explicit
-`company.name` in this checkout for the selected deployment environment.
-Later company answers can update the public contacts while omitting the name.
-Include the full set of contacts you want to publish, since omitted contacts
+For an installation deployed before Nook retained the company name, supply its
+existing `company.name` once in a private file passed to `rer deploy --answers FILE`
+for that environment. Include all public contacts the installation should keep.
+A successful deployment or dry run remembers the supplied name in this checkout
+for that environment. Later contact updates can omit the name. Omitted contacts
 are withdrawn.
+
+`rer smoke` uses the configured sender for the owner-mail check. A production
+relay requires a verified owner mailbox or completed installation identity claim.
+Set `MAIL_PROVIDER=none` explicitly for a deployment with mail off.
 
 
 ## Email notifications

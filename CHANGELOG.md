@@ -4,7 +4,9 @@
 
 ## 0.6.5 — 2026-12-04
 
-Nook pins rer 0.2.190 and refreshes the Base agent door. A company can supply its name, public contact links and an optional staff introduction through setup answers. After confirming the owner, the workspace opens an editable first message in #welcome. The conversation clerk still uses the 14 declared MCP tools under current membership and company policy. AGENTS.md now includes Base's setup, adaptation and update instructions.
+Nook pins rer 0.2.191 and refreshes the Base agent door. A company can supply its name, public contact links and an optional staff introduction through setup answers. After confirming the owner, the workspace opens an editable first message in #welcome. The conversation clerk still uses the 14 declared MCP tools under current membership and company policy. AGENTS.md now includes Base's setup, adaptation and update instructions.
+
+The owner-mail check in `rer smoke` uses Nook's configured sender. An installation deployed before name retention must supply its existing `company.name` once in the private file used by `rer deploy --answers FILE` for that environment. Include all public contacts it should keep. Later contact updates can omit the name.
 
 Migration 0110_company_first_run.sql creates the installer bookkeeping tables. Update in place with rer setup or rer deploy.
 

@@ -44,7 +44,7 @@ import {hasIntegrationToken,integrationPost,integrationRequest} from './integrat
 import {outcomeVersions} from './platform/storage/outcome-history'
 import {readUpload} from './platform/storage/files'
 export {ChatHub} from './platform/storage/live'
-import {authRoute,operatorAuth,acceptsRequest,authBindings} from './platform/operator-auth.server'
+import {authRoute,operatorAuth,acceptsRequest,authBindings,ownerMailRoute} from './platform/operator-auth.server'
 import {firstRunResponse,needsFirstRun} from './base/setup'
 import {lobbyResponse} from './base/lobby'
 import {baseOwnerClaim,setupStateResponse} from './base/setup-state'
@@ -181,6 +181,8 @@ const worker = {
   if(url.pathname==='/auth/bootstrap' && (await env.DB.prepare('SELECT authority FROM nook_storage WHERE id=1').first<{authority:string}>())?.authority!=='normalized')return Response.json({error:'offline_storage_conversion_required'},{status:503,headers:{'Cache-Control':'no-store'}})
   if(url.pathname==='/auth/bootstrap' && !await env.DB.prepare('SELECT singleton FROM oa_bootstrap WHERE singleton=1').first() && await env.DB.prepare('SELECT id FROM nook_actors LIMIT 1').first())return Response.json({error:'identity_recovery_required'},{status:409,headers:{'Cache-Control':'no-store'}})
   if(url.pathname.startsWith('/auth/')){
+   const proof=await ownerMailRoute(request,publicEnv)
+   if(proof)return proof
    const signedClaim=url.pathname==='/auth/owner-claim'
    const response=await (signedClaim?ownerClaim(env,request):authRoute(env,request))
    if(content&&request.method==='POST'&&((signedClaim&&response?.ok)||(url.pathname==='/auth/bootstrap'&&response?.status===303)))await applyCompanySetup(env,content)

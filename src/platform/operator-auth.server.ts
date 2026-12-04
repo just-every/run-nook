@@ -1,13 +1,23 @@
 import {businessSettings} from '../agent-door/business.server'
 import {auditDatabase} from '../audit/database'
 import {createAuthHandler,AuthError} from '../base/modules/operator-auth/index.mjs'
+import {createOwnerMailProofHandler,type AuthOptions} from '@runeditrun/rer/modules/operator-auth'
 // @ts-ignore Product configuration uses the portable Base JavaScript API.
-import {authBindings,developmentMail,acceptsRequest,createConfiguredAuth} from './operator-auth-runtime.mjs'
+import {authBindings,authConfig,developmentMail,acceptsRequest,createConfiguredAuth,mailSender} from './operator-auth-runtime.mjs'
 import branding from '../branding.json'
 import {fontDocumentResponse} from '../base/font-response'
 export type Bindings={DB:D1Database;RER_DEMO?:string;RER_BUSINESS_TRUST?:string;RER_OWNER_CLAIM_ISSUER?:string;RER_OWNER_CLAIM_INSTALLATION_ID?:string;RER_OWNER_CLAIM_PUBLIC_KEYS?:string;RER_DEV_ORIGIN?:string;RER_DEV_KEY?:string;RER_DEV_IDENTITY?:string;RER_INSTALLATION_ID?:string;RER_MANAGEMENT_ORIGIN?:string;AUTH_ORIGIN:string;AUTH_LOCAL:string;OWNER_EMAIL:string;SESSION_SECRET:string;SETUP_TOKEN?:string;MAIL_PROVIDER:string;MAIL_FROM?:string;MAIL_RELAY_URL?:string;MAIL_API_KEY?:string;SENDGRID_API_KEY?:string;RESEND_API_KEY?:string;CLOUDFLARE_EMAIL_API_TOKEN?:string;CLOUDFLARE_EMAIL_ACCOUNT_ID?:string}
 export {authBindings,developmentMail,acceptsRequest}
 export function operatorAuth(bindings:Bindings){return createConfiguredAuth(bindings,branding,businessSettings(bindings as any)) as import('../base/modules/operator-auth/index.mjs').OperatorAuth}
+export const ownerMailRoute=createOwnerMailProofHandler((bindings:Bindings&AuthOptions['mailProofDeployment'])=>{
+ const env=authBindings(bindings)
+ let sender
+ try{sender=mailSender(env)}catch(error){
+  // Let the proof report an unconfigured sender without changing ordinary auth.
+  if(!(error instanceof AuthError))throw error
+ }
+ return {db:env.DB,config:authConfig(env,branding),mailSender:sender,mailProofDeployment:env}
+})
 export async function authRoute(env:Bindings,request:Request){
  try{
   if(new URL(request.url).pathname==='/auth/bootstrap'){

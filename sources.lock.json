@@ -637,7 +637,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "dbf79ba169a2e3d83acd93fdd8bed29e1583910a34b4ee03ee2196c3b1acb81d",
+      "sha256": "9098aba24e99ce33a70de6c991641e12f2f437f4ac8ae6f18214f1943391ac8e",
       "executable": false
     },
     "BASE-LICENSE": {
@@ -645,7 +645,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "8540af06eef8bb2676046b27d3a79f111f72ae1669ee5b862f6642a56804124d",
+      "sha256": "eb19d8c07adcbed57eb891f0a9492da20a51168d5b3bec82d35306923bd2a531",
       "executable": false
     },
     "CLAUDE.md": {
@@ -1637,7 +1637,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "fd2d6cad6d714d0093e280ea9edbd886750d43ec04ca802ca65ca3e4eff2c933",
+      "sha256": "8babb374f1b46203fa8e409a4f3b79a44f5915dccef69607ca1bc908af5d27cb",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1645,11 +1645,11 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "e3aa240e25cd9265ca03ae48e43300b0542180dac760559a2b92d3e17bfa649e",
+      "sha256": "6b5ada2f61a9a23bee6afb2e02cb5e4b36d52f8f13dabad4a84b11a811012184",
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "067fe045ad233cd8e6b976e857a865502f6fb794f3b5300fb3804717038ff897",
+      "sha256": "df7b62cc81531dad9ee725029d19c0ff373efd737608839af22b0effb3bc1bb7",
       "executable": false
     },
     "public/brand/band.svg": {
@@ -1729,7 +1729,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "55c77e9d25e930c84dbac8db7a673eddd2750a32f815c0bdea0f4ceb8faf5981",
+      "sha256": "2acc497da03c36a1b8d39f70789015bdf3bacab1c2991cbd1b9cf3fb6cf37d0f",
       "executable": false
     },
     "rer-project.json": {
@@ -7205,7 +7205,7 @@
       "executable": false
     },
     "src/platform/operator-auth.server.ts": {
-      "sha256": "f9f17d475a2cabde388fa6726ad808be33a1d541b4fbf3d86c52e17ea640e40e",
+      "sha256": "5c0a5f27d8456976572b378d2537b5bba4507424fdc79338c0921b1f3c911d7f",
       "executable": false
     },
     "src/platform/owner-claim.server.ts": {
@@ -7645,7 +7645,7 @@
       "executable": false
     },
     "src/server.ts": {
-      "sha256": "33dcdcb31d45fb0e5e2515b4b413e7373ceab890dbe554207ec004d276e98886",
+      "sha256": "c2953ac0f29638404a70f94ced08e21fa1c758d6afd45ce1b5384365d7cb6a26",
       "executable": false
     },
     "src/site/contract-context.ts": {
