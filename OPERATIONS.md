@@ -77,6 +77,12 @@ for the environment. Update with `git pull --ff-only` then `rer deploy`, keeping
 the same mail mode. Production auth requires the exact HTTPS origin,
 `AUTH_LOCAL=false` and Cloudflare's `CF-Connecting-IP`.
 
+A successful `rer deploy --answers FILE` or dry run remembers an explicit
+`company.name` in this checkout for the selected deployment environment.
+Later company answers can update the public contacts while omitting the name.
+Include the full set of contacts you want to publish, since omitted contacts
+are withdrawn.
+
 
 ## Email notifications
 

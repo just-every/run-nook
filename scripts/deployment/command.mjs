@@ -3,6 +3,7 @@ import {join,relative} from 'node:path';
 import {ownerDeploy} from '@runeditrun/rer/deploy';
 import {privateDirectory,writePrivateFile} from '@runeditrun/rer/private-files';
 import {invalid} from '@runeditrun/rer/errors';
+import {withCompanyName} from './company-name.mjs';
 
 export const ownerProduct='.rer/deploy/product';
 
@@ -32,9 +33,10 @@ export function deployment(lifecycle){
  return Object.assign(async context=>{
   const {root}=context;
   let declaration;try{declaration=JSON.parse(await readFile(join(root,'owner-deployment.json'),'utf8'))}catch{throw invalid('Restore a valid owner-deployment.json before deploying.')}
-  const path=join(await privateDirectory(root,['.rer','deploy']),'owner-declaration.json');
+  const directory=await privateDirectory(root,['.rer','deploy']);
+  const path=join(directory,'owner-declaration.json');
   await writePrivateFile(path,JSON.stringify({...declaration,productDirectory:ownerProduct})+'\n');
-  try{return await ownerDeploy(relative(root,path),staged)(context);}
+  try{return await withCompanyName(directory,context,ownerDeploy(relative(root,path),staged));}
   finally{await rm(path,{force:true});}
  },{declaration:'owner-deployment.json',managesHostedOwner:true,acceptsDeployAnswers:true});
 }

@@ -1637,7 +1637,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "d328dbe90b98a473a26065c31e273c5c6251194e9e8c6969ae65f864f428ce33",
+      "sha256": "fd2d6cad6d714d0093e280ea9edbd886750d43ec04ca802ca65ca3e4eff2c933",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1909,7 +1909,11 @@
       "executable": false
     },
     "scripts/deployment/command.mjs": {
-      "sha256": "59fbfe9cbc25ed942428600bd1dfa8bf397a7520116cfaa9ef45d1a6e9063cbf",
+      "sha256": "c260107b1fdd281e5edef1cc7fe64833971885bc8f750a21fbd1087dd9408213",
+      "executable": false
+    },
+    "scripts/deployment/company-name.mjs": {
+      "sha256": "52a4068b232bcfd36c5e4046b3d74b61a3dcad13e4666caf6cc0cb528ede362c",
       "executable": false
     },
     "scripts/edition-authoring/adopt.mjs": {
@@ -8221,11 +8225,11 @@
       "executable": false
     },
     "tests/company-first-run.test.mjs": {
-      "sha256": "019a4271e68557d18c34e49a7855c0e68d2474bb264fb3fb76f491437199524b",
+      "sha256": "cfb7961487482bb3080504a781fc6ef27ff6bd721fb551387d2e9cd9bc37bc3d",
       "executable": false
     },
     "tests/company-production.mjs": {
-      "sha256": "0b0ca0aa71eaca632073d878d3d11cff81519c5796860f4ffddeba8a47052c12",
+      "sha256": "58af3827c11bc8e620929a9db898df8b98b2901298dacd5e0125c7222eaa50a0",
       "executable": false
     },
     "tests/composition-browser.mjs": {

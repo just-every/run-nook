@@ -166,8 +166,8 @@ test('company setup through rer serves private onboarding and current public con
  })
 
  await installation.stop()
- await t.test('production answers update public contacts and the lobby follows the durable owner claim',
-  ()=>companyProduction(installation,contacts))
+ await t.test('production contact updates retain the company name and honor the durable owner claim',
+  t=>companyProduction(t,installation,contacts))
 
  await t.test('a new set of company answers clears removed public contacts',async()=>{
   const answers=join(directory,'company-answers.json')
