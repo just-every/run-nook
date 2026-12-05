@@ -6,7 +6,7 @@
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
-    "sha256": "abf7237e9313adfc739e3b9d77cfde98253aba5094193a22a77abd2866bd511a"
+    "sha256": "cff8799694e7f910e548629e94a14af12f2cdf4eeb2a94e6d946d28c5a0c4137"
   },
   "components": [
     {
@@ -1649,11 +1649,11 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "b29484a6ec8c045bc5e3671cffabf75e5cc6560d1947a2b55296c740d8eeb16f",
+      "sha256": "a425168a264306adaf740e0f86d4ad1882233acd9ac8eba6b4d57013ac80daab",
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "4be9aa702dc6408c7fa357b92de70c5c14f91b927afd086d17351d2d2de5bc19",
+      "sha256": "3475cd8fb8c305e18d3e0161fbc698d59346ff1ecb0ba9fc65dc02b6a3589f9c",
       "executable": false
     },
     "public/brand/band.svg": {
