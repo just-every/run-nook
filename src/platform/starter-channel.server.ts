@@ -26,6 +26,7 @@ export async function openStarterChannel(c:Context) {
     SELECT ?,?,'private',o.id FROM oa_bootstrap b JOIN oa_operators o ON o.id=b.claim_id
     WHERE b.singleton=1 AND o.id=? AND o.role='owner' AND ${creationAllowed('o.id','private')}
     AND EXISTS(SELECT 1 FROM oa_first_run WHERE singleton=1)
+    AND NOT EXISTS(SELECT 1 FROM rer_first_run WHERE hash='restored-v1')
     AND EXISTS(SELECT 1 FROM nook_audit WHERE ${pending})
     AND NOT EXISTS(SELECT 1 FROM nook_conversations)`,id,name,c.uid,receipt),
    c.sql('INSERT INTO nook_members(conversation,user) SELECT id,owner FROM nook_conversations WHERE id=?',id),

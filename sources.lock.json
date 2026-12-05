@@ -7301,7 +7301,7 @@
       "executable": false
     },
     "src/platform/starter-channel.server.ts": {
-      "sha256": "9c7b87eeec43c3162f6ad174679e4482e63cf9ddbf62c4cb9c934cd3d3fc74ca",
+      "sha256": "02334299b9ded686e64834c5dcaf4256ef01b632d9f45fe4206334a647829a90",
       "executable": false
     },
     "src/platform/storage/archive-inventory.mjs": {
