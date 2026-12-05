@@ -1,0 +1,40 @@
+{
+  "opens": "a private channel for the installation owner at /app",
+  "takes": {
+    "about": { "label": "staff introduction", "optional": true },
+    "offers": { "label": "offer names for the staff introduction", "optional": true }
+  },
+  "starter": {
+    "whenEmpty": ["workspace", "oa_first_run", "nook_conversations", "nook_default_policy"],
+    "bootstrap": [
+      { "table": "nook_exit_clock", "values": { "id": 1, "revision": 0 } },
+      { "table": "nook_exit_policy", "values": { "id": 1, "enabled": 0, "version": 1 } },
+      { "table": "nook_file_policy", "values": { "id": 1, "version": 0, "max_bytes": 26214400, "blocked_json": "[]" } },
+      { "table": "nook_profile_fields", "values": { "id": "department", "label": "Department", "type": "text", "visibility": "members", "position": 1, "version": 1 } },
+      { "table": "nook_profile_fields", "values": { "id": "location", "label": "Location", "type": "text", "visibility": "members", "position": 4, "version": 1 } },
+      { "table": "nook_profile_fields", "values": { "id": "manager", "label": "Manager", "type": "text", "visibility": "members", "position": 3, "version": 1 } },
+      { "table": "nook_profile_fields", "values": { "id": "phone", "label": "Phone", "type": "phone", "visibility": "shared-conversation", "position": 2, "version": 1 } },
+      { "table": "nook_profile_fields", "values": { "id": "pronouns", "label": "Pronouns", "type": "text", "visibility": "members", "position": 5, "version": 1 } },
+      { "table": "nook_profile_fields", "values": { "id": "start-date", "label": "Start date", "type": "date", "visibility": "self", "position": 6, "version": 1 } },
+      { "table": "nook_profile_fields", "values": { "id": "title", "label": "Title", "type": "text", "visibility": "members", "position": 0, "version": 1 } },
+      { "table": "nook_storage", "values": { "id": 1, "authority": "normalized", "phase": "ready" } },
+      { "table": "schema_migrations", "values": { "version": 1, "name": "workspace-document-v1" } },
+      { "table": "schema_migrations", "values": { "version": 2, "name": "private-attachments-v2" } },
+      { "table": "schema_migrations", "values": { "version": 3, "name": "calm-attention-v3" } },
+      { "table": "schema_migrations", "values": { "version": 4, "name": "immutable-imports-v4" } },
+      { "table": "schema_migrations", "values": { "version": 5, "name": "normalized-storage-v5" } }
+    ],
+    "rows": [{
+      "table": "nook_audit",
+      "values": {
+        "id": "workspace:starter", "actor": null, "service": "installer", "at": 0,
+        "kind": "workspace.first-content", "scope": "workspace", "version": 1,
+        "reason": "Starter channel awaiting the installation owner", "outcome": "uncertain", "count": 0
+      }
+    }]
+  },
+  "starterChannel": {
+    "name": "team-introductions",
+    "description": "Introduce yourself, share what you’re working on, and tell teammates how they can help."
+  }
+}

@@ -9,10 +9,34 @@ interface OperatorAuth { getSession(request: Request): Promise<Session | null>; 
 const securityHeaders = () => ({ 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex', 'content-security-policy': "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" })
 const failure = (error: string, status: number) => Response.json({ error }, { status, headers: securityHeaders() })
 
-interface SetupBindings { DB: D1Database; AUTH_ORIGIN: string }
+interface SetupBindings { DB: D1Database; AUTH_ORIGIN: string; RER_REVIEW_FIRST_RUN?: string }
+
+// The claim is the durable source of the owner id and timestamp. Replaying
+// this write keeps a previous review, and never creates an owner or a session.
+async function recordClaim(bindings: SetupBindings) {
+  await bindings.DB.prepare(`INSERT INTO oa_first_run (singleton, completed_by, completed_at)
+    SELECT 1, b.claim_id, b.claimed_at FROM oa_bootstrap b JOIN oa_operators o ON o.id=b.claim_id
+    WHERE b.singleton=1 AND o.status='active' AND o.role='owner' ON CONFLICT(singleton) DO NOTHING`).run()
+}
+
+export async function finishOwnerClaim(request: Request, bindings: SetupBindings, response: Response) {
+  if (request.method !== 'POST' || bindings.RER_REVIEW_FIRST_RUN === '1') return response
+  const path = new URL(request.url).pathname
+  if (path === '/auth/bootstrap' || path === '/auth/owner-claim') {
+    if (response.status === 303) await recordClaim(bindings)
+  } else if (path === '/.well-known/rer-link/callback' && response.ok) {
+    // The dependency callback can also claim the owner with its signed installation grant.
+    await recordClaim(bindings)
+  }
+  return response
+}
 
 export async function needsFirstRun(bindings: SetupBindings, session: Session): Promise<boolean> {
-  return session.operator.role === 'owner' && !await bindings.DB.prepare('SELECT singleton FROM oa_first_run WHERE singleton = 1').first()
+  if (session.operator.role !== 'owner' || await bindings.DB.prepare('SELECT singleton FROM oa_first_run WHERE singleton = 1').first()) return false
+  if (bindings.RER_REVIEW_FIRST_RUN === '1') return true
+  // Upgrade or retry after a claim committed before its first-run receipt.
+  await bindings.DB.prepare('INSERT INTO oa_first_run (singleton, completed_by, completed_at) VALUES (1, ?, ?) ON CONFLICT(singleton) DO NOTHING').bind(session.operator.id, Date.now()).run()
+  return false
 }
 
 const redirect = (location: string) => new Response(null, { status: 303, headers: { ...securityHeaders(), location } })

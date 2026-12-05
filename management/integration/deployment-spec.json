@@ -538,6 +538,18 @@
       "name": "0109_app_commands.sql",
       "sha256": "7eca58bdf7bb395e0748b50f2e50c99e5f7349a5f96759e7cf98af5f03c5c143",
       "sql": "-- A command and its outbound-only signing secret belong to one approval.\nCREATE TABLE nook_app_commands (\n app TEXT NOT NULL REFERENCES nook_notification_apps(id) ON DELETE CASCADE,\n conversation TEXT NOT NULL, name TEXT NOT NULL, endpoint TEXT NOT NULL, signing TEXT NOT NULL,\n PRIMARY KEY(conversation,name)\n);\nCREATE INDEX nook_app_commands_approval ON nook_app_commands(app);\nCREATE TRIGGER nook_app_commands_exit AFTER UPDATE OF state,creator ON nook_notification_apps\n WHEN NEW.state <> 'active' OR NEW.creator IS NULL BEGIN\n DELETE FROM nook_app_commands WHERE app=NEW.id;\nEND;\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0110_first_run.sql",
+      "sha256": "45ee937facb761773703faf6f520289ff48b7a6389aeeb394460f05c3e3f8e91",
+      "sql": "CREATE TABLE IF NOT EXISTS rer_first_run (hash TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL);\nCREATE TABLE IF NOT EXISTS rer_first_run_rows (\n run TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE, fingerprints TEXT NOT NULL, PRIMARY KEY(run, name));\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0111_agent_installer_grants.sql",
+      "sha256": "9fe617e3df02d7d9ac895376e509b206449c9ce0661529f2825b38c086c0a8a6",
+      "sql": "-- Installer-issued agent grants: the installing agent's own scoped, revocable grant, minted under install\n-- authority (a key ring only the deployer can set). Installation authority: never archived, exported or restored.\nCREATE TABLE IF NOT EXISTS agent_door_installer_grants (\n  id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, request_jti TEXT NOT NULL UNIQUE, kid TEXT NOT NULL,\n  agent TEXT NOT NULL, agent_name TEXT NOT NULL, job TEXT NOT NULL, scopes TEXT NOT NULL, sponsor TEXT NOT NULL,\n  issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, revoked_at INTEGER, revoked_by TEXT, revoked_person TEXT\n);\nCREATE INDEX IF NOT EXISTS agent_door_installer_grants_agent ON agent_door_installer_grants(agent,job);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

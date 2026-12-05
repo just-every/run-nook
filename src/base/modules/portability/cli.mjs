@@ -5,6 +5,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { options, cookieFile, absent, privateFile, checkpoint, promote } from './cli-options.mjs';
 import { readArchive } from './format.mjs';
 import { skippedTablesLine } from './bookkeeping.mjs';
+import { sealedRowsLine } from './installation-seals.mjs';
 import { canonicalJson } from './hash.mjs';
 import { transferClient, transferDiagnostic } from './http-client.mjs';
 export async function main(args) {
@@ -43,7 +44,8 @@ export async function main(args) {
     }
     const result=await get('imports/'+id+'/finalize','POST',{contentHash:closing.contentHash,archiveHash:closing.archiveHash});
     if(result.skippedTables?.length)process.stdout.write(skippedTablesLine(result.skippedTables)+'\n');
-    process.stdout.write('Import '+result.phase+'.\nRequired configuration: '+result.requiredConfiguration.join(', ')+'\n');return;
+    const notice=sealedRowsLine(result.installationKeyReopen, 'rer', result.installationKeyInventoryUnknown);
+    process.stdout.write((notice ? 'Archive rows restored.\n'+notice : 'Import '+result.phase+'.')+'\nRequired configuration: '+result.requiredConfiguration.join(', ')+'\n');return;
   }
   let collection='exports';
   let status;try{status=await get(collection+'/'+opts.resume);}catch{collection='imports';status=await get(collection+'/'+opts.resume);}

@@ -10,11 +10,12 @@ export interface Manifest {
   schema: string; tables: Table[]; objects: ObjectDescriptor[]; payloads: PayloadDescriptor[];
   /** Complete behavioral object definitions; absent from older table-only archives. */
   schemaObjects?: SchemaObject[];
+  installationSealColumns?: {table:string;column:string}[];
   excludedTables: string[]; excludedColumns: Record<string,string[]>; requiredConfiguration: string[]; partCount: number; epoch: number; journal: string[];
   /** Applied product migrations; absent from archives made before additive restore. */
   migrations?: string[];
-  /** Present when RER Platform's runner migrated the source: each applied migration by native file name and SHA-256, in application order. */
-  migrationLedger?: {origin:'rer_migrations';entries:{name:string;sha256:string}[]};
+  /** Hash-bound application order from RER Platform or the local core and owner ledgers. */
+  migrationLedger?: {origin:'rer_migrations'|'d1_migrations';entries:{name:string;sha256:string}[]};
 }
 export type Item = {kind:'row';table:string;index:number;row:Row;rowid?:number} | {kind:'object';bucket:string;key:string;offset:number;data:string} | {kind:'payload';name:string;offset:number;data:string};
 export interface Part {kind:'part';index:number;items:Item[];sha256:string}
@@ -24,7 +25,12 @@ export interface Staged {
   db: D1Database; tables: Record<string,string>; manifest: Manifest;
   read(table:string): Promise<Record<string,unknown>[]>;
 }
+export function editionSchemaIdentity(db:D1Database):Promise<string>;
 export interface ArchivePolicy {
+  /** Reviewed live edition DDL, including tables excluded from the archive. */
+  editionSchema?: string;
+  /** The destination edition’s deploy declaration. An empty list explicitly declares no sealed columns. */
+  installationSeals?: {table:string;id:string;column:string;domain:string}[];
   product: string; excludeTables?: string[]; includeTables?: string[]; derivedTables?: string[];
   secretColumns?: Record<string,string[]>; exportRow?: (table:string,row:Row)=>Row;
   /** Nonempty finite safe-value sets for writable non-key columns; requires importRow. */
@@ -32,6 +38,8 @@ export interface ArchivePolicy {
   /** Pure, synchronous, deterministic and idempotent; called only for importSafety tables before validateStaged. */
   importRow?: (table:string,row:Row)=>Row;
   replaceableTables?: string[]; requiredConfiguration?: string[]; validateStaged?: (staged:Staged)=>boolean|void|Promise<boolean|void>;
+  /** The seed enforces fresh destination approval for restored staff on every admission path. */
+  restoredStaffAdmission?: 'seed';
   acceptedSchemas?: Record<string,{upgradeRow:(table:string,row:Row)=>Row}>;
   buckets?: Record<string,{prefix?:string;objectReferences?:{table:string;keyColumn:string}}>;
   extraPayloads?: Record<string,{produce:()=>Uint8Array|ReadableStream<Uint8Array>|Promise<Uint8Array|ReadableStream<Uint8Array>>;consume:(source:ReadableStream<Uint8Array>,descriptor:PayloadDescriptor)=>void|Promise<void>}>;
@@ -40,7 +48,8 @@ export interface ArchivePolicy {
 /** Actual changed rows grouped by table, column and safe replacement value; never original values. */
 export interface SafetyChange {table:string;column:string;value:Cell;rows:number}
 export interface SchemaUnverifiedReceipt {reason:string;sourceIdentity:string;exportedAt:string;acknowledgedAt:string;archiveHash:string}
-export interface Status {schemaUnverified?:SchemaUnverifiedReceipt;id:string;kind:'export'|'import';phase:'building'|'staging'|'applying'|'complete'|'aborted';completed:number;total:number|null;/** Import only: inactivity deadline and whether it has passed. */abortableAt?:string|null;stale?:boolean;/** Export only: bytes of the parts built so far. */bytes?:number;contentHash:string|null;requiredConfiguration?:string[];bridged?:Bridge;/** Platform bookkeeping ignored in an older archive. */skippedTables?:string[];/** Durable summary of bounded import normalization. */safetyChanges?:SafetyChange[]}
+export interface Status {schemaUnverified?:SchemaUnverifiedReceipt;id:string;kind:'export'|'import';phase:'building'|'staging'|'applying'|'complete'|'aborted';completed:number;total:number|null;/** Import only: inactivity deadline and whether it has passed. */abortableAt?:string|null;stale?:boolean;/** Export only: bytes of the parts built so far. */bytes?:number;contentHash:string|null;requiredConfiguration?:string[];bridged?:Bridge;/** Platform bookkeeping ignored in an older archive. */skippedTables?:string[];/** Durable summary of bounded import normalization. */safetyChanges?:SafetyChange[];/** Import only: restored operators that need a new invite before they can sign in. */heldStaff?:number;/** No source or destination column inventory was available for the transferred rows. */installationKeyInventoryUnknown?:true;/** Rows with an unrecognized or different key tag, or all restored values when the destination has no verified key ID. */installationKeyReopen?:InstallationKeyReopen[]}
+export interface InstallationKeyReopen {table:string;column:string;verifiedKeyId:string|null;rows:number;untagged:number;keyIds:Record<string,number>}
 /** Later additive migrations an older archive was restored across. */
 export interface Bridge {fromSchema:string;toSchema:string;migrations:string[];tables:string[];columns:Record<string,string[]>;/** Later backfills of tables the archive lacks, replayed at finalize in this order; rows is null until the apply commits. */replayed?:{migration:string;statement:number;table:string;rows:number|null}[]}
 /** A runner's replay of the destination's applied migrations: the archive schema identity after a chosen set, and each migration's statements. */
@@ -51,6 +60,8 @@ export interface PortabilityOptions {
   /** Node checkout root for automatic legacy evidence; defaults to cwd. */
   migrationRoot?:string;
   db:D1Database;buckets?:Record<string,R2Bucket>;policy:ArchivePolicy;migrations?:()=>Promise<MigrationReplay>;
+  /** Runtime-owned history for databases with separate owner migration ledgers. */
+  migrationHistory?:()=>Promise<{table:string;entries:{name:string;sha256?:string}[];owners?:boolean}|undefined>;
   /** Seed-owned audit SQL, appended to the snapshot/job batch. Throwing or SQL failure refuses creation. */
   onExport?:(event:ExportEvent)=>[sql:string,args:unknown[]][];
 }

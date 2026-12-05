@@ -1,19 +1,46 @@
 import { policy, schemaIdentity } from './catalogue.mjs';
+import { splitStatements } from './sql-text.mjs';
 
-// Replays a chosen set of the destination's migrations, in its applied order,
+// Replays a chosen sequence of the destination's migrations, in recorded order,
 // into a scratch database and returns the resulting archive schema identity.
 // Node runners only: restore uses it to place an older archive within the
 // destination's history (see bridge.mjs). plan: [{name,statements,sha256?}],
 // sha256 being the migration file's hash where the runner read the file.
 export function migrationReplay(plan,input,{dataOnly=[]}={}) {
   const config=policy(input),sqlite='node:sqlite';
-  return {names:plan.map(migration=>migration.name),dataOnly,aliases:name=>plan.find(m=>m.name===name).aliases,statements:name=>plan.find(m=>m.name===name).statements,sha256:name=>plan.find(m=>m.name===name).sha256,async schemaAfter(names,options) {
+  const files=new Map(plan.map(migration=>[migration.name,migration]));
+  return {names:plan.map(migration=>migration.name),dataOnly,aliases:name=>files.get(name).aliases,statements:name=>files.get(name).statements,sha256:name=>files.get(name).sha256,async schemaAfter(names,options) {
     const {DatabaseSync}=await import(sqlite);
     const scratch=new DatabaseSync(':memory:');
     const db={prepare:sql=>{const query=scratch.prepare(sql);let values=[];return {bind(...args){values=args;return this;},async all(){return {results:query.all(...values)};}};}};
     try {
-      for(const migration of plan.filter(m=>names.includes(m.name)))for(const sql of migration.statements)scratch.exec(sql);
+      for(const name of names)for(const sql of files.get(name).statements)scratch.exec(sql);
       return await schemaIdentity(db,config,options);
+    }finally{scratch.close();}
+  },
+  // Inspect the real definitions and active triggers right before each copy.
+  // The statements outside the four-statement block can drop or create triggers.
+  async columnCopySources(requests) {
+    const {DatabaseSync}=await import(sqlite);
+    const scratch=new DatabaseSync(':memory:');
+    const snapshots=[],pending=new Map();
+    requests.forEach(({migration,index,table},position)=>{
+      if(!pending.has(migration))pending.set(migration,new Map());
+      pending.get(migration).set(index,{table,position});
+    });
+    try {
+      for(const {name,statements} of plan) {
+        const points=pending.get(name);
+        if(!points){for(const sql of statements)scratch.exec(sql);continue;}
+        for(const [index,sql] of statements.flatMap(splitStatements).entries()) {
+          const point=points.get(index);
+          if(point)snapshots[point.position]=copySource(scratch,point.table);
+          scratch.exec(sql);
+        }
+        pending.delete(name);
+        if(!pending.size)break;
+      }
+      return snapshots;
     }finally{scratch.close();}
   },
   // The rows the whole replay leaves in each requested table, as sorted images (legacy-safety.mjs).
@@ -32,4 +59,14 @@ export function migrationReplay(plan,input,{dataOnly=[]}={}) {
       return found;
     }finally{scratch.close();}
   }};
+}
+
+function copySource(scratch,table) {
+  const shadow=scratch.prepare("SELECT 1 FROM temp.sqlite_schema WHERE type IN ('table','view') AND name=? COLLATE NOCASE").get(table);
+  const source=scratch.prepare("SELECT sql FROM main.sqlite_schema WHERE type='table' AND name=? COLLATE NOCASE").get(table);
+  if(shadow || !source)return;
+  const triggers=['main','temp'].flatMap(schema=>scratch.prepare(
+    `SELECT sql FROM ${schema}.sqlite_schema WHERE type='trigger' AND tbl_name=? COLLATE NOCASE`
+  ).all(table).map(row=>row.sql));
+  return {sql:source.sql,triggers};
 }

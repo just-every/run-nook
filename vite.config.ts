@@ -1,3 +1,4 @@
+import {firstRunInput} from '@runeditrun/rer/first-run-input'
 import {importBrowser} from './scripts/import-browser.mjs'
 import {campfireSqlite} from './scripts/campfire-sqlite.mjs'
 import {demoSockets} from './src/base/modules/demo/vite.mjs'
@@ -16,9 +17,9 @@ const serve = { main: './src/server.dev.ts', vars: { ...local('RER_DEV_ORIGIN'),
 
 // `vite dev` serves files under the checkout; rer's private folders (the dev key, installer state)
 // never answer. The plugin already denies .dev.vars and .wrangler.
-const server = { fs: { strict: true, allow: ['src', 'public', 'node_modules', 'docs', 'rer-project.json'], deny: ['**/.rer/**', '**/.seed/**', '**/.wrangler/**', '**/.git/**', '**/.dev.vars*', '**/.env*', '**/exports/**', '**/*.rer', '**/*.rer.*.partial'] } }
+const server = { fs: { strict: true, allow: ['src', 'public', 'node_modules', 'docs', 'rer-project.json'], deny: ['**/src/first-run.json', '**/.rer/**', '**/.seed/**', '**/.wrangler/**', '**/.git/**', '**/.dev.vars*', '**/.env*', '**/exports/**', '**/*.rer', '**/*.rer.*.partial'] } }
 
 export default defineConfig(({command,isPreview}) => {
  if(command === 'build') assertBuildStateSafe(process.cwd())
- return { server, plugins: [importBrowser(),campfireSqlite(),demoSockets(), cloudflare({ inspectorPort: false, persistState: {path: persistencePath(process.cwd(),process.env.RER_STATE_DIR)}, viteEnvironment: { name: 'ssr' }, ...(command === 'serve' && !isPreview ? { config: serve } : process.env.RER_DEV_ORIGIN ? { config: { vars: local('RER_DEV_ORIGIN') } } : {}) }), docsSite(), tanstackStart(), react(), archiveOutputGuard()] }
+ return { server, plugins: [firstRunInput(),importBrowser(),campfireSqlite(),demoSockets(), cloudflare({ inspectorPort: false, persistState: {path: persistencePath(process.cwd(),process.env.RER_STATE_DIR)}, viteEnvironment: { name: 'ssr' }, ...(command === 'serve' && !isPreview ? { config: serve } : process.env.RER_DEV_ORIGIN ? { config: { vars: local('RER_DEV_ORIGIN') } } : {}) }), docsSite(), tanstackStart(), react(), archiveOutputGuard()] }
 })

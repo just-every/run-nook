@@ -1,17 +1,87 @@
-import { all, quote, insist } from './storage.mjs';
+import { all, quote, insist, PortabilityError } from './storage.mjs';
 import { canonicalJson } from './hash.mjs';
 import { tokens, identifier, folded } from './generated.mjs';
 import { laterData } from './backfills.mjs';
-import { destinationLedger, matchMigrationLedger } from './ledgers.mjs';
+import { matchMigrationLedger } from './ledgers.mjs';
 import { checkRebuild } from './rebuilds.mjs';
+import { withoutCopiedColumns } from './column-copies.mjs';
 import { schemaSQL } from './schema-identity.mjs';
 
-// Applied product migrations in the ledger's own order (ledgers.mjs). A
-// state-bearing ledger may hold an unacknowledged migration whose effects are
-// unknown; neither an archive nor a restore can attest its history until that
-// is resolved.
-export async function appliedMigrations(db) {
-  return (await destinationLedger(db))?.map(m=>m.name);
+function recordedMigrations(manifest, archived, files, replay) {
+  const entries=manifest.migrations?.map(name=>archived?.find(entry=>entry.name===name)??{name})??archived;
+  if(manifest.migrationLedger?.origin!=='d1_migrations')return entries && matchMigrationLedger(entries,files,replay);
+  // Native owner identities come from the checkout's declared directories.
+  // A matching digest under another name cannot stand in for a changed file.
+  insist(entries?.every(entry=>files.some(file=>file.name===entry.name && file.sha256===entry.sha256)),
+    'schema_mismatch:owner_migration_history',409);
+  return entries.map(entry=>entry.name);
+}
+
+function platformPlacement(manifest) {
+  return manifest.migrationLedger?.origin==='rer_migrations' && manifest.schemaObjects!==undefined;
+}
+
+function recordedPlacement(manifest, recorded, applied) {
+  const selected=applied.filter(name=>recorded.includes(name));
+  // Platform and Wrangler may order the same files differently. The hashes
+  // already matched; replay their destination order and check the archive schema.
+  if(platformPlacement(manifest))return selected;
+  const mismatch=manifest.migrationLedger?.origin==='d1_migrations'?'schema_mismatch:owner_migration_history':'schema_mismatch:migration_history';
+  insist(canonicalJson(selected)===canonicalJson(recorded),mismatch,409);
+  return recorded;
+}
+
+const historyMismatch=name=>'schema_mismatch:migration_history'+(name?':'+name:'');
+
+async function nameOnlyPlacement(manifest,applied,schemaAfter) {
+  const recorded=manifest.migrations,selected=new Set(recorded);
+  const earlier=applied.filter(name=>selected.has(name));
+  const unapplied=applied.filter(name=>!selected.has(name));
+  insist(earlier.length===recorded.length,historyMismatch(),409);
+
+  const last=applied.indexOf(earlier.at(-1));
+  const interior=applied.slice(0,Math.max(0,last)).filter(name=>!selected.has(name));
+  if(!interior.length) {
+    // Existing backups can record a different chronology for a complete
+    // prefix. Their full schema is still checked in destination order.
+    await verifyRecordedSchema(manifest,earlier,schemaAfter,earlier.some((name,i)=>name!==recorded[i]));
+    return {earlier,unapplied};
+  }
+
+  // A fresh grouped installation can apply a newer file from an earlier group
+  // before some archived files. Name-only histories provide no group boundaries
+  // or fixed chronology. Replay the recorded set in destination order and
+  // require that each skipped interior file changes the archived schema.
+  const schemaFor=async migration=>{
+    try { return await schemaAfter(applied.filter(name=>selected.has(name)),true); }
+    catch(error) {
+      if(error?.code!=='ERR_SQLITE_ERROR' && error?.code!=='schema_mismatch:legacy_evidence')throw error;
+      throw new PortabilityError(historyMismatch(migration),409);
+    }
+  };
+  let schema=await schemaFor(interior[0]);
+  insist(schema===manifest.schema,historyMismatch(interior[0]),409);
+  for(const name of interior) {
+    selected.add(name);
+    const next=await schemaFor(name);
+    insist(next!==schema,historyMismatch(name),409);
+    schema=next;
+  }
+  return {earlier,unapplied};
+}
+
+async function verifyRecordedSchema(manifest, earlier, schemaAfter, legacyNameOrder) {
+  const owner=manifest.migrationLedger?.origin==='d1_migrations';
+  const platform=platformPlacement(manifest);
+  let schema;
+  try { schema=await schemaAfter(earlier,platform); }
+  catch(error) {
+    // The full destination replay succeeded. An incomplete native history can
+    // now fail on a missing SQL dependency or the Worker's prefix requirement.
+    if(!owner || !(error?.code==='ERR_SQLITE_ERROR' || error instanceof PortabilityError && error.code==='schema_mismatch:legacy_evidence'))throw error;
+    throw new PortabilityError('schema_mismatch:owner_migration_history',409);
+  }
+  insist(schema===manifest.schema,owner?'schema_mismatch:owner_migration_history':'schema_mismatch',owner || platform || legacyNameOrder?409:400);
 }
 // Where an archive sits in the destination's applied migrations: those its
 // rows passed through (earlier) and those applied after it (unapplied).
@@ -26,24 +96,33 @@ async function placement(db,manifest,cat,replay,ledger,history,legacyRecovery,un
   const files=replay.names.map(name=>({name,sha256:replay.sha256?.(name),aliases:replay.aliases?.(name)}));
   // An aligned replayer keeps its existing contract: hashes are optional.
   // Resolve destination aliases only when its ledger uses different names.
-  let applied=ledger.map(m=>m.name);
-  if(canonicalJson(replay.names)!==canonicalJson(applied))applied=matchMigrationLedger(ledger,files,replay);
+  const entries=ledger?.entries??[];
+  let applied=entries.map(m=>m.name);
+  if(canonicalJson(replay.names)!==canonicalJson(applied))applied=matchMigrationLedger(entries,files,replay);
   insist(canonicalJson(replay.names)===canonicalJson(applied) && await replay.schemaAfter(applied)===cat.identity,'schema_mismatch');
   const archived=history?.();
-  const historyEntries=manifest.migrations?.map(name=>archived?.find(entry=>entry.name===name) ?? {name}) ?? archived;
-  const recorded=historyEntries && matchMigrationLedger(historyEntries,files,replay);
+  const recorded=recordedMigrations(manifest,archived,files,replay);
   // Only explicitly acknowledged v1 recovery may use the old projection for
   // archive placement. The live destination check above remains complete, and
   // current v2 imports use their authenticated object inventory. Verified legacy
   // v2 uses the replayed complete identity; acknowledged recovery places by tables only.
-  const schemaAfter=names=>replay.schemaAfter(names,legacyRecovery && manifest.schemaObjects===undefined?{legacyExcludedObjects:true}:unverified?{tablesOnly:true}:undefined);
+  const schemaAfter=(names,allowSubsequence)=>replay.schemaAfter(names,legacyRecovery && manifest.schemaObjects===undefined?{legacyExcludedObjects:true}:unverified?{tablesOnly:true}:undefined,allowSubsequence);
   if(unverified && archived && manifest.migrations)insist(canonicalJson(matchMigrationLedger(archived,files,replay))===canonicalJson(recorded),'schema_mismatch:migration_history',409);
+  // Complete name-only v2 archives can prove gaps in the native history by
+  // replaying the recorded names and checking the omitted files against it.
+  const hosted=archived===undefined && manifest.version===2 && manifest.schemaObjects!==undefined
+    && ledger?.table==='d1_migrations' && recorded!==undefined
+    && (!ledger.owners || !entries.some(row=>row.table!==ledger.table && recorded.includes(row.name)));
+  insist(!replay.hostedOrderOnly || hosted,'schema_mismatch:legacy_evidence',409);
   let earlier,unapplied;
   if(recorded) {
-    if(unverified)insist(recorded.every((name,i)=>applied.indexOf(name)>(i?applied.indexOf(recorded[i-1]):-1)),'schema_mismatch:migration_history',409);
-    earlier=applied.filter(name=>recorded.includes(name));
-    insist(await schemaAfter(earlier)===manifest.schema,'schema_mismatch');
-    unapplied=applied.filter(name=>!earlier.includes(name));
+    if(hosted) {
+      ({earlier,unapplied}=await nameOnlyPlacement(manifest,applied,schemaAfter));
+    }else{
+      earlier=recordedPlacement(manifest,recorded,applied);
+      unapplied=applied.filter(name=>!earlier.includes(name));
+      await verifyRecordedSchema(manifest,earlier,schemaAfter);
+    }
   }else{
     // Unrecorded: the latest matching prefix. Migrations that change no archived
     // definition (excluded tables or data-only changes) cannot be told apart
@@ -68,28 +147,28 @@ async function placement(db,manifest,cat,replay,ledger,history,legacyRecovery,un
   const tables=(await all(db,"SELECT name FROM sqlite_master WHERE type IN ('table','view')")).map(t=>t.name);
   const baseline=await replay.rowImages?.(cat.tables.filter(t=>!archivedTables.includes(t.name)).map(t=>({name:t.name,columns:t.columns.map(c=>c.name)})),0);
   const replayEmpty=baseline?[...baseline].filter(([,rows])=>!rows.length).map(([name])=>name):[];
-  const {replays,rebuilt}=laterData({applied,unapplied,replay,catalogue,archived:archivedTables,empty,tables,secrets:manifest.excludedColumns??{},manifest:manifest.tables,replayEmpty});
-  return {applied,earlier,replays,rebuilt};
+  const {replays,rebuilt,copied}=await laterData({applied,unapplied,replay,catalogue,archived:archivedTables,empty,tables,secrets:manifest.excludedColumns??{},manifest:manifest.tables,destination:cat.tables,replayEmpty});
+  return {applied,earlier,replays,rebuilt,copied};
 }
 // Old v2 writers recorded tables and applied migration names, but no behavioral
 // object inventory (later writers omitted objects attached to excluded tables).
 // Verify the archive's historical projection and the complete live replay, then
 // return the recorded schema's complete identity for ordinary bridge placement.
 // Never guess an unrecorded prefix or install source SQL to fill missing evidence.
-export async function verifiedLegacySchema(db,manifest,cat,migrations,history) {
+export async function verifiedLegacySchema(ledger,manifest,cat,migrations,history) {
   if(!migrations)return false;
-  const replay=await migrations(),ledger=await destinationLedger(db)??[];
+  const replay=await migrations();
+  if(replay.hostedOrderOnly)return false;
   try {
     const files=replay.names.map(name=>({name,sha256:replay.sha256?.(name),aliases:replay.aliases?.(name)}));
-    const archived=history(),entries=manifest.migrations?.map(name=>archived?.find(entry=>entry.name===name)??{name})??archived;
-    if(!entries?.length)return false;
-    const applied=matchMigrationLedger(ledger,files,replay),recorded=matchMigrationLedger(entries,files,replay);
-    if(!recorded.length || canonicalJson(applied)!==canonicalJson(replay.names)
-      || !recorded.every((name,i)=>applied.indexOf(name)>(i?applied.indexOf(recorded[i-1]):-1)))return false;
+    const archived=history(),recorded=recordedMigrations(manifest,archived,files,replay);
+    const applied=matchMigrationLedger(ledger,files,replay);
+    if(!recorded?.length || canonicalJson(applied)!==canonicalJson(replay.names))return false;
+    const earlier=recordedPlacement(manifest,recorded,applied);
     if(archived && manifest.migrations && canonicalJson(matchMigrationLedger(archived,files,replay))!==canonicalJson(recorded))return false;
     if(await replay.schemaAfter(applied)!==cat.identity
-      || await replay.schemaAfter(recorded,manifest.schemaObjects===undefined?{tablesOnly:true}:{legacyExcludedObjects:true})!==manifest.schema)return false;
-    return await replay.schemaAfter(recorded);
+      || await replay.schemaAfter(earlier,manifest.schemaObjects===undefined?{tablesOnly:true}:{legacyExcludedObjects:true})!==manifest.schema)return false;
+    return await replay.schemaAfter(earlier);
   }catch{return false;} // Unknown history or a failed replay is not verification.
 }
 // An archive with the destination's schema identity can still predate later
@@ -99,37 +178,42 @@ export async function verifiedLegacySchema(db,manifest,cat,migrations,history) {
 // migrations the destination's ledger has outgrown is refused. An archive that
 // records a migration the destination never applied is newer than it, even
 // when that migration left the schema as it was (an index, a data change).
-export async function sameSchemaMigrations(db,manifest,cat,migrations,history) {
-  const ledger=await destinationLedger(db),applied=ledger?.map(m=>m.name);
+export async function sameSchemaMigrations(db,ledger,manifest,cat,migrations,history) {
+  const applied=ledger?.entries.map(m=>m.name);
+  if(manifest.migrationLedger?.origin==='d1_migrations')insist(migrations && applied,'schema_mismatch:owner_migration_history',409);
   if(!applied)return;
   if(!migrations){
-    if(manifest.migrations)matchMigrationLedger(manifest.migrations.map(name=>({name})),ledger);
+    if(manifest.migrations)matchMigrationLedger(manifest.migrations.map(name=>({name})),ledger.entries);
     insist(!manifest.migrations || applied.every(name=>manifest.migrations.includes(name)),'schema_mismatch:migrations');return;
   }
   // A data-only migration leaves the schema unchanged but still needs its
   // carried-table replay plan retained for finalize.
-  const bridge=await additiveBridge(db,manifest,cat,migrations,history);
+  const bridge=await additiveBridge(db,ledger,manifest,cat,migrations,history);
   return bridge.replays?.length?bridge:undefined;
 }
 // An archive made before later migrations restores only when those migrations
 // are additive, or a proven row-preserving CHECK rebuild: new tables, new
 // columns that take a default, or later schema objects established by replay.
 // Anything else stays a schema_mismatch refusal.
-export async function additiveBridge(db,manifest,cat,migrations,history,legacyRecovery,unverified=false) {
+export async function additiveBridge(db,ledger,manifest,cat,migrations,history,legacyRecovery,unverified=false) {
   insist(migrations,'schema_mismatch');
-  const replay=await migrations(),ledger=await destinationLedger(db)??[];
-  const {applied,earlier,replays,rebuilt}=await placement(db,manifest,cat,replay,ledger,history,legacyRecovery,unverified);
+  const replay=await migrations();
+  const {applied,earlier,replays,rebuilt,copied}=await placement(db,manifest,cat,replay,ledger,history,legacyRecovery,unverified);
   const columns={};
   for(const table of manifest.tables) {
     const target=cat.tables.find(t=>t.name===table.name),label=':'+table.name;
     insist(target,'schema_mismatch:table'+label);
-    const kept=target.columns.slice(0,table.columns.length),added=target.columns.slice(table.columns.length);
-    insist(canonicalJson(kept)===canonicalJson(table.columns) && table.rowidAlias===target.rowidAlias && table.dependencies.every(d=>target.dependencies.includes(d)),'schema_mismatch:columns'+label);
-    const rebuiltChecks=rebuilt.has(folded(table.name)) && checkRebuild(table.sql,target.sql);
-    if(!added.length){insist(schemaSQL(table.sql)===schemaSQL(target.sql) || rebuiltChecks,'schema_mismatch:definition'+label);continue;}
+    // SQLite appends each replacement column. The copy proof checks it by
+    // name. The usual additive rules still govern every other declaration.
+    const moved=copied.get(table.name),original=table.columns.filter(c=>!moved?.has(c.name)),next=target.columns.filter(c=>!moved?.has(c.name));
+    const kept=next.slice(0,original.length),added=next.slice(original.length);
+    insist(canonicalJson(kept)===canonicalJson(original) && table.rowidAlias===target.rowidAlias && table.dependencies.every(d=>target.dependencies.includes(d)),'schema_mismatch:columns'+label);
+    const before=moved?withoutCopiedColumns(table.sql,moved):table.sql,after=moved?withoutCopiedColumns(target.sql,moved):target.sql;
+    const rebuiltChecks=!moved && rebuilt.has(folded(table.name)) && checkRebuild(before,after);
+    if(!added.length){insist(schemaSQL(before)===schemaSQL(after) || rebuiltChecks,'schema_mismatch:definition'+label);continue;}
     const declared=await all(db,`PRAGMA table_xinfo(${quote(table.name)})`);
     insist(added.every(c=>!c.pk && !c.generated && (!c.notnull || declared.find(d=>d.name===c.name)?.dflt_value!=null)),'schema_mismatch:column_default'+label);
-    insist(appended(table.sql,target.sql,added.map(c=>c.name)),'schema_mismatch:definition'+label);
+    insist(appended(before,after,added.map(c=>c.name)),'schema_mismatch:definition'+label);
     columns[table.name]=added.map(c=>c.name);
   }
   // replays: the statements finalize runs (backfills.mjs); replayed: the job's record of them.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.5 — 2026-12-05
+
+Nook prepares first content for shared review. On a newly migrated installation, first health reserves a private team-introductions channel when the native tables match the shipped migration state. The installation owner opens the channel after confirming setup and can edit or archive it. Migration 0110 creates the first-run bookkeeping tables. Migration 0111 adds Base’s installation-local grant table. Nook configures no installer grants.
+
 ## 0.6.4 — 2026-12-02
 
 A first `rer deploy` with no mail settings no longer stops at "Production sign-in is not configured". Nook's deploy now runs through the pinned rer's own deploy from the staged product: from a computer connected to a Run Edit Run Business it asks the Business for its relay sender, and sign-in and notification mail go through the relay to the Business owner; from any other computer it deploys with mail off (`MAIL_PROVIDER=none`) and prints the `rer signin` command. Mail settings given in the environment or `--env-file` are bound as before. A Worker an earlier Nook deployed keeps its D1 database, owner and mail.

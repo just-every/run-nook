@@ -1,11 +1,26 @@
+import { metadataJson, loadInventory, clearInventory } from './object-inventory.mjs';
 import { canonicalJson } from './hash.mjs';
-const errorCodes = new WeakMap();
+import { editionSchemaMismatch, racedEditionSchema } from './edition-schema-error.mjs';
+// Installed helpers and copied runtimes can coexist in one Worker. Share only
+// constructor-issued identities, so arbitrary objects with code/status fields
+// never become PortabilityError instances across that boundary.
+const registry = Symbol.for('runeditrun.portability.errors.v1');
+if (!Object.hasOwn(globalThis,registry)) Object.defineProperty(globalThis,registry,{value:new WeakMap()});
+const errorCodes = globalThis[registry];
 // A verifier's original machine code remains independent of mutable properties.
 export const portabilityErrorCode = error => errorCodes.get(error);
 export class PortabilityError extends Error {
+  static [Symbol.hasInstance](error) { return errorCodes.has(error); }
   constructor(code, status=400) { super(code); this.code=code; this.status=status; errorCodes.set(this,code); }
 }
 export function insist(condition, code, status=400) { if (!condition) throw new PortabilityError(code,status); }
+export async function editionSchemaBatch(db, schemaGuards, statements) {
+  try { return await db.batch([...schemaGuards, ...statements]); }
+  catch (error) {
+    if (schemaGuards.length && racedEditionSchema(error)) throw new PortabilityError(editionSchemaMismatch, 409);
+    throw error;
+  }
+}
 export const quote = name => '"'+name.replaceAll('"','""')+'"';
 export const statement = (db,sql,...values) => values.length ? db.prepare(sql).bind(...values) : db.prepare(sql);
 export const all = async (db,sql,...values) => (await statement(db,sql,...values).all()).results;
@@ -20,10 +35,10 @@ export async function state(db) {
 export async function job(db,id,kind) {
   const row=await statement(db,'SELECT * FROM rer_portability_jobs WHERE id=?',id).first();
   insist(row && (!kind || row.kind===kind),'job_not_found',404);
-  return {...row, metadata:JSON.parse(row.metadata)};
+  return loadInventory(db,{...row, metadata:JSON.parse(row.metadata)});
 }
 export function save(db,row) {
-  return statement(db,'UPDATE rer_portability_jobs SET phase=?,completed=?,metadata=? WHERE id=?',row.phase,row.completed,canonicalJson(row.metadata),row.id);
+  return statement(db,'UPDATE rer_portability_jobs SET phase=?,completed=?,metadata=? WHERE id=?',row.phase,row.completed,metadataJson(row.metadata),row.id);
 }
 export function partStatements(db,id,part) {
   return partQueries(id,part).map(({sql,params})=>statement(db,sql,...params));
@@ -58,7 +73,7 @@ export function dropCopyStatements(db,row) {
   return transferTables(row).map(name=>db.prepare(`DROP TABLE IF EXISTS ${quote(name)}`));
 }
 export function cleanCopyStatements(db,row) {
-  return [...dropCopyStatements(db,row),statement(db,'DELETE FROM rer_portability_parts WHERE job=?',row.id),
+  return [...dropCopyStatements(db,row),...clearInventory(db,row),statement(db,'DELETE FROM rer_portability_parts WHERE job=?',row.id),
     statement(db,'DELETE FROM rer_portability_segments WHERE job=?',row.id)];
 }
 export async function cleanCopies(db,row) {

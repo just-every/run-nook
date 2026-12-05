@@ -37,6 +37,7 @@ with HTTP 409 `import_applying` while an import is applying. Policy fields:
 | Field | Meaning |
 | --- | --- |
 | `product` | Required archive product identity. |
+| `editionSchema` | Optional SHA-256 of reviewed live D1 definitions, measured with `editionSchemaIdentity(db)`. Both the Worker and transfer runner must support this policy. |
 | `excludeTables` | Additional exact names or prefixes ending in `%`. |
 | `includeTables` | Explicit identity tables to include despite default identity exclusions. Mandatory platform bookkeeping tables cannot be included. |
 | `derivedTables` | Virtual/FTS tables to regenerate; their shadow tables are excluded. |
@@ -45,8 +46,9 @@ with HTTP 409 `import_applying` while an import is applying. Policy fields:
 | `importSafety` | Per-table, per-column nonempty finite sets of safe encoded cells, paired with `importRow`. Only writable non-key columns may be declared. |
 | `importRow(table,row)` | Pure, synchronous, deterministic, idempotent normalization of staged rows in declared tables, before `validateStaged` and apply. Changes are bounded by `importSafety`. |
 | `replaceableTables` | Bootstrap rows replaced in the atomic restore batch. Rows the destination's own migrations insert need no entry where the runner passes `migrations` (see "Migration-seeded rows"). Populated excluded dependents reachable through modifying FK actions refuse replacement. |
-| `requiredConfiguration` | Setting names returned after restore for the owner to re-enter. |
+| `requiredConfiguration` | Setting names the agent must restore from company configuration. |
 | `validateStaged({db,tables,read,manifest})` | Read-only product validation before any object write; false or a thrown error refuses restore. `tables` names the staging tables for bounded SQL queries; `read` is a convenience for small tables. |
+| `restoredStaffAdmission` | Set to `'seed'` when the seed establishes its own staff hold in the restore commit and enforces fresh destination approval on every sign-in and credential path. Omit to use Base's invitation hold. |
 | `acceptedSchemas` | Map from an earlier full schema hash to `{upgradeRow(table,row)}`. Upgrade functions are pure and synchronous. No older schema is accepted by default. |
 | `buckets` | Binding names mapped to `{prefix?,objectReferences?:{table,keyColumn}}`. Prefixes isolate an object namespace. References require exactly the distinct referenced keys: export checks its snapshot, and restore its staged rows (after `importRow`, before any object write), that each key is nonempty, under the prefix, not absolute and without `.` or `..` segments, and that the keys are exactly the bucket's archived objects, none missing and none extra; otherwise `object_references:<binding>`. |
 | `extraPayloads` | Named `{produce,consume}` pairs. Producers return bytes or a byte stream. Consumers receive a verified byte stream and descriptor before D1 commit. |
@@ -79,6 +81,15 @@ regardless of policy, so export cannot include them. A seed's own table inventor
 which refuses tables it does not know, uses the same predicate, so it does not
 refuse a table Base created and never archives.
 
+A policy may preserve consumed claims and IdP grants to prevent replay.
+Owner mail authority is installation-local. Base excludes `oa_owner_mailboxes`
+and `oa_local_mail_authority` even from explicitly included data and clears
+their destination rows on successful restore. Editions with custom archive
+engines must enforce both rules in their own format and commit transaction.
+Migration and restore must never reconstruct these rows from grant history.
+After restore or upgrade, the owner confirms their email once to re-enable owner
+mail for both managed relay and Cloudflare.
+
 These are specific exclusions, not a blanket exclusion of `rer_%` tables.
 Durable erasure receipts in `rer_erasure_operations`, installation identity in
 `rer_dependency_installation`, retained links in `rer_dependency_link`, and mail
@@ -86,7 +97,65 @@ delivery receipts and state in `rer_mail_event_receipts` and
 `rer_mail_event_states` remain portable unless product policy excludes them.
 Seed-owned tables are likewise discovered and remain portable by default.
 
-For native local CLI transfers, declare executable policy through
+### Putting a Worker back on a migrated D1
+
+Ship the data contract before enabling the feature that writes the new rows.
+The supported sequence is the original release, a **prepared rollback target**,
+the **writer**, then either the prepared target or the writer on the same D1.
+The prepared target and writer carry the same additive migration bytes, archive
+policy, subject ownership and cleanup, import holds, and destination write
+guards. Only the writer exposes the new feature. Classify each new table on
+both releases. Durable subject rows travel in the archive and have an erasure
+edge or equivalent transactional cleanup. An installation-local credential or
+route can be excluded from transfer and still needs subject cleanup on both
+releases, including rows it owns elsewhere.
+
+For this sequence, apply the edition's published migrations to an independent,
+empty D1 using the supported migration runner. Compute
+`await editionSchemaIdentity(db)` there and ship the result as `editionSchema`
+in the shared Worker and CLI policy. Use the same runner/DDL representation
+on the supported paths. The measurement covers stored SQL for edition tables
+(including excluded tables), explicit indexes, views and triggers. It omits
+engine internals, the runner ledgers, active per-job transfer copies, and
+the exact Base definitions for optional transfer sidecars, first-run markers
+and both installation-seal registry tables. The edition fingerprint also omits
+the rotation controller's recognized INSERT and UPDATE write guards. The batch
+compares their full stored definitions with preflight. Editing a registry
+definition or a guard body, or attaching an unrelated trigger, changes the
+measurement. First-run company data stays in the edition tables.
+Include import-kit and other edition-owned runtime schemas in the migrations
+used by both releases. Demo and development-only stores need their own
+qualification if they are used as portability targets.
+The migration runner still owns verification of the
+applied files and ledger. The fingerprint contains no evidence of data-only
+changes. A schema too large for a D1 value or binding also refuses. Computing the expected value from the installation being operated on
+would approve unexplained drift.
+
+The catalogue checks the fingerprint at construction. Export checks it again
+in the snapshot batch. Import binds staging to the policy and checks before
+applying and in the publication batch. For erasure, put the transfer
+invalidation and tombstones or redaction checkpoint in the edition's guarded
+subject write batch. An already constructed erasure service can record a pending
+request during drift. The guarded work reports `schema_mismatch:edition` and
+the subject remains pending until the contract is restored. A row tombstone alone is insufficient. The schema check
+grants no row ownership, permission to remove a trigger, or access to a bucket.
+The edition must prove restore under every active write guard, preserve
+installation-local custody, and keep external writers and DDL under operator
+control across each release switch. Finish or abort transfers and finish
+pending erasure steps before switching runtimes. Keep pending requests durable.
+
+Prove both releases with the table empty and with writer-created rows. Restore
+an archive into a genuinely empty destination, compare portable records, check
+local credentials stayed local, and erase the owner of a retained row through
+the rollback release. Verify unrelated subjects survive. Exercise the refusal
+for an unrecognized table or changed trigger. If an immutable earlier release
+cannot account for the migrated store, keep the database, migration ledger
+and pending requests intact. Mark erasure and transfers unavailable during
+put-back, then roll forward to a version that can complete them. An empty
+table, a migration recorded as applied, and an archive exclusion each leave
+the ownership question open.
+
+For native and container local CLI transfers, declare executable policy through
 `localPortability({database, buckets, policyModule})`. `policyModule` is a
 seed-root-relative path or a `file:` URL (including `new URL('./archive-policy.mjs',
 import.meta.url)` in the seed adapter). Its real path must be a file inside the
@@ -121,8 +190,17 @@ the atomic empty-table guards. Invalid paths, missing/invalid default exports,
 and declaring both `policy` and `policyModule` fail closed. Serializable object
 `policy` declarations remain supported; inline functions (including nested
 schema-upgrade and payload callbacks) are refused instead of being dropped by
-JSON transport. Container transfer currently refuses `policyModule` explicitly;
-it continues to accept serializable object policies. Malformed primary or later
+JSON transport. Container transfer compiles the seed-owned module and its imports
+with the installation's Wrangler esbuild compiler, without evaluating policy code
+or loading build plugins in the CLI. The policy must be bundleable for Node;
+Node built-ins remain available inside the existing transfer container. Only the
+compiled policy is copied into its private directory, with no additional host
+filesystem mounts or network service. The transfer process resolves that private
+entry through `policyModuleURL`, validates the default before opening data or
+applying migrations, then supplies its real D1 and bucket adapters to
+`createPolicy`. Both transports use the same archive format and policy hooks;
+archives carry neither executable policy nor a policy entry point.
+Malformed primary or later
 journal JSON is reported once as `invalid_archive` with exit 2 and a re-export
 recovery command, before local data
 migrations, without echoing archive content or parser diagnostics.
@@ -284,7 +362,29 @@ an archive holding a `dev` session or `oa_dev_credentials` rows. Only tables wit
 operator-auth's own columns are touched.
 A policy may preserve people, their external identity bindings and the original
 owner claim. Such a destination keeps that claim and recovers access through
-ordinary native sign-in; setup does not grant another owner. Other tables are
+ordinary native sign-in; setup does not grant another owner. Exactly one restored owner stays the way back in: the
+claim holder when it is an active owner, otherwise the first active owner (never
+an `<as>@dev.localhost` persona, which export already suspends). Every other
+restored operator, staff and co-owners alike, lands inactive with an
+`oa_invitation_cancellations` marker in the same restore batch, after the
+restored tables' triggers are back (`restored-staff.mjs`). The hold is an
+ordinary deactivation: Base's triggers advance the authority version once, and
+the seed's own deactivation triggers run, so attribution, credential and
+alert-recipient records see a deactivated person. Triggers that can `RAISE`
+(guards such as "hand over firm work first") stay down during the hold, so a
+seed's rule cannot refuse the whole restore; work a guard would have handed
+over stays with the held person until they are re-invited or an owner moves it.
+Restored rows themselves are copied with every trigger down. A destination without that marker table refuses the
+restore (`restored_staff_unguarded`): an archive does not prove that an
+address belongs to someone on this installation, so no restored link, session or
+provider binding admits them, and Reactivate refuses (`invitation_required`).
+The normal invite reopens the same operator id and role; accepting it is the
+proof that re-links them. The import status reports `heldStaff`, and
+`listOperators` marks such operators `needsInvite`. A seed with its own
+destination-only staff approval records can declare `restoredStaffAdmission: 'seed'`
+in its local policy to keep the archived operator rows intact. Its restore
+commit must establish the hold before restored staff can get credentials or
+use the destination, including through direct CLI imports. Other tables are
 discovered automatically. Exclusion rules follow SQLite's ASCII identifier case matching.
 Unlisted virtual tables, hidden virtual-table columns and foreign keys into
 excluded tables fail by name. Restore rebuilds policy-declared external-content
@@ -369,6 +469,12 @@ Archive integrity checks still verify the original archived contents. This
 summary is separate from the erasure journal: normalization does not bypass its
 fence or change journal adoption. Existing atomic D1 apply, owned-object rollback,
 extra-payload recovery responsibilities and transfer erasure behavior still apply.
+
+### Installation-sealed columns
+
+Editions that use installation-key rotation can pass the same `installationSeals` list from their deploy declaration in the archive policy. An explicit empty list declares an edition with no seal stores. The archive can carry `installationSealColumns`, an inventory of included table and column names. The destination keeps its own registry, write guards and private key custody.
+
+A completed import can have unreadable factors. Check `installationKeyReopen` on the import status or receipt for affected columns, counts and public key IDs. A null `verifiedKeyId` means the destination could not verify those values. If a populated restore has no column inventory on either side, `installationKeyInventoryUnknown` is true. Use the edition's native reader to verify factors. If an older key is needed, recover private custody. From the trusted deploying checkout with trusted dependencies and `RER_DEPLOY_CONTROL` unset, run `RER_DEPLOY_TRUST=operator-trusted rer deploy --reopen-installation-key KID` with a retained retired key ID. Preserve the saved pair if interrupted and repeat the same command. A repeated finalize returns the original restore result.
 
 ## Archive and durable jobs
 
@@ -519,7 +625,7 @@ When that proof is unavailable, the owner can explicitly accept that its schema
 objects are unverified:
 
 ```sh
-rer import --input exports/retained.rer --yes --acknowledge-unverified-schema-objects
+rer import --input exports/retained.rer --acknowledge-unverified-schema-objects
 ```
 
 This accepts only the missing inventory and preserves the existing recovery path,
@@ -602,13 +708,42 @@ declare module 'virtual:rer-legacy-migration-evidence' {
 }
 ```
 
-The generated JavaScript contains ordered checkout file hashes and statements,
-deduplicated complete schema inventories for every prefix, and hashed identities
-of bounded deterministic seeded rows. Volatile seeded rows cannot be vouched for;
-their values are never bundled. Runtime policy projects each inventory through
-the same schema identity code as live SQLite. The Worker adapter binds evidence
-to the live hashed ledger and complete schema, then supplies the existing legacy
-collector, archived-ledger validation, bridge and restore guards. Archive SQL is
+The generated JavaScript contains checkout file hashes and statements. A checkout
+with only core migrations bundles its prefix inventories and bounded deterministic
+seed-row hashes at build time, including when declared owner migration directories
+are absent or empty. At least one owner SQL migration file enables the SQLite
+engine and replay module. The Worker makes those inventories in a
+fresh in-memory database using the combined order recorded by the live core and
+owner ledgers. Volatile seeded rows cannot be vouched for. Runtime policy
+projects each inventory through the same schema identity code as live SQLite.
+The Worker adapter binds evidence to the live ledger and complete schema, then
+supplies the legacy collector, archived-ledger validation, bridge and restore
+guards.
+
+The same explicit build-evidence adoption supports native Wrangler's plain
+`d1_migrations` ledger. Keep the reviewed, unchanged applied migration files in
+the binding's declared directories when building. Each ledger's live names must
+select the exact ordered prefix of its files, and combined replay must reproduce
+the complete live schema, including indexes and triggers on excluded tables.
+For complete name-only v2 archives, the core ledger may also follow Wrangler's
+numeric filename order. Core-only Workers bundle snapshots of that order when
+it differs. Unknown names, gaps, tracked but missing hashes and schema drift
+refuse before restore writes. Existing hashes must still match; the
+Node automatic checkout path still requires hashed history. This binds the
+reviewed build to the verified current installation; it does not attest bytes
+Wrangler never recorded. Do not adopt an installation whose applied source
+cannot be established from its retained checkout/build provenance. No ledger
+row, ID, timestamp or schema is changed, no historical hash is backfilled, and
+no archive ancestry is inferred. The archive still needs its own authenticated
+recorded history and schema proof through the existing collector. Native
+seed adapters that normalize an older product format remain responsible for
+that format's existing validation. `restorableManifest` preserves a recognized
+raw table-hash representation carrying an object inventory when projecting out
+bookkeeping so those native
+adapters can recognize their retained formats. Base's importer requests the
+complete canonical identity independently; it never uses that raw projection as
+schema compatibility evidence. Older inventory-free archives retain their
+existing projection and verified legacy-history path. Archive SQL is
 never executed as evidence. Unsupported migration selections and missing evidence
 fail closed with `schema_mismatch:legacy_evidence` (the public HTTP vocabulary
 reports `schema_mismatch`). The ordinary automatic Node library path is unchanged.
@@ -616,7 +751,10 @@ reports `schema_mismatch`). The ordinary automatic Node library path is unchange
 The plugin runs for direct Vite builds and managed builds, rejects client imports,
 and puts its module in the existing Worker bundle/package path. Seeds that do not
 declare it generate no evidence module and need no migration or configuration
-change. Keep the same service instance throughout the initial legacy upload.
+change. Refresh installed helpers and any copied portability runtime together;
+constructor-issued refusals retain their identity across those module copies,
+while arbitrary errors are not promoted to `PortabilityError`. Keep the same
+service instance throughout the initial legacy upload.
 
 Later data statements also qualify when a surviving trigger from that same
 migration repeats the complete statement block, in order, on Base's restore
@@ -638,6 +776,15 @@ them into a scratch database to find the archive's place in that history:
 - Archives record the applied migration names in `manifest.migrations` (since
   additive restore). Every recorded migration must be applied here, and
   replaying exactly those must give the archive's schema identity.
+  A hosted export from the legacy deployment ledger can list filenames in
+  lexical order, which differs from Wrangler's application order for
+  mixed-width migration numbers. With a complete schema object inventory,
+  name-only archives may omit new files interleaved by a grouped native
+  migration runner. Each recorded name must resolve to a different applied
+  file. The destination replays the recorded set in its own order and checks
+  the complete archive schema. Each omitted interior file must change that
+  schema as the files are added back in destination order. All omitted files
+  face the same additive migration and data checks as files after a prefix.
 - Archives exported from an installation RER Platform migrated (a Managed
   installation leaving for native) also carry `manifest.migrationLedger`:
   `{origin:'rer_migrations',entries:[{name,sha256}]}` in application order,
@@ -646,9 +793,19 @@ them into a scratch database to find the archive's place in that history:
   recorded. Where the exporter has no checkout files (a hosted export), the
   ledger's own names are kept beside their hashes. Import resolves each entry
   by hash exactly as it does an archived ledger table (next item), so a
-  Platform prefix needs no declaration and a changed file refuses. Platform's
-  ledger is never imported as product tables. Native sources record no
-  `migrationLedger`; their archives are unchanged, and v1 and earlier v2
+  Platform prefix needs no declaration and a changed file refuses. For archives
+  with a schema object inventory, the matched files replay in the destination's
+  order, which may differ from Platform's. That replay must still reproduce the
+  archive schema before any later migrations can be bridged. Platform's ledger
+  is never imported as product tables. Native sources with applied
+  owner migrations carry `{origin:'d1_migrations',entries:[{name,sha256}]}`
+  in the same field. The entries combine core names and prefixed owner names
+  in recorded application order. Restore checks those names and hashes against
+  the destination's applied history and keeps both ledgers in place. A changed,
+  reordered or incomplete native owner history that cannot reproduce the archive
+  schema, or an applied owner migration missing from the destination checkout,
+  refuses with `schema_mismatch:owner_migration_history`. Core-only
+  native archives use `manifest.migrations` as before, and v1 and earlier v2
   archives remain importable.
 - Older archives that still carry their source's migration ledger as a table
   (`rer_migrations` and the other ledgers above, from before they became
@@ -708,6 +865,15 @@ destination definition, so a row rejected by its CHECK fails the whole atomic
 restore; no row is skipped or coerced. Other statements still face the usual
 data classifier, and a proven preserving block is not a competing backfill writer.
 
+With local migration replay, a single migration can also replace a carried
+column with `ADD COLUMN temporary`, `UPDATE table SET temporary=original`,
+`DROP COLUMN original`, and `RENAME COLUMN temporary TO original` in that order.
+The archived and pre-copy declarations must match. The replacement may change
+the column's CHECK and move it to the end. Its type, nullability, default and
+other constraints must match. The copy cannot fire an active trigger, and any
+other writes still face the normal migration checks. Restore inserts the archived
+cells by name into the final schema, where the new CHECK applies.
+
 A backfill of a catalogue table is **replayed** instead of refused when it is
 an eligible `INSERT ... SELECT` (or `INSERT ... VALUES`) or `REPLACE`. A table
 the archive carries keeps its archived rows, including when it carries none:
@@ -765,8 +931,8 @@ refused with `schema_mismatch:migrations`, since those migrations cannot be read
 an archive with no migration record cannot be placed there and restores as before.
 
 Then each archived table must still exist with the same leading columns, types,
-keys and constraints; its definition may differ only by added column definitions,
-as `ALTER TABLE ADD COLUMN` writes them. Anything else, including a dropped,
+keys and constraints, apart from the proven CHECK changes above. Its definition
+may also include columns added by `ALTER TABLE ADD COLUMN`. Anything else, including a dropped,
 renamed or retyped table or column and a migration the archive has but this
 installation lacks, is refused with `schema_mismatch` (local `rer import` exit 4)
 before any staging or audit write. Without a replayer (the HTTP handler, direct
@@ -801,19 +967,17 @@ existing installation data. Remote and container recovery are not supported.
 2. Read the verification limits below, then run from that empty checkout:
 
    ```sh
-   rer import --input exports/backup-v1.rer --legacy-v1 --yes \
-     --acknowledge-unverified-metadata --output exports/recovered-v2.rer
+   rer import --input exports/backup-v1.rer --legacy-v1 --output exports/recovered-v2.rer
    ```
 
-   `--yes` confirms restoring data. The separate
-   `--acknowledge-unverified-metadata` accepts the missing v1 metadata binding;
-   `--yes` alone cannot authorize legacy recovery. `--output` must name a new
+   `--legacy-v1` selects recovery with the missing v1 metadata binding.
+   The receipt records that limitation. `--output` must name a new
    safe archive path, inside `exports/` or an absolute path outside the checkout.
    The command verifies the input before destination migrations, restores it,
    and finishes by writing and verifying a fresh owner-only v2 export. An
    existing output is refused. A v2 input cannot use this recovery mode.
 3. Keep `recovered-v2.rer` with your backups. Ordinary
-   `rer import --input exports/recovered-v2.rer --yes` accepts it in another
+   `rer import --input exports/recovered-v2.rer` accepts it in another
    empty installation. Re-enter the reported required configuration and recover
    owner access according to your product's identity policy; provider links
    still need explicit re-linking. Check the recovered content before normal use.
@@ -1092,12 +1256,17 @@ modules/portability/hash.mjs
 modules/portability/format.mjs
 modules/portability/references.mjs
 modules/portability/catalogue.mjs
+modules/portability/edition-schema.mjs
+modules/portability/edition-schema-error.mjs
+modules/portability/runtime-tables.mjs
 modules/portability/schema-identity.mjs
 modules/portability/schema-legacy.mjs
 modules/portability/sqlite-tokens.mjs
 modules/portability/bookkeeping.mjs
 modules/portability/snapshot-objects.mjs
 modules/portability/storage.mjs
+modules/portability/object-inventory.mjs
+modules/portability/archive-step.mjs
 modules/portability/copies.mjs
 modules/portability/derived.mjs
 modules/portability/dev-data.mjs
@@ -1108,9 +1277,12 @@ modules/portability/restore-safety.mjs
 modules/portability/bridge.mjs
 modules/portability/library-history.mjs
 modules/portability/checkout-history.mjs
+modules/portability/owner-history.mjs
+modules/portability/worker-owner-history.mjs
 modules/portability/migration-history.mjs
 modules/portability/ledgers.mjs
 modules/portability/migration-statements.mjs
+modules/portability/migration-evidence.mjs
 modules/portability/sql-text.mjs
 modules/portability/backfills.mjs
 modules/portability/transient-tables.mjs
@@ -1233,3 +1405,9 @@ parameters of at most 2 MiB each. It refuses compressed or encrypted entries,
 unsafe paths, duplicate or unexpected members, missing ledgers, other versions,
 container transport, later-journal and legacy-recovery options. Refusals use
 constant `managed_data_*` reasons and do not print source values.
+
+Large object inventories are stored in bounded internal rows so D1 cell and row
+limits do not prevent backups. Native CLI failures name the transfer stage (for
+example `export_snapshot`) without printing SQL, values or absolute paths. Keep
+the stopped source and retry after resolving the named stage; changing source
+objects or deleting data is not a remedy for an inventory storage failure.

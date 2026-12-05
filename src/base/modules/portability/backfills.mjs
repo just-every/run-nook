@@ -3,6 +3,7 @@ import { tokens, folded, identifier } from './generated.mjs';
 import { changesData, dataStatement, reachingTables, triggerBodies, schemaChange, statementNames } from './migration-statements.mjs';
 import { splitStatements } from './sql-text.mjs';
 import { preservingRebuilds } from './rebuilds.mjs';
+import { preservingColumnCopies } from './column-copies.mjs';
 import { replayViews, viewReads } from './replay-views.mjs';
 import { sqliteTokens } from './sqlite-tokens.mjs';
 import { schemaSQL } from './schema-identity.mjs';
@@ -31,15 +32,18 @@ import { transientTables } from './transient-tables.mjs';
 // Each chunk the runner's splitter handed over is split again at SQLite's own
 // statement boundaries first (sql-text.mjs), so a trigger glued to the
 // statements after it is judged as the statements it holds.
-// Returns the replays in migration order and the proven CHECK rebuilds, or refuses with the first migration
+// A proven CHECK column copy leaves the archived cells in place by name. Its
+// statements still count as competing changes for any separate replay.
+// Returns the replays in migration order and the proven CHECK changes, or refuses with the first migration
 // (in `unapplied` order) holding a statement that cannot be admitted.
-export function laterData({applied,unapplied,replay,catalogue,archived,empty,tables,secrets,manifest,replayEmpty=[]}) {
+export async function laterData({applied,unapplied,replay,catalogue,archived,empty,tables,secrets,manifest,destination,replayEmpty=[]}) {
   const split=name=>replay.statements(name).flatMap(splitStatements),fold=list=>list.map(folded);
   const statements=applied.flatMap(split);
   const restorable=fold(catalogue),carried=fold(archived);
   const reached=reachingTables(statements,carried),writable=reachingTables(statements,restorable);
   const later=unapplied.flatMap(migration=>split(migration).map((sql,index)=>({migration,index,sql,data:dataStatement(sql)})));
   const {admitted,tables:rebuilt}=preservingRebuilds(later,manifest,tables,statements),views=replayViews(statements);
+  const {skipped,copied}=await preservingColumnCopies(later,manifest,destination,replay);
   const restored=restoreCommitStatements(applied,split,later);
   restored.forEach(s=>admitted.add(s));
   // Renaming an uncarried table is metadata-only. Later row statements still
@@ -59,7 +63,7 @@ export function laterData({applied,unapplied,replay,catalogue,archived,empty,tab
   for(let grew=true;grew;)grew=outside.filter(s=>s.data.names.some(name=>carried.includes(name) || tainted.has(name))).map(s=>taint(s.data.target)).some(Boolean);
   const refused=new Set(),writes=new Map();
   for(const s of later) {
-    if(outside.includes(s) || admitted.has(s))continue;
+    if(outside.includes(s) || admitted.has(s) || skipped.has(s))continue;
     s.today=changesData(s.sql,[...reached,...tainted],empty);
     if(s.data && (restorable.includes(s.data.target) || transients.has(s.data.target))){if(!writes.has(s.data.target))writes.set(s.data.target,[]);writes.get(s.data.target).push(s);}
     else if(s.today)refused.add(s);
@@ -104,7 +108,7 @@ export function laterData({applied,unapplied,replay,catalogue,archived,empty,tab
   const first=later.find(s=>refused.has(s));
   insist(!first,'schema_mismatch:migration_data:'+first?.migration);
   const named=Object.fromEntries(catalogue.map(name=>[folded(name),name]));
-  return {rebuilt,replays:later.filter(s=>replays.includes(s)).map(s=>{
+  return {rebuilt,copied,replays:later.filter(s=>replays.includes(s)).map(s=>{
     const table=s.data?.target??schema.get(s);
     return {migration:s.migration,statement:s.index,table:named[table]??table,sql:s.sql,...(carried.includes(table)?{carried:true}:{}),...(transients.has(table)?{transient:true}:{}),...(schema.has(s)?{schema:true}:{})};
   })};

@@ -1,10 +1,13 @@
 import { all, insist, quote, PortabilityError } from './storage.mjs';
 import { canonicalJson, base64, unbase64, utf8 } from './hash.mjs';
+import { editionSchemaGuards } from './edition-schema.mjs';
 import { schemaIdentityOf } from './schema-identity.mjs';
 import { platformTables, platformTable, identifier, matches } from './bookkeeping.mjs';
+import { installationSeals } from '../dependencies/installation-seals/declaration.mjs';
+import { sealGuardObject } from './installation-seals.mjs';
 /** Platform bookkeeping is mandatory; operator identity remains a seed choice. */
 export const excludedTables=Object.freeze([...platformTables,'oa_%','oc_owner_claims','oc_idp_grants']);
-const fields=['product','excludeTables','includeTables','derivedTables','secretColumns','exportRow','importSafety','importRow','replaceableTables','requiredConfiguration','validateStaged','acceptedSchemas','buckets','extraPayloads','partBytes'];
+const fields=['product','editionSchema','installationSeals','excludeTables','includeTables','derivedTables','secretColumns','exportRow','importSafety','importRow','replaceableTables','requiredConfiguration','validateStaged','restoredStaffAdmission','acceptedSchemas','buckets','extraPayloads','partBytes'];
 const name=value=>typeof value==='string' && value.length>0 && value.length<=512 && !/[\x00-\x1f]/.test(value);
 const names=value=>Array.isArray(value) && value.every(name) && new Set(value).size===value.length;
 const record=value=>value && typeof value==='object' && !Array.isArray(value) && [Object.prototype,null].includes(Object.getPrototypeOf(value));
@@ -15,13 +18,19 @@ const safeCell=value=>{
 };
 export function policy(input) {
   insist(input && typeof input==='object' && Object.keys(input).every(k=>fields.includes(k)) && name(input.product),'invalid_policy');
+  insist(input.editionSchema===undefined || typeof input.editionSchema==='string' && /^[a-f0-9]{64}$/.test(input.editionSchema),'invalid_policy_editionSchema');
   const result={excludeTables:[],includeTables:[],derivedTables:[],secretColumns:{},importSafety:{},replaceableTables:[],requiredConfiguration:[],acceptedSchemas:{},buckets:{},extraPayloads:{},partBytes:16*1024*1024,...input};
+  if (input.installationSeals !== undefined) {
+    try { result.installationSeals = installationSeals(input.installationSeals).map(store => ({...store})); }
+    catch { throw new PortabilityError('invalid_policy_installationSeals'); }
+  }
   for(const key of ['excludeTables','includeTables','derivedTables','replaceableTables','requiredConfiguration']) insist(names(result[key]),'invalid_policy_'+key);
   for(const table of result.includeTables) if(platformTable(table)) {
     const error=new PortabilityError('platform_table:'+table);
     error.message='includeTables cannot include platform-owned table "'+table+'".';throw error;
   }
   for(const key of ['exportRow','importRow','validateStaged']) insist(result[key]===undefined || typeof result[key]==='function','invalid_policy_'+key);
+  insist(result.restoredStaffAdmission===undefined || result.restoredStaffAdmission==='seed','invalid_policy_restoredStaffAdmission');
   insist(record(result.importSafety),'invalid_policy_importSafety');
   const safety=Object.create(null);
   for(const [table,columns] of Object.entries(result.importSafety)) {
@@ -75,7 +84,8 @@ function archivedInventory({objects:input,kinds},config) {
   objects.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:a.type<b.type?-1:a.type>b.type?1:0);
   // Row exclusions never erase behavioral schema evidence, even for objects
   // attached to excluded tables. Only literal engine-internal names are exempt.
-  const schemaObjects=objects.filter(x=>['index','view','trigger'].includes(x.type)).map(({name,type,tbl_name,sql})=>({name,type,table:tbl_name,sql}));
+  // Installation-key write fences are installation-local schema; a restore still drops and recreates them as live triggers.
+  const schemaObjects=objects.filter(x=>['index','view','trigger'].includes(x.type)).map(({name,type,tbl_name,sql})=>({name,type,table:tbl_name,sql})).filter(object=>!sealGuardObject(object));
   return {objects,kinds,excluded,schemaObjects,entries:objects.filter(x=>x.type==='table' && !excluded.some(y=>y.name===x.name))};
 }
 // The archive schema identity alone, for databases that need not satisfy the policy.
@@ -95,6 +105,7 @@ function inventoryIdentity({entries,excluded,schemaObjects},{legacyExcludedObjec
   return schemaIdentityOf(entries,objects);
 }
 export async function catalogue(db,config) {
+  const schemaGuards=await editionSchemaGuards(db,config);
   const {objects,kinds,excluded,entries,schemaObjects}=await archived(db,config);
   const tables=[];
   for(const entry of entries) {
@@ -131,7 +142,7 @@ export async function catalogue(db,config) {
     insist(!config.secretColumns[table]?.includes(keyColumn),'reference_column_excluded');
   }
   const identity=await schemaIdentityOf(tables,schemaObjects);
-  return {identity,tables,schemaObjects,excludedTables:excluded.map(x=>x.name).sort(),triggers:objects.filter(x=>x.type==='trigger' && tables.some(t=>t.name===x.tbl_name))};
+  return {identity,tables,schemaObjects,schemaGuards,excludedTables:excluded.map(x=>x.name).sort(),triggers:objects.filter(x=>x.type==='trigger' && tables.some(t=>t.name.toLowerCase()===x.tbl_name.toLowerCase()))};
 }
 export function affinity(type) {
   const text=type.toUpperCase();
