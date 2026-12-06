@@ -8,9 +8,9 @@ import {execFile,execFileSync,spawn} from 'node:child_process';
 import {DatabaseSync,backup} from 'node:sqlite';
 import {promisify} from 'node:util';
 import {createRequire} from 'node:module';
-import {getPlatformProxy} from 'wrangler';
 import {remoteExport} from '../scripts/local/remote-export.mjs';
 import {transfer} from '../scripts/local/transfer.mjs';
+import {localBindings} from '../scripts/local/d1-wire.mjs';
 import {recoverNormalizedFixture} from './recovery-support.mjs';
 import {opaqueToken} from '../src/base/modules/operator-auth/crypto.mjs';
 import {ownerSigninDigest} from '../src/base/modules/operator-auth/owner-signin-grant.mjs';
@@ -22,7 +22,9 @@ import {recoverNormalized} from '../scripts/storage/recover-identities.mjs';
 
 // One public hosted-export -> offline import journey. D1 and R2 are real local
 // Cloudflare bindings. No application, archive, search or file implementation is replaced.
-test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:360_000},async t=>{
+// Measured: 236-335 s on a GitHub runner and 304 s alone in Codex Cloud before the one-request D1
+// transport; 749 s with that transport while all nine fast stages share one 4-CPU Cloud container.
+test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:1_200_000},async t=>{
  const directory=await mkdtemp(join(tmpdir(),'nook-exit-')),execute=promisify(execFile),root=process.cwd();
  let proxy,server;
  try{
@@ -34,7 +36,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
    await writeFile(join(path,'wrangler.jsonc'),JSON.stringify({name:'nook-exit',compatibility_date:'2026-09-08',d1_databases:[{binding:'DB',database_name:'nook-exit',database_id:'00000000-0000-0000-0000-000000000001',migrations_dir:'migrations'}],r2_buckets:[{binding:'FILES',bucket_name:'nook-exit-files'}]}));
    if(migrate)await execute(process.execPath,[resolve('node_modules/wrangler/bin/wrangler.js'),'d1','migrations','apply','DB','--local','--config',join(path,'wrangler.jsonc'),'--persist-to',join(path,'.wrangler/state')],{env:{...process.env,CI:'true',WRANGLER_SEND_METRICS:'false'},maxBuffer:4*1024*1024});return path;
   }
-  async function open(path){return getPlatformProxy({configPath:join(path,'wrangler.jsonc'),persist:{path:join(path,'.wrangler/state/v3')},remoteBindings:false})}
+  async function open(path){return localBindings({configPath:join(path,'wrangler.jsonc'),persist:join(path,'.wrangler/state/v3')})}
   // Apply the real migration CLI once, then copy its stopped, still-empty
   // state (including any WAL) before starting either binding or creating data.
   // Both installations have real migrated D1 databases and independent state;
@@ -113,7 +115,8 @@ async function localPersonaRestore({root,local,execute,t}){
  async function start(){
   worker=spawn(process.execPath,[join(root,'node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port',new URL(origin).port,'--strictPort'],{cwd:local,env:environment,stdio:'ignore'});
   closed=new Promise(ok=>worker.once('close',ok));
-  for(let attempt=0;attempt<600;attempt++){
+  // A cold dev server took up to 88 s to answer /health with all nine fast stages in one Cloud container.
+  for(const deadline=Date.now()+240_000;Date.now()<deadline;){
    assert.equal(worker.exitCode,null,'local dev worker stays running');
    try{if((await fetch(origin+'/health')).status===200)return}catch{}
    await new Promise(ok=>setTimeout(ok,100));

@@ -2,6 +2,7 @@ import {createRequire} from 'node:module';
 import {readFile,readdir} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {mailBindings,mailEdge,registerMailEdge} from './mail-edge.mjs';
+import {d1Client,d1Server,withD1Server} from '../scripts/local/d1-wire.mjs';
 const require=createRequire(import.meta.url);
 const {Miniflare,Log,LogLevel,convertV4MiniflareOptions}=createRequire(require.resolve('wrangler'))('miniflare');
 
@@ -23,7 +24,9 @@ export async function mailRuntime({root=process.cwd(),state,origin,bindings={},c
   bindings:{...config.vars,...bindings,...mailBindings,AUTH_LOCAL:'true',AUTH_ORIGIN:origin,RER_DEV_ORIGIN:origin},
   assets:{directory:resolve(root,'dist/client'),binding:'ASSETS',run_worker_first:true},
   outboundService:request=>edge.fetch(request),log:new Log(LogLevel.ERROR)};
- const mf=new Miniflare(convertV4MiniflareOptions(options));
- try{await mf.ready;const unregister=registerMailEdge(origin,edge);return {mf,edge,db:await mf.getD1Database('DB'),close:async()=>{unregister();await mf.dispose()}}}
+ // The test's own D1 reads reach the same database through one request each.
+ const wire=d1Server({d1Databases:options.d1Databases,compatibilityDate:options.compatibilityDate});
+ const mf=new Miniflare(convertV4MiniflareOptions(withD1Server(options,wire)));
+ try{await mf.ready;const unregister=registerMailEdge(origin,edge);return {mf,edge,db:d1Client(await mf.getWorker(wire.name)),close:async()=>{unregister();await mf.dispose()}}}
  catch(error){await mf.dispose();throw error}
 }

@@ -3,7 +3,8 @@ import {open,mkdir,unlink,readFile} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {Readable} from 'node:stream';
-import {getPlatformProxy,unstable_splitSqlQuery} from 'wrangler';
+import {unstable_splitSqlQuery} from 'wrangler';
+import {localBindings} from './d1-wire.mjs';
 import {createPortability,readArchive,PortabilityError,MAX_PART_BYTES,sha256} from '@runeditrun/rer/modules/portability';
 import {readLegacyArchive} from '@runeditrun/rer/modules/portability/format';
 import {migrationReplay} from '@runeditrun/rer/modules/portability/migration-history';
@@ -18,14 +19,14 @@ async function migrations(root,db){const applied=await destinationLedger(db);ret
 export async function transfer(direction,path,{root=process.cwd(),legacyOutput,laterArchive}={}){
  if(!['export','import'].includes(direction)||(legacyOutput||laterArchive)&&direction!=='import')throw Error('invalid_direction');
  // The public CLI admits legacyOutput only after explicit acknowledgement; Base owns recovery and its exact migration-seed guards.
- if(legacyOutput){for await(const record of records(path,readLegacyArchive)){}const proxy=await getPlatformProxy({configPath:resolve(root,'wrangler.jsonc'),persist:{path:resolve(root,'.wrangler/state/v3')},remoteBindings:false});try{const result=await recoverLegacyArchive({db:proxy.env.DB,buckets:{FILES:proxy.env.FILES},policy:await productPolicy(proxy.env.DB),migrations:()=>migrations(root,proxy.env.DB)},path,legacyOutput,[],true);await rebuildSearch(proxy.env.DB);for await(const record of records(legacyOutput))if(record.kind==='manifest'){const journal=await privateFile(legacyOutput+'.journal.rer',false);try{await journal.writeFile(JSON.stringify(journalEnvelope(record))+'\n');await journal.sync()}finally{await journal.close()}}return {...result,journal:legacyOutput+'.journal.rer',identityRecovery:'Follow OPERATIONS.md#restoring-a-local-archive: snapshot the stopped D1 with SQLite backup, recover every actor, and replace the original binding file before rer setup'}}finally{await proxy.dispose()}}
+ if(legacyOutput){for await(const record of records(path,readLegacyArchive)){}const proxy=await localBindings({configPath:resolve(root,'wrangler.jsonc'),persist:resolve(root,'.wrangler/state/v3')});try{const result=await recoverLegacyArchive({db:proxy.env.DB,buckets:{FILES:proxy.env.FILES},policy:await productPolicy(proxy.env.DB),migrations:()=>migrations(root,proxy.env.DB)},path,legacyOutput,[],true);await rebuildSearch(proxy.env.DB);for await(const record of records(legacyOutput))if(record.kind==='manifest'){const journal=await privateFile(legacyOutput+'.journal.rer',false);try{await journal.writeFile(JSON.stringify(journalEnvelope(record))+'\n');await journal.sync()}finally{await journal.close()}}return {...result,journal:legacyOutput+'.journal.rer',identityRecovery:'Follow OPERATIONS.md#restoring-a-local-archive: snapshot the stopped D1 with SQLite backup, recover every actor, and replace the original binding file before rer setup'}}finally{await proxy.dispose()}}
  const journalPath=process.env.NOOK_ERASURE_JOURNAL;let suppliedJournal=direction==='import'&&journalPath?await readJournal(resolve(root,journalPath)):null;
  // rer import --journal names a later archive of the same installation; its manifest carries the latest erasure journal.
  if(laterArchive)for await(const record of records(laterArchive))if(record.kind==='manifest')suppliedJournal=journalEnvelope(record);
  if(journalPath&&direction==='import'&&!suppliedJournal)throw Object.assign(Error('invalid_erasure_journal'),{code:'invalid_erasure_journal'});
  const archiveLedgers=ledgerReader();
  if(direction==='export'){await absent(path);await absent(path+'.journal.rer')}else for await(const record of records(path))archiveLedgers.add(record);
- const proxy=await getPlatformProxy({configPath:resolve(root,'wrangler.jsonc'),persist:{path:resolve(root,'.wrangler/state/v3')},remoteBindings:false});
+ const proxy=await localBindings({configPath:resolve(root,'wrangler.jsonc'),persist:resolve(root,'.wrangler/state/v3')});
  let service,id,complete=false,manifest,closing,created=false,journalCreated=false,journalPromoted=false;const temporary=path+'.partial',journalTemporary=path+'.journal.rer.partial';
  try{
   // New exports use smaller parts; retain the format's admission limit for
