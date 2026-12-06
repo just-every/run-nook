@@ -8509,7 +8509,7 @@
       "executable": false
     },
     "tests/notification-apps.mjs": {
-      "sha256": "b80b93ccdbe67a018a8bef64cd3f3a36d0d73a43b6f23669db41e34eb77dc629",
+      "sha256": "8386e3be2567aba96e4223b97fa33958fcae34526459fe6bc861890df55e6afb",
       "executable": false
     },
     "tests/notification-extension.mjs": {
@@ -8733,7 +8733,7 @@
       "executable": false
     },
     "tests/push/presence.mjs": {
-      "sha256": "c0b7e94d2ba870a185004f1257f6b424e1cb2068f122c1024de4d286878102af",
+      "sha256": "ba11e1fc52554c201877223c86235e0faf5d25d8a0f04833a5f8f2a825f9bebe",
       "executable": false
     },
     "tests/push/quiet.mjs": {
@@ -9005,7 +9005,7 @@
       "executable": false
     },
     "tests/workspaces-browser.mjs": {
-      "sha256": "78604337e2dd79d93b07b1035a89c7391e1b2ff7d8a8adc8fee9ec0af9b42db2",
+      "sha256": "c0af430a0e3124476c898b643c1185fc1943a7cae5ab3310a8d82da77b14c429",
       "executable": false
     },
     "tsconfig.json": {

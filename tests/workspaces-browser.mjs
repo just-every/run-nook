@@ -90,8 +90,9 @@ try{
    // Removing forgets one entry on this device, across a reload.
    await list.getByRole('button',{name:`Remove ${workspaceName}`,exact:true}).click()
    assert.deepEqual(await entries(list),[workspaceName,'Another workspace'])
+   // The reloaded menu renders its entries after it opens; wait for the exact list rather than reading it once.
    await page.reload();list=await menu()
-   assert.deepEqual(await entries(list),[workspaceName,'Another workspace'],'removal survives reload')
+   await expect(list.getByRole('list',{name:'Your workspaces'}).locator('strong'),'removal survives reload').toHaveText([workspaceName,'Another workspace'],{timeout:30_000})
    await shot('a-removed')
    await page.goto(a.origin+'/app?conversation='+a.channel.id)
    await expect(page.getByRole('textbox',{name:'Message acme-launch',exact:true})).toHaveValue(draftA)

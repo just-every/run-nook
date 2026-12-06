@@ -19,8 +19,11 @@ async function desk(c){
 // alarm. The browser proof, when asked for, runs inside the waiting window.
 async function mobileDelay(c,{phone,beat,phoneRow,count},minutes,browser){
  const {call,member,room,send,read}=c;
- await call('/api/notify','PATCH',{mobileDelayMinutes:minutes},member.cookie);await beat();const delayRoom=await room(minutes+' minute mobile handoff'),delayed=await send(delayRoom,{mentions:[member.user.id]},c.ownerCookie);
- await until(async()=>(await phoneRow(delayed))?.held_at,'delayed mobile hold');const hiddenAt=Date.now();await beat(false);
+ // The desktop keeps the client's 15-second heartbeat until it hides: a single beat lapses after its
+ // 45-second presence window when setup is slow, and the delay would then start before the hide.
+ let beatAt=0;const alive=async()=>{if(Date.now()-beatAt>=15_000){beatAt=Date.now();await beat()}};
+ await call('/api/notify','PATCH',{mobileDelayMinutes:minutes},member.cookie);await alive();const delayRoom=await room(minutes+' minute mobile handoff');await alive();const delayed=await send(delayRoom,{mentions:[member.user.id]},c.ownerCookie);
+ await until(async()=>{await alive();return (await phoneRow(delayed))?.held_at},'delayed mobile hold');await alive();const hiddenAt=Date.now();await beat(false);
  if(browser)await deliveryBrowser(c,minutes);
  // The row records when its hold released. A live read at second 299 would instead race this runner's own timer and query.
  await pause(Math.max(0,hiddenAt+minutes*60000-1000-Date.now()));
