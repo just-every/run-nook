@@ -86,6 +86,16 @@ export function d1Server({name = 'nook-d1-wire', binding = 'DB', d1Databases, co
   return {name, modules: true, script: script(binding), compatibilityDate, d1Databases};
 }
 
+// Miniflare options shared by every Worker of an instance, as opposed to one Worker's own options.
+const sharedOptions = new Set(['host', 'port', 'https', 'httpsKey', 'httpsCert', 'inspectorPort', 'inspectorHost', 'verbose', 'log', 'upstream', 'cf', 'logRequests', 'resourcePersistencePath', 'isolatedResourcePersistencePath', 'resourceTmpPath', 'handleStructuredLogs', 'unsafeHandleRuntimeRestart', 'handleUncaughtError']);
+/** Add a `d1Server` Worker beside a single-Worker (v4-style) Miniflare options object.
+ * The application stays the first Worker, so dispatchFetch and routes still reach it. */
+export function withD1Server(options, server) {
+  const shared = {}, worker = {};
+  for (const [key, value] of Object.entries(options)) (sharedOptions.has(key) ? shared : worker)[key] = value;
+  return {...shared, workers: [worker, server]};
+}
+
 /** The configured project's local D1 and R2 bindings over its persisted state, like
  * Wrangler's getPlatformProxy, with D1 served through `d1Client`. */
 export async function localBindings({configPath, persist}) {

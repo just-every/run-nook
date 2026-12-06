@@ -4,11 +4,11 @@ import {readdir,readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createServer} from 'node:net';
 import {mailBindings,mailEdge,registerMailEdge} from '../mail-edge.mjs';
-import {d1Client,d1Server} from '../../scripts/local/d1-wire.mjs';
+import {d1Client,d1Server,withD1Server} from '../../scripts/local/d1-wire.mjs';
 const require=createRequire(import.meta.url),{Miniflare,Log,LogLevel,convertV4MiniflareOptions}=createRequire(require.resolve('wrangler'))('miniflare');
 // The test's own D1 reads and portability calls reach the same database through one request each.
 const wire=d1Server({d1Databases:['DB'],compatibilityDate:'2026-09-08'});
-const withWire=({port,host,log,...worker})=>convertV4MiniflareOptions({port,host,log,workers:[worker,wire]});
+const withWire=options=>convertV4MiniflareOptions(withD1Server(options,wire));
 // Run the emitted application and actual Durable Object alarms. The network fake is
 // the outbound HTTPS edge: no provider account or vendor request is used.
 export async function installation(edge,{bootstrap=true,migrate=true,origin:configuredOrigin,workerOptions={},now}={}){

@@ -9,6 +9,29 @@ import {productPolicy} from '../src/platform/portability-policy.mjs';
 import {migrationHistory} from './migration-history.mjs';
 import {notificationAppsBrowser} from './integration-tokens-browser.mjs';
 
+// The channel posting bucket (twenty posts, refilled at one per second) through the destination door and both
+// Slack-compatible doors. Only the Worker clock is pinned (one millisecond per request), so each burst lands within one
+// Worker second however slowly the runner delivers it; the bucket, D1 transactions and refusals are real.
+async function postingRates(){
+ const app=await installation(async()=>assert.fail('posting-rate requests make no outbound call'),{now:Date.UTC(2030,0,3,12)});
+ try{
+  const {call,db,ownerCookie,origin}=app;
+  const send=(token,channel,body,key)=>fetch(origin+`/api/notification-destinations/${channel}/messages`,{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json','idempotency-key':key},body:JSON.stringify(body)});
+  const approve=async(name,room)=>(await call('/api/notification-apps','POST',{name,channels:[room.id]},ownerCookie)).approvals[0];
+  // A fresh channel makes the burst bound independent of earlier test work. Send the first 20 concurrently, then the 21st.
+  const rateRoom=await call('/api/conversations','POST',{name:'Rate-limited reports',kind:'private'},ownerCookie),rateA=await approve('Slate rate',rateRoom),rateB=await approve('Uptime rate',rateRoom);
+  const report=n=>send(n%2?rateA.token:rateB.token,rateRoom.id,{body:'Report '+n},'report-'+n);
+  const rateResults=await Promise.all(Array.from({length:20},(_,n)=>report(n)));
+  rateResults.push(await report(20));
+  for(const response of rateResults.slice(0,20))assert.equal(response.status,200,await response.clone().text());assert.equal(rateResults[20].status,429,await rateResults[20].clone().text());assert.equal(Number(rateResults[20].headers.get('retry-after')),1);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM nook_messages WHERE conversation=?').bind(rateRoom.id).first()).n,20);
+  // After twenty accepted posts the bucket holds exactly the Worker milliseconds they took to arrive.
+  const refilled=await db.prepare('SELECT balance FROM nook_notification_rates WHERE conversation=?').bind(rateRoom.id).first('balance');assert.ok(refilled>=0&&refilled<1000,'burst proved within one Worker second');
+  const replay=await send(rateB.token,rateRoom.id,{body:'Report 0'},'report-0');assert.equal(replay.status,200,'replay consumes no quota');
+  await (await import('./notification-webhooks.mjs')).slackDoorRates(app);
+ }finally{await app.close()}
+}
+
 test('NOOK-080 [NOOK-089, NOOK-090] channel-scoped notification approvals, threads, receipt lookup, replacement edits, audience, rate, withdrawal and custody',{timeout:240000},async t=>{
  const recipients=new Map(),received=[];let publicKey,edgeError;
  const app=await installation(async request=>{try{const recipient=recipients.get(request.url);assert.ok(recipient);received.push({endpoint:request.url,value:await packet(request,recipient,publicKey)});return new Response(null,{status:201})}catch(error){edgeError=error;throw error}},{workerOptions:{assets:{directory:process.cwd()+'/dist/client',binding:'ASSETS',run_worker_first:true}}});let restore;
@@ -96,17 +119,7 @@ test('NOOK-080 [NOOK-089, NOOK-090] channel-scoped notification approvals, threa
    for(const channel of [foreign.id,'missing-channel']){const denial=await send(primary.token,channel,'GET',undefined,'facts','audience');assert.equal(denial.status,404);assert.deepEqual(await denial.json(),{error:'Destination unavailable'});await refusedWrite(()=>send(primary.token,channel));await refusedWrite(()=>send(primary.token,channel,'PATCH',{body:'no',version:1},'edit','messages/'+live.id))}
    const details=await call(`/api/channels/${foreign.id}/details`,'GET',undefined,ownerCookie);await call(`/api/channels/${foreign.id}/archive`,'POST',{version:details.version,archived:true},ownerCookie);assert.equal((await send(primary.token,foreign.id,'GET',undefined,'facts','audience')).status,404);
   }
-  // A fresh channel makes the burst bound independent of earlier test work.
-  const rateRoom=await call('/api/conversations','POST',{name:'Rate-limited reports',kind:'private'},ownerCookie),rateA=await approve('Slate rate',rateRoom),rateB=await approve('Uptime rate',rateRoom);
-  // Sequential HTTP round trips may exceed a second without producing a burst.
-  // Send the first 20 concurrently, then the 21st; keep the real-time bound and exact quota assertions.
-  const report=n=>send(n%2?rateA.token:rateB.token,rateRoom.id,'POST',{body:'Report '+n},'report-'+n);
-  const started=performance.now(),rateResults=await Promise.all(Array.from({length:20},(_,n)=>report(n)));
-  rateResults.push(await report(20));
-  assert.ok(performance.now()-started<1000,'burst proved within one real second');
-  for(const response of rateResults.slice(0,20))assert.equal(response.status,200,await response.clone().text());assert.equal(rateResults[20].status,429,await rateResults[20].clone().text());assert.equal(Number(rateResults[20].headers.get('retry-after')),1);
-  assert.equal((await db.prepare('SELECT count(*) AS n FROM nook_messages WHERE conversation=?').bind(rateRoom.id).first()).n,20);
-  const replay=await send(rateB.token,rateRoom.id,'POST',{body:'Report 0'},'report-0');assert.equal(replay.status,200,'replay consumes no quota');
+  await postingRates();
   let details=await call(`/api/channels/${room.id}/details`,'GET',undefined,ownerCookie);await call(`/api/channels/${room.id}/archive`,'POST',{version:details.version,archived:true},ownerCookie);
   assert.equal((await (await send(primary.token,room.id,'GET',undefined,'facts','audience')).json()).archived,true);
   for(const [method,payload,suffix] of [['POST',{body:'after archive'},'messages'],['PATCH',{body:'after archive',version:1},'messages/'+live.id],['DELETE',{version:1},'messages/'+live.id]])await refusedWrite(()=>send(primary.token,room.id,method,payload,'withdrawal',suffix));
