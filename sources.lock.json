@@ -645,7 +645,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "4eeb620544348b302b1792ad8eb37ccd667b9576d55d87c1d8bf7e1b32928565",
+      "sha256": "a86f5c228cfaede6e85cb57f13a8423c3683d97eb7bd8ff04cffb05555e27131",
       "executable": false
     },
     "CLAUDE.md": {
@@ -1737,7 +1737,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "77955c9716888348738b94faa9b7c61b3bfbd4b79bdb93eb33ee91568cf83387",
+      "sha256": "7dafbb1a9b2179babe034be23e6c35d6514561228d236dfc0969382f4a6ab109",
       "executable": false
     },
     "rer-project.json": {
@@ -7277,7 +7277,7 @@
       "executable": false
     },
     "src/platform/owner-claim.server.ts": {
-      "sha256": "c9d007c23406a18549de1b9cef012ce6a1461e7ae10ed43d7c6c0dd2733e2b1d",
+      "sha256": "3bd76938e16afda2ab3df3664df13795724e42dd6b9eb3a5abd3418b966155c2",
       "executable": false
     },
     "src/platform/portability-policy.mjs": {
@@ -8250,6 +8250,10 @@
     },
     "tests/browser.mjs": {
       "sha256": "0e0b75a06606ec1153729c8d72c8fb984b7ffa144349e57a96c275815c0175b5",
+      "executable": false
+    },
+    "tests/business-pairing-claim.test.mjs": {
+      "sha256": "5584b4eb749f60f58e07796a62b0238cb5f23ce11c8f485ab7cddc0cb6537bdb",
       "executable": false
     },
     "tests/campfire-import/browser.mjs": {
