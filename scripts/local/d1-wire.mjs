@@ -89,7 +89,7 @@ export function d1Server({name = 'nook-d1-wire', binding = 'DB', d1Databases, co
 /** The configured project's local D1 and R2 bindings over its persisted state, like
  * Wrangler's getPlatformProxy, with D1 served through `d1Client`. */
 export async function localBindings({configPath, persist}) {
-  const require = createRequire(resolve(configPath)), wrangler = require('wrangler');
+  const require = createRequire(import.meta.url), wrangler = require('wrangler');
   const {Miniflare, convertV4MiniflareOptions} = createRequire(require.resolve('wrangler'))('miniflare');
   const {workerOptions} = wrangler.unstable_getMiniflareWorkerOptions(resolve(configPath), undefined, {overrides: {enableContainers: false}});
   const worker = d1Server({d1Databases: workerOptions.d1Databases, compatibilityDate: workerOptions.compatibilityDate});
