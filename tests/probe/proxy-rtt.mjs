@@ -1,0 +1,16 @@
+// Probe only: cost of one D1 statement through the Node platform proxy versus inside workerd.
+import {createRequire} from 'node:module';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const require=createRequire(import.meta.url),{Miniflare}=createRequire(require.resolve('wrangler'))('miniflare');
+const dir=await mkdtemp(join(tmpdir(),'rtt-'));const N=Number(process.env.N??400);
+const mf=new Miniflare({modules:true,d1Databases:['DB'],d1Persist:dir,script:`export default{async fetch(r,env){const u=new URL(r.url),n=Number(u.searchParams.get('n'));const t=Date.now();for(let i=0;i<n;i++)await env.DB.prepare('SELECT ?1 AS v, (SELECT count(*) FROM t) AS c').bind(i).first();const w=Date.now();for(let i=0;i<n;i++)await env.DB.prepare('INSERT INTO t VALUES(?)').bind(i).run();return Response.json({read:Date.now()-t-(Date.now()-w),write:Date.now()-w})}}`});
+try{
+ const db=await mf.getD1Database('DB');await db.exec('CREATE TABLE t(v)');
+ let t=performance.now();for(let i=0;i<N;i++)await db.prepare('SELECT ?1 AS v, (SELECT count(*) FROM t) AS c').bind(i).first();const proxyRead=performance.now()-t;
+ t=performance.now();for(let i=0;i<N;i++)await db.prepare('INSERT INTO t VALUES(?)').bind(i).run();const proxyWrite=performance.now()-t;
+ t=performance.now();const stmt=db.prepare('SELECT ?1 AS v');for(let i=0;i<N;i++)await stmt.bind(i).first();const proxyReuse=performance.now()-t;
+ t=performance.now();const inside=await (await mf.dispatchFetch('http://x/?n='+N)).json();const insideTotal=performance.now()-t;
+ console.log('RTT',JSON.stringify({N,perStmtMs:{proxyRead:+(proxyRead/N).toFixed(3),proxyWrite:+(proxyWrite/N).toFixed(3),proxyReusedPrepare:+(proxyReuse/N).toFixed(3),workerdRead:+(inside.read/N).toFixed(3),workerdWrite:+(inside.write/N).toFixed(3)},insideTotal:Math.round(insideTotal)}));
+}finally{await mf.dispose();await rm(dir,{recursive:true,force:true})}
