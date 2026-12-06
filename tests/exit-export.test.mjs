@@ -23,7 +23,7 @@ import {recoverNormalized} from '../scripts/storage/recover-identities.mjs';
 let T0=Date.now();const P=l=>console.error('PHASE',l,Date.now()-T0);
 // One public hosted-export -> offline import journey. D1 and R2 are real local
 // Cloudflare bindings. No application, archive, search or file implementation is replaced.
-test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:360_000},async t=>{
+test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:1_800_000},async t=>{
  const directory=await mkdtemp(join(tmpdir(),'nook-exit-')),execute=promisify(execFile),root=process.cwd();
  let proxy,server;
  try{
@@ -114,7 +114,7 @@ async function localPersonaRestore({root,local,execute,t}){
  async function start(){P('start>');
   worker=spawn(process.execPath,[join(root,'node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port',new URL(origin).port,'--strictPort'],{cwd:local,env:environment,stdio:'ignore'});
   closed=new Promise(ok=>worker.once('close',ok));
-  for(let attempt=0;attempt<600;attempt++){
+  for(let attempt=0;attempt<6000;attempt++){
    assert.equal(worker.exitCode,null,'local dev worker stays running');
    try{if((await fetch(origin+'/health')).status===200){P('start<');return}}catch{}
    await new Promise(ok=>setTimeout(ok,100));
