@@ -24,7 +24,10 @@ export async function runBrowser(origin,destination){
   for(const [label,viewport] of [['desktop',{width:1440,height:1000}],['mobile',{width:390,height:844}]]){
    const aliceContext=await browser.newContext({viewport}),bobContext=await browser.newContext({viewport}),alice=await aliceContext.newPage(),bob=await bobContext.newPage(),errors=[],failedRequests=[]
    let intentionalAbort=false,abortedMessages=0,abortedUploads=0,revocationExpected=false
-   const expectedFailures=new Map()
+   const expectedFailures=new Map(),routeErrors=[]
+   // An intercepted call that fails is recorded and aborted, so the journey reports it instead of waiting on a hung request.
+   const guarded=handler=>async route=>{try{await handler(route)}catch(error){routeErrors.push(error);await route.abort('failed').catch(()=>{})}}
+   const forward=route=>route.fetch({headers:{...route.request().headers(),connection:'close'}})
    for(const p of [alice,bob]){
     p.on('pageerror',e=>errors.push(e.message))
     p.on('console',message=>{if(message.type()==='error'&&!(intentionalAbort&&/net::ERR_FAILED/.test(message.text()))&&!(revocationExpected&&/status of 403/.test(message.text())))errors.push(new URL(message.location().url||origin).pathname+': '+message.text().replace(/\?[^\s]+/g,'?[redacted]'))})
@@ -179,28 +182,29 @@ export async function runBrowser(origin,destination){
     handoverBytes.write('Release handover notes\n')
     handoverBytes.write('End of handover',handoverBytes.length-'End of handover'.length)
     const uploadIntents=[],uploadedFiles=[];let uploadedBytes=0
-    await alice.route('**/api/conversations/*/uploads',async route=>{
+    await alice.route('**/api/conversations/*/uploads',guarded(async route=>{
      const declaration=route.request().postDataJSON()
      assert.equal(declaration.mime,'text/plain');assert.equal(declaration.name,'handover.txt')
      assert.equal(declaration.size,handoverBytes.length);assert.equal(declaration.sha256,createHash('sha256').update(handoverBytes).digest('hex'))
      assert.ok(declaration.intent,'the upload carries its own intent');uploadIntents.push(declaration.intent)
-     const response=await route.fetch();assert.equal(response.status(),200);const result=await response.json()
+     const response=await forward(route);assert.equal(response.status(),200);const result=await response.json()
      if(result.file)uploadedFiles.push(result.file)
      await route.fulfill({response})
-    })
+    }))
     await alice.route('**/api/uploads/*/parts/*',async route=>{
      assert.equal(route.request().headers()['content-type'],'application/octet-stream','chunks use the binary upload route')
      const bytes=route.request().postDataBuffer();assert.ok(bytes.length>0&&bytes.length<=8*1024*1024);uploadedBytes+=bytes.length
      await route.continue()
     })
-    await alice.route('**/api/uploads/*/complete',async route=>{
-     const response=await route.fetch();assert.equal(response.status(),200);uploadedFiles.push((await response.json()).file)
+    await alice.route('**/api/uploads/*/complete',guarded(async route=>{
+     const response=await forward(route);assert.equal(response.status(),200);uploadedFiles.push((await response.json()).file)
      if(uploadedFiles.length===1){expectedFailures.set(route.request().url(),'upload');intentionalAbort=true;await route.abort('failed')}else await route.fulfill({response})
-    })
+    }))
     const fileInput=alice.locator('.chat input[type=file]')
-    const uploadInterrupted=alice.waitForEvent('requestfailed',{predicate:request=>/\/api\/uploads\/[^/]+\/complete$/.test(new URL(request.url()).pathname)})
+    // 25 MiB in intercepted 8 MiB parts took over 30 s with all nine fast stages in one 4-CPU Cloud container.
+    const uploadInterrupted=alice.waitForEvent('requestfailed',{predicate:request=>/\/api\/uploads\/[^/]+\/complete$/.test(new URL(request.url()).pathname),timeout:120_000})
     await fileInput.setInputFiles({name:'handover.txt',mimeType:'text/plain',buffer:handoverBytes})
-    await uploadInterrupted;await expect(alice.getByRole('button',{name:'Retry upload',exact:true})).toBeEnabled()
+    await uploadInterrupted;assert.deepEqual(routeErrors.map(String),[],'intercepted upload calls reach the Worker');await expect(alice.getByRole('button',{name:'Retry upload',exact:true})).toBeEnabled()
     await expect(alice.locator('.chat .send')).toBeDisabled()
     await composer.fill(hostileMessage+' Draft remains editable.')
     await composer.press('Enter');await expect(composer).toHaveValue(hostileMessage+' Draft remains editable.')
@@ -228,8 +232,8 @@ export async function runBrowser(origin,destination){
     await composer.fill(hostileMessage)
     let lost=false
     const messageSend=url=>url.pathname===`/api/conversations/${channel.id}/messages`
-    await alice.route(messageSend,async route=>{if(!lost&&route.request().method()==='POST'){lost=true;const response=await route.fetch();assert.equal(response.status(),200);expectedFailures.set(route.request().url(),'message');intentionalAbort=true;await route.abort('failed')}else await route.continue()})
-    await composer.press('Enter');await alice.getByRole('button',{name:'Retry send',exact:true}).waitFor();await alice.unroute(messageSend);await alice.reload()
+    await alice.route(messageSend,guarded(async route=>{if(!lost&&route.request().method()==='POST'){lost=true;const response=await forward(route);assert.equal(response.status(),200);expectedFailures.set(route.request().url(),'message');intentionalAbort=true;await route.abort('failed')}else await route.continue()}))
+    await composer.press('Enter');await alice.getByRole('button',{name:'Retry send',exact:true}).waitFor();assert.deepEqual(routeErrors.map(String),[],'the intercepted send reaches the Worker');await alice.unroute(messageSend);await alice.reload()
     await alice.getByRole('button',{name:'Retry send',exact:true}).click();await expect(composer).toHaveValue('')
     const all=[];let after='';for(;;){const page=await json(alice,origin,`conversations/${channel.id}/messages?after=${encodeURIComponent(after)}&limit=100`);all.push(...page);if(page.length<100)break;after=page.at(-1).created+page.at(-1).id}
     assert.equal(all.filter(m=>m.body===hostileMessage).length,1,'unknown acknowledgement retry does not duplicate')

@@ -8253,7 +8253,7 @@
       "executable": false
     },
     "tests/browser.mjs": {
-      "sha256": "ecbe4ef6d572eb8cd4d055bd9bce82a70d28b4d42545054ccbeafe6e96f88a97",
+      "sha256": "67b69f4b4491d9582b4574aa7b52b46657c7d5e5183a0aac9afeca4d9a5b4d12",
       "executable": false
     },
     "tests/business-pairing-claim.test.mjs": {
