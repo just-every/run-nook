@@ -20,6 +20,7 @@ import {freePort} from './worker-ports.mjs';
 import {devKey} from './dev-key.mjs';
 import {recoverNormalized} from '../scripts/storage/recover-identities.mjs';
 
+let T0=Date.now();const P=l=>console.error('PHASE',l,Date.now()-T0);
 // One public hosted-export -> offline import journey. D1 and R2 are real local
 // Cloudflare bindings. No application, archive, search or file implementation is replaced.
 test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:360_000},async t=>{
@@ -28,7 +29,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
  try{
   const require=createRequire(import.meta.url),{build}=createRequire(require.resolve('wrangler'))('esbuild'),bundle=join(directory,'routes.mjs');
   await build({stdin:{contents:"export {portabilityRoute} from './src/platform/portability.server';export {authRoute} from './src/platform/operator-auth.server';export {context} from './src/platform/storage/context';export {write} from './src/platform/storage/commands';export {read} from './src/platform/storage/read';export {upload,download} from './src/platform/storage/files';export {createSchedule} from './src/scheduled/service';export {createReminder,reminderPreview} from './src/reminders/service'",resolveDir:root},bundle:true,platform:'node',format:'esm',outfile:bundle,logLevel:'silent'});
-  const app=await import(bundle);
+  const app=await import(bundle);P('bundle');
   async function installation(name,migrate=true){
    const path=join(directory,name);await mkdir(path);await symlink(join(root,'migrations'),join(path,'migrations'));
    await writeFile(join(path,'wrangler.jsonc'),JSON.stringify({name:'nook-exit',compatibility_date:'2026-09-08',d1_databases:[{binding:'DB',database_name:'nook-exit',database_id:'00000000-0000-0000-0000-000000000001',migrations_dir:'migrations'}],r2_buckets:[{binding:'FILES',bucket_name:'nook-exit-files'}]}));
@@ -39,11 +40,11 @@ test('an owner can export a hosted workspace and restore messages, files, search
   // state (including any WAL) before starting either binding or creating data.
   // Both installations have real migrated D1 databases and independent state;
   // repeating every migration is not part of this hosted export/restore proof.
-  const source=await installation('source'),fresh=await installation('fresh',false);
+  const source=await installation('source'),fresh=await installation('fresh',false);P('migrations');
   await cp(join(source,'.wrangler/state'),join(fresh,'.wrangler/state'),{recursive:true,errorOnExist:true,force:false});
   const local=join(directory,'local');await mkdir(local);
   await cp(join(source,'.wrangler/state'),join(local,'.wrangler/state'),{recursive:true,errorOnExist:true,force:false});
-  proxy=await open(source);
+  proxy=await open(source);P('open-source');
   // The remote hint transport carries no product data; the restored replay is checked below.
   const hub={idFromName:()=> 'workspace',get:()=>({fetch:async()=>new Response(null,{status:204})})};
   let env;
@@ -65,25 +66,25 @@ test('an owner can export a hosted workspace and restore messages, files, search
   const scheduleTime=new Date(Date.now()+7200000).toISOString().slice(0,16);
   const schedule=await app.createSchedule(c,channel.id,{body:'Send the weekly room-booking prompt after review.',attachments:[scheduleFile.id],localAt:scheduleTime,zone:'UTC',recurrence:'weekly',endDate:new Date(Date.now()+21*86400000).toISOString().slice(0,10),intent:'export-schedule'});
   const snapshot=async()=>({messages:await app.read(c,'messages',channel.id),search:await app.read(c,'search','',{q:'room'}),replay:await app.read(c,'replay',channel.id,{after:0}),file:Buffer.from(await new Response((await app.download(c,file.id)).body).arrayBuffer())});
-  const before=await snapshot();assert.ok(before.search.items.length);assert.deepEqual(before.file,bytes);
+  const before=await snapshot();assert.ok(before.search.items.length);assert.deepEqual(before.file,bytes);P('seeded');
   assert.equal((await fetch(origin+'/api/portability/exports',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,401);
   const sessionFile=join(directory,'owner.session'),archive=join(directory,'workspace.rer');await writeFile(sessionFile,cookie,{mode:0o600});
-  const exported=await remoteExport({root:source,path:archive,origin,sessionFile,store:{report:message=>assert.fail(message)}});
+  const exported=await remoteExport({root:source,path:archive,origin,sessionFile,store:{report:message=>assert.fail(message)}});P('remoteExport');
   assert.ok(exported.tables.some(t=>t.name==='nook_messages'&&t.count===2));
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM rer_portability_segments').first()).n,0);
   await proxy.dispose();proxy=null;
-  const started=Date.now(),imported=await transfer('import',archive,{root:fresh}),finished=Date.now();assert.equal(imported.contentHash,exported.contentHash);
-  const sourceArchive=await archiveContent(archive);
+  P('dispose1');const started=Date.now(),imported=await transfer('import',archive,{root:fresh}),finished=Date.now();P('transfer-import');assert.equal(imported.contentHash,exported.contentHash);
+  const sourceArchive=await archiveContent(archive);P('archiveContent');
   const folder=join(fresh,'.wrangler/state/v3/d1/miniflare-D1DatabaseObject'),database=join(folder,(await readdir(folder)).find(n=>n.endsWith('.sqlite')&&!n.startsWith('metadata')));
   await recoverNormalizedFixture(database,owner);proxy=await open(fresh);env={...proxy.env,...settings,CHAT_HUB:hub};
-  const restoredAudit=(await env.DB.prepare('SELECT * FROM nook_audit').all()).results;
+  P('recover+open');const restoredAudit=(await env.DB.prepare('SELECT * FROM nook_audit').all()).results;
   for(const row of sourceArchive.audit)assert.deepEqual(restoredAudit.find(kept=>kept.id===row.id),row,'hosted archive retains every original audit row');
   const restoreEvents=restoredAudit.filter(row=>row.kind==='archive.import.complete');assert.equal(restoreEvents.length,1);
   assertRestoreAudit(restoreEvents[0],{manifest:sourceArchive.manifest,closing:sourceArchive.closing,actor:'direct',started,finished});
   // Use the real one-time owner confirmation door after offline identity recovery.
   const token=opaqueToken(),now=Date.now();await env.DB.prepare('INSERT INTO oa_owner_signins VALUES(?,?,?,?,?,?,NULL)').bind(crypto.randomUUID(),await ownerSigninDigest(token),owner,1,now,now+60_000).run();
   const confirmed=await app.authRoute(env,authRequest('/auth/owner-signin',{token}));assert.equal(confirmed.status,303);cookie=confirmed.headers.get('set-cookie').split(';')[0];c=await app.context(env,new Headers({Cookie:cookie,Host:new URL(origin).host}));
-  assert.deepEqual(await snapshot(),before);
+  assert.deepEqual(await snapshot(),before);P('restored-snapshot');
   const restoredSchedule=await env.DB.prepare('SELECT state,reason,payload FROM nook_schedules WHERE id=?').bind(schedule.id).first();
   const restoredReminder=await env.DB.prepare('SELECT state,text FROM nook_reminders WHERE id=?').bind(reminder.id).first();assert.equal(restoredReminder.state,'paused');assert.equal(restoredReminder.text,'verify the room booking');
   assert.equal(restoredSchedule.state,'paused');assert.match(restoredSchedule.reason,/review/i);assert.equal(JSON.parse(restoredSchedule.payload).body,'Send the weekly room-booking prompt after review.');
@@ -91,7 +92,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM nook_schedule_occurrences').first()).n,0,'restore sends no old scheduled occurrence');
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM oa_sessions').first()).n,1,'old sessions do not travel');
   await proxy.dispose();proxy=null;
-  await localPersonaRestore({root,local,execute,t});
+  await localPersonaRestore({root,local,execute,t});P('local-total');
  }finally{if(server)await new Promise(ok=>server.close(ok));await proxy?.dispose();await rm(directory,{recursive:true,force:true})}
 });
 
@@ -100,7 +101,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
 // credential exclusion, without allowing entry to undo an intentional revocation.
 async function localPersonaRestore({root,local,execute,t}){
  const files=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
- for(const file of files){const target=join(local,file);await mkdir(resolve(target,'..'),{recursive:true});await copyFile(join(root,file),target)}
+ for(const file of files){const target=join(local,file);await mkdir(resolve(target,'..'),{recursive:true});await copyFile(join(root,file),target)}P('copy-files');
  await symlink(join(root,'node_modules'),join(local,'node_modules'),'dir');
  const origin='http://127.0.0.1:'+await freePort(),settings={AUTH_LOCAL:'true',AUTH_ORIGIN:origin,OWNER_EMAIL:'synthetic-nook-owner@example.test',SESSION_SECRET:crypto.randomUUID()+crypto.randomUUID(),SETUP_TOKEN:crypto.randomUUID()+crypto.randomUUID(),MAIL_PROVIDER:'development',MAIL_FROM:'nook@localhost.test',RER_DEV_KEY:devKey};
  await writeFile(join(local,'.dev.vars'),Object.entries(settings).map(([k,v])=>k+'='+v).join('\n')+'\n',{mode:0o600});
@@ -110,17 +111,17 @@ async function localPersonaRestore({root,local,execute,t}){
  // This copied installation needs its own local operation lock even under rer verify.
  const {RER_LOCAL_OPERATION:_,...environment}={...process.env,CI:'true',WRANGLER_SEND_METRICS:'false',RER_DEV_KEY:devKey,RER_DEV_ORIGIN:origin};
  let worker,closed;
- async function start(){
+ async function start(){P('start>');
   worker=spawn(process.execPath,[join(root,'node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port',new URL(origin).port,'--strictPort'],{cwd:local,env:environment,stdio:'ignore'});
   closed=new Promise(ok=>worker.once('close',ok));
   for(let attempt=0;attempt<600;attempt++){
    assert.equal(worker.exitCode,null,'local dev worker stays running');
-   try{if((await fetch(origin+'/health')).status===200)return}catch{}
+   try{if((await fetch(origin+'/health')).status===200){P('start<');return}}catch{}
    await new Promise(ok=>setTimeout(ok,100));
   }
   throw Error('Local dev worker did not become ready');
  }
- async function stop(){if(!worker)return;if(worker.exitCode===null)worker.kill('SIGTERM');await closed;worker=null}
+ async function stop(){P('stop');if(!worker)return;if(worker.exitCode===null)worker.kill('SIGTERM');await closed;worker=null}
  async function call(path,{cookie='',body,status=200,method=body?'POST':'GET'}={}){
   const response=await fetch(origin+path,{method,redirect:'manual',headers:{origin,'x-rer-dev-key':devKey,...(cookie?{cookie}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
   assert.equal(response.status,status,method+' '+path);return response;
@@ -151,7 +152,7 @@ async function localPersonaRestore({root,local,execute,t}){
   assert.equal(before.nook_actors.length,2);assert.equal(before.nook_members.filter(row=>row.user===member.id).length,3);assert.equal(before.nook_attention.filter(row=>row.user===member.id).length,2);
   const archive=join(local,'exports/personas.rer');
   // Use the documented CLI and its seed-owned adapter, not a service-only export.
-  const run=async args=>execute(process.execPath,[join(root,'node_modules/@runeditrun/rer/bin/rer.mjs'),...args,'--json'],{cwd:local,env:environment,maxBuffer:8*1024*1024});
+  const run=async args=>{P('cli> '+args[0]);try{return await execute(process.execPath,[join(root,'node_modules/@runeditrun/rer/bin/rer.mjs'),...args,'--json'],{cwd:local,env:environment,maxBuffer:8*1024*1024})}finally{P('cli< '+args[0])}};
   await run(['export','--output',archive]);const afterExport=await snapshot();
   witness('source-after-export',afterExport);
   assert.ok(JSON.stringify(afterExport)===JSON.stringify(before),'export leaves source credentials, actors, admissions and memberships intact');
