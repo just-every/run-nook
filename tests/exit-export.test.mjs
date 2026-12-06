@@ -24,10 +24,10 @@ let T0=Date.now();const P=l=>console.error('PHASE',l,Date.now()-T0);
 
 const STATS={};const tally=(k,ms)=>{const e=STATS[k]??={n:0,ms:0};e.n++;e.ms+=ms};
 const countDB=db=>new Proxy(db,{get(target,key){const v=Reflect.get(target,key);if(typeof v!=='function')return v;
- if(key==='prepare')return sql=>{const st=v.call(target,sql);const wrapS=st=>new Proxy(st,{get(t2,k2){const f=Reflect.get(t2,k2);if(typeof f!=='function')return f;if(k2==='bind')return (...a)=>wrapS(f.apply(t2,a));if(['run','all','first','raw'].includes(k2))return async(...a)=>{const s0=performance.now();try{return await f.apply(t2,a)}finally{tally('stmt',performance.now()-s0)}};return f.bind(t2)}});return wrapS(st)};
+ if(key==='prepare')return sql=>{tally('SQL '+sql.replace(/\s+/g,' ').slice(0,90),0);const st=v.call(target,sql);const wrapS=st=>new Proxy(st,{get(t2,k2){const f=Reflect.get(t2,k2);if(typeof f!=='function')return f;if(k2==='bind')return (...a)=>wrapS(f.apply(t2,a));if(['run','all','first','raw'].includes(k2))return async(...a)=>{const s0=performance.now();try{return await f.apply(t2,a)}finally{tally('stmt',performance.now()-s0)}};return f.bind(t2)}});return wrapS(st)};
  if(key==='batch')return async(list,...a)=>{const s0=performance.now();try{return await v.call(target,list.map(x=>x.__raw??x),...a)}finally{tally('batch('+list.length+')',0);tally('batch',performance.now()-s0)}};
  return v.bind(target)}});
-const dumpStats=l=>{console.error('DBSTATS',l,JSON.stringify(Object.fromEntries(Object.entries(STATS).filter(([k])=>!k.startsWith('batch(')).map(([k,v])=>[k,{n:v.n,ms:Math.round(v.ms)}]))),'batches',Object.keys(STATS).filter(k=>k.startsWith('batch(')).length);for(const k in STATS)delete STATS[k]};
+const dumpStats=l=>{console.error('SQLTOP',l,JSON.stringify(Object.entries(STATS).filter(([k])=>k.startsWith('SQL ')).sort((a,b)=>b[1].n-a[1].n).slice(0,40).map(([k,v])=>[v.n,k.slice(4)]),null,1));console.error('DBSTATS',l,JSON.stringify(Object.fromEntries(Object.entries(STATS).filter(([k])=>!k.startsWith('batch(')&&!k.startsWith('SQL ')).map(([k,v])=>[k,{n:v.n,ms:Math.round(v.ms)}]))),'batches',Object.keys(STATS).filter(k=>k.startsWith('batch(')).length);for(const k in STATS)delete STATS[k]};
 // One public hosted-export -> offline import journey. D1 and R2 are real local
 // Cloudflare bindings. No application, archive, search or file implementation is replaced.
 test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:360_000},async t=>{
