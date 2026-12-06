@@ -33,7 +33,12 @@ export async function ownerClaim(bindings: OwnerClaimBindings, request: Request)
   })(request)
   // Business-paired installs turn the import door on from the path that completed the first claim (its 303).
   // The confirmation page and refused claims have no owner yet, so they never touch the door.
-  if(env.RER_IMPORT_DOOR==='on'&&request.method==='POST'&&response?.status===303)await enableDoorAtFirstClaim(env.DB as any,doorKey,{sql:"EXISTS(SELECT 1 FROM oc_owner_claims WHERE singleton=1) AND EXISTS(SELECT 1 FROM oa_operators WHERE lower(email)=lower(?) AND role='owner' AND status='active')",params:[env.OWNER_EMAIL]})
+  // The claim has already committed in its own D1 batch: a failed door write keeps the owner's 303 and
+  // session, and the owner's next Imports visit opens the door through the same predicate.
+  if(env.RER_IMPORT_DOOR==='on'&&request.method==='POST'&&response?.status===303){
+   try{await enableDoorAtFirstClaim(env.DB as any,doorKey,{sql:"EXISTS(SELECT 1 FROM oc_owner_claims WHERE singleton=1) AND EXISTS(SELECT 1 FROM oa_operators WHERE lower(email)=lower(?) AND role='owner' AND status='active')",params:[env.OWNER_EMAIL]})}
+   catch(error){console.error('nook.owner_claim.import_door_deferred',{reason:(error as {code?:unknown})?.code??(error as Error)?.name??'unknown',next:'owner Imports visit opens the door'})}
+  }
   return response
  } catch(error) {
   const known=error instanceof OwnerClaimError || error instanceof AuthError
