@@ -8233,7 +8233,7 @@
       "executable": false
     },
     "tests/bookmarks-journey.mjs": {
-      "sha256": "8a7d75c8765ade95e24d22e3c050c1f4c7ce299126776b932456a80953671443",
+      "sha256": "2438bce38020ded05feba751b50c7bcc4e85f8ea40ef2e09f6bc4be041a8f14e",
       "executable": false
     },
     "tests/broadcast-browser.mjs": {
@@ -8305,7 +8305,7 @@
       "executable": false
     },
     "tests/composition-browser.mjs": {
-      "sha256": "66a2316da8476f851c0fa3f3cbf50213eb02a865a5d9cd5ee2e59a42b0daaafc",
+      "sha256": "509b2e947eaee47f3f02b8b8b3bc0dce7c86b80bc76fb3015447d7ecbe871efe",
       "executable": false
     },
     "tests/conversation-details.mjs": {
@@ -8353,7 +8353,7 @@
       "executable": false
     },
     "tests/file-policy-journey.mjs": {
-      "sha256": "1709cbb2e7fe6679ec9e97f47e0fc06c7e5def2dfba98aba8d44066056306109",
+      "sha256": "7ff0ca1505871348e7fb70995ef3293f1e12fe69e45face66701192e5923ef67",
       "executable": false
     },
     "tests/file-preview-fixture.mjs": {
@@ -8381,7 +8381,7 @@
       "executable": false
     },
     "tests/google-chat-import/journey.mjs": {
-      "sha256": "659801f0a2094b2e574488fc0e20fe51c10f5c1987d24a48d1ac206a235a18f8",
+      "sha256": "d2120872326cf867366b6889446eb9ac526c96cffa2f400399fd80d6146c462e",
       "executable": false
     },
     "tests/group-conversion.mjs": {
@@ -8505,11 +8505,11 @@
       "executable": false
     },
     "tests/notes-journey.mjs": {
-      "sha256": "fef72fb083c9d82fc9e4349bf6c67730393b24547972bde8f08cc046f0417c96",
+      "sha256": "397ae896acfd2c5c4656819fad44ab2f81c585551f5a4ea318f508ba9dd3be82",
       "executable": false
     },
     "tests/notification-apps.mjs": {
-      "sha256": "8386e3be2567aba96e4223b97fa33958fcae34526459fe6bc861890df55e6afb",
+      "sha256": "a2b5332300f79ad5437c184953cff23993a7debd297334adb1f9e270c2abf7b7",
       "executable": false
     },
     "tests/notification-extension.mjs": {
@@ -8661,7 +8661,7 @@
       "executable": false
     },
     "tests/polls-journey.mjs": {
-      "sha256": "6cd4a56d29d2b1251bc71098312180465650552c1f799d24b8d6405f7c7295dc",
+      "sha256": "4b04879965db264190fbdd95940e253c422b16b78ccc7d6867ccbcecec9d7dfb",
       "executable": false
     },
     "tests/posting-browser.mjs": {
@@ -8733,7 +8733,7 @@
       "executable": false
     },
     "tests/push/presence.mjs": {
-      "sha256": "ba11e1fc52554c201877223c86235e0faf5d25d8a0f04833a5f8f2a825f9bebe",
+      "sha256": "4424b2d2dbd10145b8fd4009b8edc42c8385d979b83654cbc786de037f73abc2",
       "executable": false
     },
     "tests/push/quiet.mjs": {

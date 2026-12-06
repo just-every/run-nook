@@ -7,7 +7,7 @@ import {migrationHistory} from './migration-history.mjs'
 import {pollsBrowser} from './polls-browser.mjs'
 
 // NOOK-070 polls through the real Worker, local D1 and the archive service. No outbound edge exists: any send fails the test.
-test('NOOK-070 anonymous polls seal custody, count one vote set per member until close, refuse non-members and restricted posters, never become a decision, export, restore closed and erase without revealing an anonymous voter',{timeout:240000},async()=>{
+test('NOOK-070 anonymous polls seal custody, count one vote set per member until close, refuse non-members and restricted posters, never become a decision, export, restore closed and erase without revealing an anonymous voter',{timeout:1_200_000},async()=>{
  const app=await installation(async()=>new Response(null,{status:201}),{workerOptions:{assets:{directory:process.cwd()+'/dist/client',binding:'ASSETS',run_worker_first:true}}}),{call,db,ownerCookie,origin}=app;let restore
  try{
   const room=await call('/api/conversations','POST',{name:'Launch review polls',kind:'private'},ownerCookie),other=await call('/api/conversations','POST',{name:'Other team',kind:'private'},ownerCookie)

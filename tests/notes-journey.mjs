@@ -11,7 +11,7 @@ import {createPortability,readArchive} from '@runeditrun/rer/modules/portability
 import {productPolicy} from '../src/platform/portability-policy.mjs';
 import {migrationHistory} from './migration-history.mjs';
 
-test('NOOK-053 a private channel note and checklist keep versions, propose a commitment only its assignee accepts, keep shared work anonymously through member erasure, and export, erase and restore with the channel',{timeout:360_000},async()=>{
+test('NOOK-053 a private channel note and checklist keep versions, propose a commitment only its assignee accepts, keep shared work anonymously through member erasure, and export, erase and restore with the channel',{timeout:1_200_000},async()=>{
  const app=await installation(async()=>new Response(null,{status:201}),{workerOptions:{assets:{directory:process.cwd()+'/dist/client',binding:'ASSETS',run_worker_first:true}}});let restore;const recoveryDirectory=await mkdtemp(join(tmpdir(),'nook-notes-recovery-'));
  try{
   const {call,db,ownerCookie,origin}=app;

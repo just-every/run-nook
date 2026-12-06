@@ -14,12 +14,13 @@ export async function googleChatJourney({origin,owner,sql,restart,check,validate
   assert.ok(!JSON.stringify(preview.packet).includes('deleted body must not survive'));
   review.acceptedOmissions=[preview.summary.omissionDigest];const plan=await door.plan(source,review);
   await door.apply(plan);await restart();await door.finish(plan);
-  async function get(path,actor=owner,status=200){const r=await fetch(origin+path,{headers:{cookie:actor.cookie}});assert.equal(r.status,status);return r.json()}
+  // Each request owns its socket: the archive validation below can outlast the server's idle keep-alive.
+  async function get(path,actor=owner,status=200){const r=await fetch(origin+path,{headers:{Connection:'close',cookie:actor.cookie}});assert.equal(r.status,status);return r.json()}
   const rooms=(await get('/api/conversations')).filter(c=>c.id.startsWith('gchat-'));assert.equal(rooms.length,3);
   assert.equal(rooms.filter(c=>c.kind==='dm').length,2);
   for(const room of rooms){const messages=await get('/api/conversations/'+room.id+'/messages',member);assert.equal(messages.length,room.name==='synthetic-nook-space'?3:2);assert.equal(messages[0].slack.reactions[0].name,'👍');assert.equal(messages[1].slack.edited,true);if(room.name==='synthetic-nook-space'){assert.equal(messages[2].deleted,1);assert.equal(messages[2].body,'');}assert.equal(messages[1].parent,messages[0].id);assert.equal(room.unread,0);}
   const fileRoom=rooms.find(c=>c.name==='synthetic-nook-space'),messages=await get('/api/conversations/'+fileRoom.id+'/messages');
-  const response=await fetch(origin+'/api/attachments/'+messages[0].attachments[0].id+'/download',{headers:{cookie:member.cookie}});assert.equal(await response.text(),'synthetic-nook attachment bytes');
+  const response=await fetch(origin+'/api/attachments/'+messages[0].attachments[0].id+'/download',{headers:{Connection:'close',cookie:member.cookie}});assert.equal(await response.text(),'synthetic-nook attachment bytes');
   await validateArchive();
   const outsider=await invite(origin,owner.cookie,'synthetic-nook-gchat-outsider');await get('/api/conversations/'+fileRoom.id+'/messages',outsider,403);
   assert.equal((await get('/api/search?q=synthetic-nook%20Google%20Chat',outsider)).items.length,0);

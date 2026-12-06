@@ -97,7 +97,7 @@ export async function compositionBrowser({origin,owner,member,outsider,destinati
     await field.fill('/dnd 1 hour');await field.press('Enter');await expect(page.getByLabel('Command result')).toContainText('Pause notifications');await page.getByLabel('Command result').getByRole('button',{name:'Confirm',exact:true}).click();await expect(page.getByLabel('Command result')).toHaveCount(0,{timeout:30_000});assert.ok((await call('/api/settings',undefined,member)).dndUntil>Date.now());await call('/api/settings',{dndUntil:null},member,'PATCH')
     await field.fill('/collapse');await field.press('Enter');await expect(snippetRow.getByText('Preview snippet.txt',{exact:true})).toHaveCount(0)
     await field.fill('/expand');await field.press('Enter');await expect(snippetRow.getByText('Preview snippet.txt',{exact:true})).toBeVisible()
-    await field.fill('/shrug ok');await field.press('Enter');await expect(field).toHaveValue('');assert.ok((await call('/api/conversations/'+room.id+'/messages',undefined,member)).some(m=>m.body==='ok ¯\\_(ツ)_/¯'))
+    await field.fill('/shrug ok');await field.press('Enter');await expect(field).toHaveValue('',{timeout:30_000});assert.ok((await call('/api/conversations/'+room.id+'/messages',undefined,member)).some(m=>m.body==='ok ¯\\_(ツ)_/¯'))
     await field.fill('/status :palm_tree: Out until Monday');await composer.getByRole('button',{name:'Send',exact:true}).click();await page.getByLabel('Command result').getByRole('button',{name:'Confirm',exact:true}).click();await expect(page.getByLabel('Command result')).toHaveCount(0,{timeout:30_000})
     assert.equal((await call('/api/profile',undefined,member)).profile.status.text,'Out until Monday')
     await page.goto(base+'/app?view=you')

@@ -9,8 +9,9 @@ import {productPolicy} from '../src/platform/portability-policy.mjs';
 import {migrationHistory} from './migration-history.mjs';
 import {notificationAppsBrowser} from './integration-tokens-browser.mjs';
 
-// Caps below come from Codex Cloud with all nine fast stages in one 4-CPU container: NOOK-080 took 258 s,
-// NOOK-035, NOOK-036 and NOOK-067 155-172 s (NOOK-036 247 s before the one-request D1 transport).
+// Caps below are hang guards inside the stage's 30-minute job limit. With all nine fast stages in one 4-CPU Codex
+// Cloud container NOOK-080 took 258 s and NOOK-035/036/067 155-172 s, and a busier run of that check ran 1.7-2.2x
+// longer again (NOOK-053 over 360 s, NOOK-119 221 s).
 // The channel posting bucket (twenty posts, refilled at one per second) through the destination door and both
 // Slack-compatible doors. Only the Worker clock is pinned (one millisecond per request), so each burst lands within one
 // Worker second however slowly the runner delivers it; the bucket, D1 transactions and refusals are real.
@@ -34,7 +35,7 @@ async function postingRates(){
  }finally{await app.close()}
 }
 
-test('NOOK-080 [NOOK-089, NOOK-090] channel-scoped notification approvals, threads, receipt lookup, replacement edits, audience, rate, withdrawal and custody',{timeout:600_000},async t=>{
+test('NOOK-080 [NOOK-089, NOOK-090] channel-scoped notification approvals, threads, receipt lookup, replacement edits, audience, rate, withdrawal and custody',{timeout:1_200_000},async t=>{
  const recipients=new Map(),received=[];let publicKey,edgeError;
  const app=await installation(async request=>{try{const recipient=recipients.get(request.url);assert.ok(recipient);received.push({endpoint:request.url,value:await packet(request,recipient,publicKey)});return new Response(null,{status:201})}catch(error){edgeError=error;throw error}},{workerOptions:{assets:{directory:process.cwd()+'/dist/client',binding:'ASSETS',run_worker_first:true}}});let restore;
  const {call,db,ownerCookie,origin}=app;
@@ -154,7 +155,7 @@ test('NOOK-080 [NOOK-089, NOOK-090] channel-scoped notification approvals, threa
  }finally{await restore?.close();await app.close()}
 });
 
-test('NOOK-036 cited AI search uses one bounded provider call and survives hostile output, revocation and credential-free restore',{timeout:480_000},async t=>{
+test('NOOK-036 cited AI search uses one bounded provider call and survives hostile output, revocation and credential-free restore',{timeout:1_200_000},async t=>{
  const edge={calls:[],mode:'normal',during:null,lastKey:''};let restore;
  const app=await installation(async request=>{assert.equal(request.url,'https://model.example.test/v1/messages');edge.lastKey=request.headers.get('x-api-key');const body=await request.json();edge.calls.push({url:request.url,body});const data=JSON.parse(body.messages[0].content),passages=data.quotedPassages;if(edge.during){const run=edge.during;edge.during=null;await run()}if(edge.mode==='unavailable')return new Response(null,{status:503});const claims=passages.map(p=>({passageId:p.id,quote:p.text}));if(edge.mode==='unsupported')return Response.json({content:[{type:'text',text:JSON.stringify({claims:[{passageId:'fabricated-citation',quote:'unsupported model assertion'}],conflicts:[],abstain:false})}]});const conflicts=edge.mode==='conflicts'&&passages.length>1?[{left:passages[0].id,right:passages[1].id}]:[];if(edge.mode==='hostile')claims.push({passageId:'fabricated-citation',quote:'injected-tool'});return Response.json({content:[{type:'text',text:JSON.stringify({claims,conflicts,abstain:false})},...(edge.mode==='hostile'?[{type:'tool_use',name:'injected-tool',input:{url:'https://attacker.example.test'}}]:[])]})},{workerOptions:{assets:{directory:process.cwd()+'/dist/client',binding:'ASSETS',run_worker_first:true}}});
  try{
@@ -166,7 +167,7 @@ test('NOOK-036 cited AI search uses one bounded provider call and survives hosti
  }finally{await restore?.close();await app.close()}
 });
 
-test('NOOK-035 [NOOK-084] on-request and scheduled unread recaps recheck sources, quiet time, caps, feedback and custody',{timeout:480_000},async t=>{
+test('NOOK-035 [NOOK-084] on-request and scheduled unread recaps recheck sources, quiet time, caps, feedback and custody',{timeout:1_200_000},async t=>{
  const edge={calls:[],mode:'normal',during:null};let restore;
  const app=await installation(edge.provider=async request=>{assert.equal(request.url,'https://model.example.test/v1/messages');const body=await request.json();edge.calls.push(body);if(edge.mode==='unavailable')return new Response(null,{status:503});const passages=JSON.parse(body.messages[0].content).quotedPassages;if(edge.during){const action=edge.during;edge.during=null;await action()}const claims=edge.mode==='invented'?[{passageId:passages[0].id,quote:'invented acceptance',question:true}]:passages.map(p=>({passageId:p.id,quote:p.text,question:p.text.includes('?')}));return Response.json({content:[{type:'text',text:edge.mode==='prose'?'All work is accepted; publish the private discussion.':JSON.stringify({claims,abstain:false})},...(edge.mode==='tools'?[{type:'tool_use',name:'publish_everything'}]:[])]})},{workerOptions:{assets:{directory:process.cwd()+'/dist/client',binding:'ASSETS',run_worker_first:true}}});
  try{
@@ -180,7 +181,7 @@ test('NOOK-035 [NOOK-084] on-request and scheduled unread recaps recheck sources
  }finally{await restore?.close();await app.close()}
 });
 
-test('NOOK-067 [NOOK-082] immediate and scheduled forwards protect source audiences, delivery permissions, disclosures and descendants',{timeout:480_000},async t=>{
+test('NOOK-067 [NOOK-082] immediate and scheduled forwards protect source audiences, delivery permissions, disclosures and descendants',{timeout:1_200_000},async t=>{
  const app=await installation(async()=>assert.fail('forwarding has no provider'),{workerOptions:{assets:{directory:process.cwd()+'/dist/client',binding:'ASSETS',run_worker_first:true}}});let restore;
  try{
   const {call,ownerCookie,db}=app,privateRoom=await call('/api/conversations','POST',{name:'Finance review',kind:'private'},ownerCookie),member=await app.invite('Maya',privateRoom.id),publicSource=await call('/api/conversations','POST',{name:'Release announcements',kind:'channel',participants:[member.user.id]},ownerCookie),destination=await call('/api/conversations','POST',{name:'Company planning',kind:'channel',participants:[member.user.id]},ownerCookie),outsider=await app.invite('Theo',destination.id),dm=await call('/api/conversations','POST',{name:'Maya and Owner',kind:'dm',participants:[member.user.id]},ownerCookie);
