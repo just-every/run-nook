@@ -1,13 +1,30 @@
 import assert from 'node:assert/strict';
 import {stringify} from 'node:querystring';
 
+const hookRequest=origin=>async(token,body,{type='application/json',raw}={})=>fetch(`${origin}/hooks/slack/${token}`,{method:'POST',headers:{'content-type':type},body:raw??(type==='application/json'?JSON.stringify(body):new URLSearchParams({payload:JSON.stringify(body)}).toString())});
+const apiRequest=origin=>(method,options,token)=>fetch(`${origin}/api/slack/${method}`,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',...(token?{authorization:'Bearer '+token}:{}),'user-agent':'@slack:web-api/7.9.1 node/22.20.0'},body:stringify(Object.fromEntries(Object.entries(options).map(([k,v])=>[k,typeof v==='object'?JSON.stringify(v):v])))});
+
+// The channel's posting bucket through both Slack-compatible doors. The caller's installation pins the Worker clock, so each
+// burst lands within one Worker second however slowly the runner delivers it; the bucket and its D1 transactions are real.
+export async function slackDoorRates({call,ownerCookie,origin}){
+ const hook=hookRequest(origin),api=apiRequest(origin);
+ // Incoming webhook: the channel's burst is spent, then 429 with Retry-After.
+ const burst=await call('/api/conversations','POST',{name:'Webhook burst',kind:'private'},ownerCookie),fast=(await call('/api/notification-apps','POST',{name:'Burst app',channels:[burst.id]},ownerCookie)).approvals[0].token;
+ const statuses=[];for(let n=0;n<24;n++)statuses.push(await hook(fast,{text:'burst '+n}));
+ assert.ok(statuses.slice(0,20).every(r=>r.status===200)&&statuses.some(r=>r.status===429));const limited=statuses.find(r=>r.status===429);assert.equal(await limited.text(),'rate_limited');assert.ok(Number(limited.headers.get('retry-after'))>=1);
+ // Web API: the channel's burst of twenty is spent, then 429 ratelimited with Retry-After.
+ const apiBurst=await call('/api/conversations','POST',{name:'Web API burst',kind:'private'},ownerCookie),apiFast=(await call('/api/notification-apps','POST',{name:'Burst bot',channels:[apiBurst.id]},ownerCookie)).approvals[0].token,apiStatuses=[];
+ for(let n=0;n<24;n++)apiStatuses.push(await api('chat.postMessage',{channel:apiBurst.id,text:'burst '+n},apiFast));
+ assert.ok(apiStatuses.slice(0,20).every(r=>r.status===200));const apiLimited=apiStatuses.find(r=>r.status===429);assert.ok(apiLimited);assert.deepEqual(await apiLimited.json(),{ok:false,error:'ratelimited'});assert.ok(Number(apiLimited.headers.get('retry-after'))>=1);
+}
+
 // Slack-compatible incoming webhooks through the real Worker: the exact request shapes the slackapi/slack-github-action step and a
 // curl post produce (JSON, and the form `payload=` body), rendering, threads, every Slack error string with nothing committed, and
 // revocation. No outbound call is made and no Slack SDK or real GitHub Action runs.
 export async function notificationWebhooks({call,db,ownerCookie,origin}){
  const messages=async room=>await call(`/api/conversations/${room.id}/messages`,'GET',undefined,ownerCookie);
  const count=async()=>(await db.prepare('SELECT count(*) AS n FROM nook_messages').first()).n;
- const hook=async(token,body,{type='application/json',raw}={})=>fetch(`${origin}/hooks/slack/${token}`,{method:'POST',headers:{'content-type':type},body:raw??(type==='application/json'?JSON.stringify(body):new URLSearchParams({payload:JSON.stringify(body)}).toString())});
+ const hook=hookRequest(origin);
  const refused=async(token,body,status,code,options)=>{const before=await count(),response=await hook(token,body,options);assert.equal(response.status,status,code);assert.equal(await response.text(),code);assert.equal(await count(),before,code+' commits no message');return response};
  const room=await call('/api/conversations','POST',{name:'Webhook alerts',kind:'private'},ownerCookie);
  const approval=(await call('/api/notification-apps','POST',{name:'GitHub Actions',channels:[room.id]},ownerCookie)).approvals[0],token=approval.token;
@@ -36,10 +53,6 @@ export async function notificationWebhooks({call,db,ownerCookie,origin}){
  await call('/api/channels/'+room.id+'/posting','PATCH',{version:details.version,level:'admins',replies:'everyone',people:[]},ownerCookie);
  await refused(token,{text:'Blocked by the posting fence'},403,'action_prohibited');
  const again=await call('/api/channels/'+room.id+'/details','GET',undefined,ownerCookie);await call('/api/channels/'+room.id+'/posting','PATCH',{version:again.version,level:'everyone',replies:'everyone',people:[]},ownerCookie);
- // Rate limit: the channel's burst is spent, then 429 with Retry-After.
- const burst=await call('/api/conversations','POST',{name:'Webhook burst',kind:'private'},ownerCookie),fast=(await call('/api/notification-apps','POST',{name:'Burst app',channels:[burst.id]},ownerCookie)).approvals[0].token;
- const statuses=[];for(let n=0;n<24;n++)statuses.push(await hook(fast,{text:'burst '+n}));
- assert.ok(statuses.slice(0,20).every(r=>r.status===200)&&statuses.some(r=>r.status===429));const limited=statuses.find(r=>r.status===429);assert.equal(await limited.text(),'rate_limited');assert.ok(Number(limited.headers.get('retry-after'))>=1);
  // A revoked or unknown URL changes nothing and says no_service.
  const live=await count();await call(`/api/notification-apps/${approval.id}/revoke`,'POST',{},ownerCookie);
  await refused(token,{text:'After revoke'},404,'no_service');await refused('nookapp_00000000-0000-0000-0000-000000000000.'+'A'.repeat(43),{text:'Unknown'},404,'no_service');assert.equal(await count(),live);
@@ -54,7 +67,7 @@ async function slackWebApi({call,db,ownerCookie,origin},elsewhere){
  const counts=async()=>await db.prepare('SELECT (SELECT count(*) FROM nook_messages) AS messages,(SELECT total(version) FROM nook_messages) AS versions,(SELECT count(*) FROM nook_audit) AS audit').first();
  const audited=async kind=>(await db.prepare('SELECT count(*) AS n FROM nook_audit WHERE kind=?').bind('notification-app.'+kind).first()).n;
  const row=async id=>await db.prepare('SELECT body,deleted,version,parent FROM nook_messages WHERE id=?').bind(id).first();
- const api=(method,options,token)=>fetch(`${origin}/api/slack/${method}`,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',...(token?{authorization:'Bearer '+token}:{}),'user-agent':'@slack:web-api/7.9.1 node/22.20.0'},body:stringify(Object.fromEntries(Object.entries(options).map(([k,v])=>[k,typeof v==='object'?JSON.stringify(v):v])))});
+ const api=apiRequest(origin);
  const json=(method,payload,token)=>fetch(`${origin}/api/slack/${method}`,{method:'POST',headers:{'content-type':'application/json;charset=utf-8',authorization:'Bearer '+token},body:JSON.stringify(payload)});
  const ok=async response=>{response=await response;const body=await response.json();assert.equal(response.status,200);assert.equal(body.ok,true,JSON.stringify(body));return body};
  const refused=async(error,request)=>{const before=await counts(),response=await request();assert.deepEqual(await response.json(),{ok:false,error});const after=await counts();assert.deepEqual([after.messages,after.versions],[before.messages,before.versions],error+' commits nothing');return {before,after}};
@@ -94,10 +107,6 @@ async function slackWebApi({call,db,ownerCookie,origin},elsewhere){
  // The posting fence refuses the app in Slack's words, and the door audits the refusal.
  const posting=async level=>{const details=await call('/api/channels/'+room.id+'/details','GET',undefined,ownerCookie);await call('/api/channels/'+room.id+'/posting','PATCH',{version:details.version,level,replies:'everyone',people:[]},ownerCookie)};
  await posting('admins');const refusals=await audited('refuse');await refused('restricted_action',()=>api('chat.postMessage',{channel:room.id,text:'Blocked by the posting fence'},token));assert.equal(await audited('refuse'),refusals+1);await posting('everyone');
- // The channel's burst of twenty is spent, then 429 ratelimited with Retry-After.
- const burst=await call('/api/conversations','POST',{name:'Web API burst',kind:'private'},ownerCookie),fast=(await approve('Burst bot',burst)).token,statuses=[];
- for(let n=0;n<24;n++)statuses.push(await api('chat.postMessage',{channel:burst.id,text:'burst '+n},fast));
- assert.ok(statuses.slice(0,20).every(r=>r.status===200));const limited=statuses.find(r=>r.status===429);assert.ok(limited);assert.deepEqual(await limited.json(),{ok:false,error:'ratelimited'});assert.ok(Number(limited.headers.get('retry-after'))>=1);
  // Every other method the clause lists, and any unknown name, answers unknown_method and writes nothing, audit included.
  const quiet=await counts();
  for(const method of ['chat.postEphemeral','chat.unfurl','chat.scheduleMessage','reactions.add','conversations.open','conversations.create','conversations.history','users.info','views.open','files.getUploadURLExternal','no.such.method']){const response=await api(method,{channel:room.id,text:'Never posted',name:'inc-123'},token);assert.equal(response.status,200);assert.deepEqual(await response.json(),method==='conversations.history'?{ok:false,error:'missing_scope',needed:'channels:history',provided:''}:{ok:false,error:'unknown_method'},method)}
