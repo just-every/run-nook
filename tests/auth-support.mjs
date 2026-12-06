@@ -9,8 +9,8 @@ export async function signIn(origin,email,options={}){
 }
 async function consumeLink(origin,email,{requestLink=true,productStatus=200}={}){
  if(requestLink){const r=await fetch(origin+'/auth/magic-link',{method:'POST',headers:{Connection:'close',Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({email,returnTo:'/app'})});assert.equal(r.status,202,'ordinary sign-in request')}
- const url=confirmationLink(origin,email);const preview=await fetch(url);assert.equal(preview.status,200);assert.equal(preview.headers.has('set-cookie'),false);
- const head=await fetch(url,{method:'HEAD'});assert.equal(head.status,200);assert.equal(head.headers.has('set-cookie'),false);
+ const url=confirmationLink(origin,email);const preview=await fetch(url,{headers:{Connection:'close'}});assert.equal(preview.status,200);assert.equal(preview.headers.has('set-cookie'),false);
+ const head=await fetch(url,{method:'HEAD',headers:{Connection:'close'}});assert.equal(head.status,200);assert.equal(head.headers.has('set-cookie'),false);
  const form=await preview.text(),token=form.match(/name="token" value="([^\"]+)"/)?.[1];assert.ok(token,'native confirmation form token');
  const completed=await fetch(origin+'/auth/confirm',{method:'POST',redirect:'manual',headers:{Connection:'close',Origin:origin,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token:unescape(token)})});assert.equal(completed.status,303,'native POST confirmation');
  const replay=await fetch(origin+'/auth/confirm',{method:'POST',redirect:'manual',headers:{Connection:'close',Origin:origin,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token:unescape(token)})});assert.equal(replay.status,400,'confirmation is single use');

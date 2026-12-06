@@ -54,6 +54,7 @@ test('push security: authentication, current device ownership, endpoint allowlis
  }finally{await app.close()}
 });
 
-// One responsibility-split public journey extends the original two checks.
+// One responsibility-split public journey extends the original two checks. Measured: 491 s on a GitHub
+// runner, 505 s alone in Codex Cloud and 711 s with all nine fast stages in one 4-CPU Cloud container.
 import {contractJourney} from './push/journey.mjs';
-test('NOOK-073 [NOOK-125] an active desktop holds phone-class Web Push, releases it on idle or delay, cancels on read and records held-active-elsewhere',{timeout:780_000},contractJourney);
+test('NOOK-073 [NOOK-125] an active desktop holds phone-class Web Push, releases it on idle or delay, cancels on read and records held-active-elsewhere',{timeout:1_200_000},contractJourney);

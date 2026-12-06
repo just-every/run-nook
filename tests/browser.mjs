@@ -11,8 +11,10 @@ import {auditComposerRouting} from './accessibility.mjs'
 // A destination may carry its unread count in its accessible name, as in "Attention 2".
 // Channels is the rail's group heading at 1440 and a tab at 390; the other daily items are buttons in the Workspace navigation.
 const nav=(page,name)=>name==='Channels'?page.getByRole('button',{name:'Channels',exact:true}):page.getByRole('navigation',{name:'Workspace',exact:true}).getByRole('button',{name:new RegExp('^'+name+'( \\d+)?$')})
+// Each API call owns its socket, as the runtime fixture's own requests do: a pooled socket left idle
+// while a busy runner drives the browser can be closed by the server as the next request is written.
 async function json(page,origin,path,data,method=data?'POST':'GET'){
- const response=await page.request.fetch(origin+'/api/'+path,{method,data});assert.equal(response.status(),200,`${method} ${path}`);return response.json()
+ const response=await page.request.fetch(origin+'/api/'+path,{method,data,headers:{connection:'close'}});assert.equal(response.status(),200,`${method} ${path}`);return response.json()
 }
 export async function runBrowser(origin,destination){
  if(process.env.TEAM_CHAT_BROWSER_HOLD==='1')throw Error('Browser launch hold is active; no browser was started')
@@ -121,7 +123,7 @@ export async function runBrowser(origin,destination){
     const unfinished=await json(alice,origin,`conversations/${channel.id}/outcomes`,{kind:'commitment',body:'Review next week’s handover',assignee:bobUser.id,source:messages[0].id})
     await json(bob,origin,`outcomes/${unfinished.id}`,{version:unfinished.version,action:'accept'},'PATCH')
     await json(alice,origin,`outcomes/${unfinished.id}`,{version:2,body:'Review the revised handover',deadline:'2026-11-02'},'PATCH')
-    const stale=await bob.request.patch(origin+`/api/outcomes/${unfinished.id}`,{data:{version:2,action:'accept'}});assert.equal(stale.status(),409)
+    const stale=await bob.request.patch(origin+`/api/outcomes/${unfinished.id}`,{data:{version:2,action:'accept'},headers:{connection:'close'}});assert.equal(stale.status(),409)
     await nav(bob,'Attention').click();await bob.getByText('Review the revised handover',{exact:true}).first().waitFor()
     await expect(bob.locator('.attention-card').filter({hasText:'Review the revised handover'}).first().getByRole('button',{name:'Accept',exact:true})).toBeVisible()
     // Real history crosses a page boundary, then search opens the exact thread context.
@@ -239,7 +241,7 @@ export async function runBrowser(origin,destination){
     const messageFiles=selectedMessage.attachments
     assert.equal(messageFiles.length,1,'only one staged upload binds to the message')
     const file=messageFiles[0];assert.equal(file.id,uploadedFiles[0].id,'message binds the original private reservation')
-    const download=await bob.request.get(origin+`/api/attachments/${file.id}/download`);assert.equal(download.status(),200);assert.ok((await download.body()).equals(handoverBytes),'authorized download preserves every uploaded byte')
+    const download=await bob.request.get(origin+`/api/attachments/${file.id}/download`,{headers:{connection:'close'}});assert.equal(download.status(),200);assert.ok((await download.body()).equals(handoverBytes),'authorized download preserves every uploaded byte')
     const downloaded=bob.waitForEvent('download');await bob.getByRole('link',{name:/handover.txt/}).click()
     const browserDownload=await downloaded;assert.ok((await readFile(await browserDownload.path())).equals(handoverBytes),'the actual browser downloads the authorized file without truncation')
     await alice.getByRole('button',{name:'Remove file',exact:true}).click();await alice.getByText('Attachment removed',{exact:true}).waitFor();await bob.getByText('Attachment removed',{exact:true}).waitFor()

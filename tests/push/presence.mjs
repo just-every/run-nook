@@ -22,8 +22,9 @@ async function mobileDelay(c,{phone,beat,phoneRow,count},minutes,browser){
  await call('/api/notify','PATCH',{mobileDelayMinutes:minutes},member.cookie);await beat();const delayRoom=await room(minutes+' minute mobile handoff'),delayed=await send(delayRoom,{mentions:[member.user.id]},c.ownerCookie);
  await until(async()=>(await phoneRow(delayed))?.held_at,'delayed mobile hold');const hiddenAt=Date.now();await beat(false);
  if(browser)await deliveryBrowser(c,minutes);
- await pause(Math.max(0,hiddenAt+minutes*60000-1000-Date.now()));assert.equal((await phoneRow(delayed)).state,'pending',`${minutes}-minute choice holds through ${minutes*60-1} seconds`);
- await until(async()=>(await phoneRow(delayed))?.state==='sent',`${minutes}-minute delay releases on real alarm`,15000);const delayedAlert=count(delayed).find(r=>r.endpoint===phone.subscription.endpoint);assert.ok(delayedAlert.at-hiddenAt>=minutes*60000);await read(delayRoom);
+ // The row records when its hold released. A live read at second 299 would instead race this runner's own timer and query.
+ await pause(Math.max(0,hiddenAt+minutes*60000-1000-Date.now()));
+ await until(async()=>(await phoneRow(delayed))?.state==='sent',`${minutes}-minute delay releases on real alarm`,15000);assert.ok((await phoneRow(delayed)).released_at-hiddenAt>=minutes*60000-1000,`${minutes}-minute choice holds through ${minutes*60-1} seconds`);const delayedAlert=count(delayed).find(r=>r.endpoint===phone.subscription.endpoint);assert.ok(delayedAlert.at-hiddenAt>=minutes*60000);await read(delayRoom);
  const delayRecord=(await deliveries(c,delayRoom)).find(r=>r.id===`push:${delayed.id}:${member.user.id}:${phone.id}`);assert.ok(delayRecord);for(const kind of ['activity','mobile-delay'])assert.ok(delayRecord.holds.some(h=>h.kind===kind&&h.start>0&&h.release>=h.start),kind+' retains its own interval');return delayRecord;
 }
 
