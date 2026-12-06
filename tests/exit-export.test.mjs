@@ -8,9 +8,9 @@ import {execFile,execFileSync,spawn} from 'node:child_process';
 import {DatabaseSync,backup} from 'node:sqlite';
 import {promisify} from 'node:util';
 import {createRequire} from 'node:module';
-import {getPlatformProxy} from 'wrangler';
 import {remoteExport} from '../scripts/local/remote-export.mjs';
 import {transfer} from '../scripts/local/transfer.mjs';
+import {localBindings} from '../scripts/local/d1-wire.mjs';
 import {recoverNormalizedFixture} from './recovery-support.mjs';
 import {opaqueToken} from '../src/base/modules/operator-auth/crypto.mjs';
 import {ownerSigninDigest} from '../src/base/modules/operator-auth/owner-signin-grant.mjs';
@@ -34,7 +34,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
    await writeFile(join(path,'wrangler.jsonc'),JSON.stringify({name:'nook-exit',compatibility_date:'2026-09-08',d1_databases:[{binding:'DB',database_name:'nook-exit',database_id:'00000000-0000-0000-0000-000000000001',migrations_dir:'migrations'}],r2_buckets:[{binding:'FILES',bucket_name:'nook-exit-files'}]}));
    if(migrate)await execute(process.execPath,[resolve('node_modules/wrangler/bin/wrangler.js'),'d1','migrations','apply','DB','--local','--config',join(path,'wrangler.jsonc'),'--persist-to',join(path,'.wrangler/state')],{env:{...process.env,CI:'true',WRANGLER_SEND_METRICS:'false'},maxBuffer:4*1024*1024});return path;
   }
-  async function open(path){return getPlatformProxy({configPath:join(path,'wrangler.jsonc'),persist:{path:join(path,'.wrangler/state/v3')},remoteBindings:false})}
+  async function open(path){return localBindings({configPath:join(path,'wrangler.jsonc'),persist:join(path,'.wrangler/state/v3')})}
   // Apply the real migration CLI once, then copy its stopped, still-empty
   // state (including any WAL) before starting either binding or creating data.
   // Both installations have real migrated D1 databases and independent state;

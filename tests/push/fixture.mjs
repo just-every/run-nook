@@ -4,7 +4,11 @@ import {readdir,readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createServer} from 'node:net';
 import {mailBindings,mailEdge,registerMailEdge} from '../mail-edge.mjs';
+import {d1Client,d1Server} from '../../scripts/local/d1-wire.mjs';
 const require=createRequire(import.meta.url),{Miniflare,Log,LogLevel,convertV4MiniflareOptions}=createRequire(require.resolve('wrangler'))('miniflare');
+// The test's own D1 reads and portability calls reach the same database through one request each.
+const wire=d1Server({d1Databases:['DB'],compatibilityDate:'2026-09-08'});
+const withWire=({port,host,log,...worker})=>convertV4MiniflareOptions({port,host,log,workers:[worker,wire]});
 // Run the emitted application and actual Durable Object alarms. The network fake is
 // the outbound HTTPS edge: no provider account or vendor request is used.
 export async function installation(edge,{bootstrap=true,migrate=true,origin:configuredOrigin,workerOptions={},now}={}){
@@ -16,11 +20,11 @@ export async function installation(edge,{bootstrap=true,migrate=true,origin:conf
  const mail=mailEdge(edge);let unregister;
  const options={port,host:'127.0.0.1',name:'nook-push-test',routes:['*/*'],modules,modulesRoot:resolve('dist/server'),compatibilityDate:'2026-09-08',compatibilityFlags:['nodejs_compat'],d1Databases:['DB'],r2Buckets:['FILES'],durableObjects:{CHAT_HUB:{className:'ChatHub',useSQLite:true}},bindings:{AUTH_ORIGIN:origin,AUTH_LOCAL:'true',OWNER_EMAIL:'owner@example.test',SESSION_SECRET:secret,SETUP_TOKEN:token,...mailBindings},outboundService:request=>mail.fetch(request),log:new Log(LogLevel.ERROR)};
  Object.assign(options,{...workerOptions,bindings:{...options.bindings,...workerOptions.bindings}});
- const mf=new Miniflare(convertV4MiniflareOptions(options));
+ const mf=new Miniflare(withWire(options));
  unregister=registerMailEdge(origin,mail);
  try{
- let database=await mf.getD1Database('DB');
- // Runtime reload invalidates Miniflare binding proxies. Keep calls delegated
+ let database=d1Client(await mf.getWorker(wire.name));
+ // Runtime reload invalidates Miniflare's Worker proxies. Keep calls delegated
  // to the current real D1 binding across the configuration-rotation proof.
  const db={prepare:query=>database.prepare(query),batch:statements=>database.batch(statements),exec:query=>database.exec(query)};
  // Miniflare's SQL exec splits multiline triggers incorrectly; use Wrangler's
@@ -31,7 +35,7 @@ export async function installation(edge,{bootstrap=true,migrate=true,origin:conf
  const call=async(path,method='GET',body,cookie='',status=200,extra={})=>{const response=await raw(path,method,body,cookie,extra);assert.equal(response.status,status,method+' '+path);return response.status===204?null:response.json()};
  const confirmLatest=async()=>{const message=mail.messages.at(-1);assert.ok(message,'fake provider accepted the sign-in');const link=new URL(message.text.trim().split('\n').at(-1));const accepted=await raw('/auth/confirm','POST',{token:link.searchParams.get('token')});assert.equal(accepted.status,303);const cookie=accepted.headers.get('set-cookie').split(';')[0];return {cookie,user:await call('/api/me','GET',undefined,cookie)}};
  const signIn=async email=>{await call('/auth/magic-link','POST',{email,returnTo:'/app'},'',202);return confirmLatest()};
- const withRotatedSecret=async work=>{await mf.setOptions(convertV4MiniflareOptions({...options,bindings:{...options.bindings,SESSION_SECRET:crypto.randomUUID()+crypto.randomUUID()}}));database=await mf.getD1Database('DB');try{return await work()}finally{await mf.setOptions(convertV4MiniflareOptions(options));database=await mf.getD1Database('DB')}};
+ const withRotatedSecret=async work=>{await mf.setOptions(withWire({...options,bindings:{...options.bindings,SESSION_SECRET:crypto.randomUUID()+crypto.randomUUID()}}));database=d1Client(await mf.getWorker(wire.name));try{return await work()}finally{await mf.setOptions(withWire(options));database=d1Client(await mf.getWorker(wire.name))}};
  if(!bootstrap)return {mf,db,raw,call,origin,signIn,close:async()=>{unregister();await mf.dispose()}};
  const initial=await raw('/auth/bootstrap','POST',{token,displayName:'Owner'});assert.equal(initial.status,303);const ownerCookie=initial.headers.get('set-cookie').split(';')[0];
  const owner=await call('/api/me','GET',undefined,ownerCookie);
