@@ -645,7 +645,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "a86f5c228cfaede6e85cb57f13a8423c3683d97eb7bd8ff04cffb05555e27131",
+      "sha256": "909afa49fd9961c2b02e12eb1d14868b1275a8cef821e10dd02aa574c23e66ba",
       "executable": false
     },
     "CLAUDE.md": {
@@ -1737,7 +1737,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "7dafbb1a9b2179babe034be23e6c35d6514561228d236dfc0969382f4a6ab109",
+      "sha256": "f09dc9ea80fcb62bbd96b712afd6791ea50a04496f11577c5c52a4ab9e1620c4",
       "executable": false
     },
     "rer-project.json": {
@@ -2572,6 +2572,10 @@
       "sha256": "aca0a788e214cc9f96adca506f0b830aa906ff8e7e754820192a83334c6e4085",
       "executable": false
     },
+    "scripts/local/d1-wire.mjs": {
+      "sha256": "47733a5b8b74eef34a264c3780136baa73c24f7fc7e40e674f435bb1371b53ee",
+      "executable": false
+    },
     "scripts/local/erasure-journal.mjs": {
       "sha256": "2eade28c0a1b21e59d2a37a64952b78b145035eb9a3cdde62c6b79beef3a5ffe",
       "executable": false
@@ -2593,7 +2597,7 @@
       "executable": false
     },
     "scripts/local/transfer.mjs": {
-      "sha256": "ad6c4270ed9aa535ccb756b8c663d9622150292875cd6e6064b4c0e11bb80b66",
+      "sha256": "82f6cb128132b23c6a70c3a8f74e0d360f8d25d44213f8f61fadde68cd9e97e0",
       "executable": false
     },
     "scripts/notify-test-mail.mjs": {
@@ -7277,7 +7281,7 @@
       "executable": false
     },
     "src/platform/owner-claim.server.ts": {
-      "sha256": "3bd76938e16afda2ab3df3664df13795724e42dd6b9eb3a5abd3418b966155c2",
+      "sha256": "d640c74ef9de8a861a02599d4fd6def9443e31fe9e046de0c689e7811b270cdd",
       "executable": false
     },
     "src/platform/portability-policy.mjs": {
@@ -8221,7 +8225,7 @@
       "executable": false
     },
     "tests/auth-support.mjs": {
-      "sha256": "e2376cabc2994434adecd52b7eb2521267112ffb029bc97e105ba8d5647bdae8",
+      "sha256": "89273d2f8eed0ff8457a6844684b0d7fe0c055132ae915ed2a590c19813c5ec7",
       "executable": false
     },
     "tests/bookmarks-browser.mjs": {
@@ -8249,7 +8253,7 @@
       "executable": false
     },
     "tests/browser.mjs": {
-      "sha256": "0e0b75a06606ec1153729c8d72c8fb984b7ffa144349e57a96c275815c0175b5",
+      "sha256": "ecbe4ef6d572eb8cd4d055bd9bce82a70d28b4d42545054ccbeafe6e96f88a97",
       "executable": false
     },
     "tests/business-pairing-claim.test.mjs": {
@@ -8301,7 +8305,7 @@
       "executable": false
     },
     "tests/composition-browser.mjs": {
-      "sha256": "f2e0c81af1023c4637d2b07346e0b6d540375b46da3bc37a4679eedd2947129f",
+      "sha256": "66a2316da8476f851c0fa3f3cbf50213eb02a865a5d9cd5ee2e59a42b0daaafc",
       "executable": false
     },
     "tests/conversation-details.mjs": {
@@ -8337,7 +8341,7 @@
       "executable": false
     },
     "tests/exit-export.test.mjs": {
-      "sha256": "06894c7d4ab8c0639e926c9a1cfd094b5e6c474164db5c5c1fce64967f5b66e6",
+      "sha256": "71b1e797ce8392d3fead64cb4034cca1a445891bd42cfc0487b4aeec80040109",
       "executable": false
     },
     "tests/fake-account.mjs": {
@@ -8349,7 +8353,7 @@
       "executable": false
     },
     "tests/file-policy-journey.mjs": {
-      "sha256": "14ffcc5c3738f7822fc8b9522f6c85d903011cabeb9b34a13a85592d3da16308",
+      "sha256": "1709cbb2e7fe6679ec9e97f47e0fc06c7e5def2dfba98aba8d44066056306109",
       "executable": false
     },
     "tests/file-preview-fixture.mjs": {
@@ -8457,7 +8461,7 @@
       "executable": false
     },
     "tests/mail-runtime.mjs": {
-      "sha256": "2e41f29e95d7e355528642557ba29b66ccf931104a515c63c1418aa1a048e8d2",
+      "sha256": "6d0073e8dd7fac12fa9bcad76768c1b17c37fb3c1263d5cf5f946a632d82f157",
       "executable": false
     },
     "tests/managed-mail.test.mjs": {
@@ -8501,11 +8505,11 @@
       "executable": false
     },
     "tests/notes-journey.mjs": {
-      "sha256": "de9cd8fc07453def19823aa4e671beeefa77a94d1f0595166780aeb120a9f732",
+      "sha256": "fef72fb083c9d82fc9e4349bf6c67730393b24547972bde8f08cc046f0417c96",
       "executable": false
     },
     "tests/notification-apps.mjs": {
-      "sha256": "c0e95fe26c5189d7d4e542cff3d0ab3d1d8f5e1139f23c6076e4dc4616822e27",
+      "sha256": "b80b93ccdbe67a018a8bef64cd3f3a36d0d73a43b6f23669db41e34eb77dc629",
       "executable": false
     },
     "tests/notification-extension.mjs": {
@@ -8517,7 +8521,7 @@
       "executable": false
     },
     "tests/notification-webhooks.mjs": {
-      "sha256": "2ee291582f04457491e2e5accb26453eb3170079ba77c447269015d1402c3ee5",
+      "sha256": "62a6eaad6c2d501c53a203bc7a0937dda2e703b6f93eb5d40f0f40220a8b8b62",
       "executable": false
     },
     "tests/notify-journey.mjs": {
@@ -8685,7 +8689,7 @@
       "executable": false
     },
     "tests/push-journey.mjs": {
-      "sha256": "f3947841444b9d94ffb2a5aa15c5879ea1de94f41128e07ef81d9c599e59416f",
+      "sha256": "08f0d7d92b3657b2766b5283d7fe5e3b31aab1c9a61fc82db50f77639687e2c2",
       "executable": false
     },
     "tests/push-service-worker.test.mjs": {
@@ -8713,7 +8717,7 @@
       "executable": false
     },
     "tests/push/fixture.mjs": {
-      "sha256": "404cf1ff7031f562083f5c87b253111bd1755030db3cffa95751aa9ffaa60938",
+      "sha256": "78a46e7c4b7e0e400ed87d9720f0ee719f3392d83a7d81a8b103e905d768af65",
       "executable": false
     },
     "tests/push/journey.mjs": {
@@ -8729,7 +8733,7 @@
       "executable": false
     },
     "tests/push/presence.mjs": {
-      "sha256": "ff85a5e7b71b4c18c2fedbd7d6627fa08d00099eeaace66e140b276bff8dfcdf",
+      "sha256": "c0b7e94d2ba870a185004f1257f6b424e1cb2068f122c1024de4d286878102af",
       "executable": false
     },
     "tests/push/quiet.mjs": {

@@ -8,6 +8,8 @@ Nook prepares first content for shared review. On a newly migrated installation,
 
 A self-hosted Nook paired with a Run Edit Run Business can be claimed through it. The deploy carries the six Business pairing settings (`RER_OWNER_CLAIM_ISSUER`, `RER_OWNER_CLAIM_INSTALLATION_ID`, `RER_OWNER_CLAIM_APP_ORIGIN`, `RER_OWNER_CLAIM_PUBLIC_KEYS`, `RER_BUSINESS_TRUST` and `RER_IMPORT_DOOR`) from `--env-file` to the Worker, and dry runs name them. With `RER_IMPORT_DOOR=on`, the owner-claim confirmation page no longer fails with `claim_unavailable`, and the completed claim opens the Business import door. A claim for another installation is refused.
 
+If opening the Business import door fails right after a completed claim, the owner still gets the claim's redirect and signed-in session. Nook logs `nook.owner_claim.import_door_deferred` with the error code only, and the owner's next visit to Imports opens the door. Local `rer export` and `rer import` now send one request to D1 per statement instead of several round trips, so moving a workspace in or out takes less time.
+
 ## 0.6.4 — 2026-12-02
 
 A first `rer deploy` with no mail settings no longer stops at "Production sign-in is not configured". Nook's deploy now runs through the pinned rer's own deploy from the staged product: from a computer connected to a Run Edit Run Business it asks the Business for its relay sender, and sign-in and notification mail go through the relay to the Business owner; from any other computer it deploys with mail off (`MAIL_PROVIDER=none`) and prints the `rer signin` command. Mail settings given in the environment or `--env-file` are bound as before. A Worker an earlier Nook deployed keeps its D1 database, owner and mail.
