@@ -21,6 +21,13 @@ import {devKey} from './dev-key.mjs';
 import {recoverNormalized} from '../scripts/storage/recover-identities.mjs';
 
 let T0=Date.now();const P=l=>console.error('PHASE',l,Date.now()-T0);
+
+const STATS={};const tally=(k,ms)=>{const e=STATS[k]??={n:0,ms:0};e.n++;e.ms+=ms};
+const countDB=db=>new Proxy(db,{get(target,key){const v=Reflect.get(target,key);if(typeof v!=='function')return v;
+ if(key==='prepare')return sql=>{const st=v.call(target,sql);const wrapS=st=>new Proxy(st,{get(t2,k2){const f=Reflect.get(t2,k2);if(typeof f!=='function')return f;if(k2==='bind')return (...a)=>wrapS(f.apply(t2,a));if(['run','all','first','raw'].includes(k2))return async(...a)=>{const s0=performance.now();try{return await f.apply(t2,a)}finally{tally('stmt',performance.now()-s0)}};return f.bind(t2)}});return wrapS(st)};
+ if(key==='batch')return async(list,...a)=>{const s0=performance.now();try{return await v.call(target,list.map(x=>x.__raw??x),...a)}finally{tally('batch('+list.length+')',0);tally('batch',performance.now()-s0)}};
+ return v.bind(target)}});
+const dumpStats=l=>{console.error('DBSTATS',l,JSON.stringify(Object.fromEntries(Object.entries(STATS).filter(([k])=>!k.startsWith('batch(')).map(([k,v])=>[k,{n:v.n,ms:Math.round(v.ms)}]))),'batches',Object.keys(STATS).filter(k=>k.startsWith('batch(')).length);for(const k in STATS)delete STATS[k]};
 // One public hosted-export -> offline import journey. D1 and R2 are real local
 // Cloudflare bindings. No application, archive, search or file implementation is replaced.
 test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:360_000},async t=>{
@@ -54,7 +61,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
   });
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
   const settings={AUTH_LOCAL:'true',AUTH_ORIGIN:origin,OWNER_EMAIL:'owner@example.test',SESSION_SECRET:crypto.randomUUID()+crypto.randomUUID(),SETUP_TOKEN:crypto.randomUUID()+crypto.randomUUID(),MAIL_PROVIDER:'development',MAIL_FROM:'nook@localhost.test'};
-  env={...proxy.env,...settings,CHAT_HUB:hub};
+  env={...proxy.env,DB:countDB(proxy.env.DB),...settings,CHAT_HUB:hub};
   const authRequest=(path,body,cookie)=>new Request(origin+path,{method:'POST',headers:{Host:new URL(origin).host,Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});
   const boot=await app.authRoute(env,authRequest('/auth/bootstrap',{token:settings.SETUP_TOKEN,displayName:'Morgan'}));assert.equal(boot.status,303);
   let cookie=boot.headers.get('set-cookie').split(';')[0],c=await app.context(env,new Headers({Cookie:cookie,Host:new URL(origin).host}));const owner=c.uid;
@@ -66,10 +73,10 @@ test('an owner can export a hosted workspace and restore messages, files, search
   const scheduleTime=new Date(Date.now()+7200000).toISOString().slice(0,16);
   const schedule=await app.createSchedule(c,channel.id,{body:'Send the weekly room-booking prompt after review.',attachments:[scheduleFile.id],localAt:scheduleTime,zone:'UTC',recurrence:'weekly',endDate:new Date(Date.now()+21*86400000).toISOString().slice(0,10),intent:'export-schedule'});
   const snapshot=async()=>({messages:await app.read(c,'messages',channel.id),search:await app.read(c,'search','',{q:'room'}),replay:await app.read(c,'replay',channel.id,{after:0}),file:Buffer.from(await new Response((await app.download(c,file.id)).body).arrayBuffer())});
-  const before=await snapshot();assert.ok(before.search.items.length);assert.deepEqual(before.file,bytes);P('seeded');
+  const before=await snapshot();assert.ok(before.search.items.length);assert.deepEqual(before.file,bytes);P('seeded');dumpStats('seed');
   assert.equal((await fetch(origin+'/api/portability/exports',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,401);
   const sessionFile=join(directory,'owner.session'),archive=join(directory,'workspace.rer');await writeFile(sessionFile,cookie,{mode:0o600});
-  const exported=await remoteExport({root:source,path:archive,origin,sessionFile,store:{report:message=>assert.fail(message)}});P('remoteExport');
+  const exported=await remoteExport({root:source,path:archive,origin,sessionFile,store:{report:message=>assert.fail(message)}});P('remoteExport');dumpStats('remoteExport');
   assert.ok(exported.tables.some(t=>t.name==='nook_messages'&&t.count===2));
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM rer_portability_segments').first()).n,0);
   await proxy.dispose();proxy=null;
@@ -92,7 +99,7 @@ test('an owner can export a hosted workspace and restore messages, files, search
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM nook_schedule_occurrences').first()).n,0,'restore sends no old scheduled occurrence');
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM oa_sessions').first()).n,1,'old sessions do not travel');
   await proxy.dispose();proxy=null;
-  await localPersonaRestore({root,local,execute,t});P('local-total');
+  if(!process.env.PROBE_HOSTED_ONLY)await localPersonaRestore({root,local,execute,t});P('local-total');
  }finally{if(server)await new Promise(ok=>server.close(ok));await proxy?.dispose();await rm(directory,{recursive:true,force:true})}
 });
 
