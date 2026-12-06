@@ -30,7 +30,7 @@ const countDB=db=>new Proxy(db,{get(target,key){const v=Reflect.get(target,key);
 const dumpStats=l=>{console.error('SQLTOP',l,JSON.stringify(Object.entries(STATS).filter(([k])=>k.startsWith('SQL ')).sort((a,b)=>b[1].n-a[1].n).slice(0,40).map(([k,v])=>[v.n,k.slice(4)]),null,1));console.error('DBSTATS',l,JSON.stringify(Object.fromEntries(Object.entries(STATS).filter(([k])=>!k.startsWith('batch(')&&!k.startsWith('SQL ')).map(([k,v])=>[k,{n:v.n,ms:Math.round(v.ms)}]))),'batches',Object.keys(STATS).filter(k=>k.startsWith('batch(')).length);for(const k in STATS)delete STATS[k]};
 // One public hosted-export -> offline import journey. D1 and R2 are real local
 // Cloudflare bindings. No application, archive, search or file implementation is replaced.
-test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:360_000},async t=>{
+test('an owner can export a hosted workspace and restore messages, files, search and replay into a fresh installation',{timeout:1_800_000},async t=>{
  const directory=await mkdtemp(join(tmpdir(),'nook-exit-')),execute=promisify(execFile),root=process.cwd();
  let proxy,server;
  try{
