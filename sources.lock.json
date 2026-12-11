@@ -637,7 +637,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "440498d1246d0dff788613c9811ba63a0c68f860d66de70ae66c957d24b08458",
+      "sha256": "7643b9655ea370cf7ec8eaf78212fcd3eb4e55e4d5e9412c814223443072f36b",
       "executable": false
     },
     "BASE-LICENSE": {
@@ -3366,6 +3366,14 @@
     },
     "src/base/modules/demo/navigation.mjs": {
       "sha256": "7fdcc00237d250934c8e9963534c062baa2d326f2de28aacdeb5021841cfca00",
+      "executable": false
+    },
+    "src/base/modules/demo/owner-claim-status.d.mts": {
+      "sha256": "8874a0f85311eae9d96238f67f0f051d3399c96c8725932117574fc86d29aa60",
+      "executable": false
+    },
+    "src/base/modules/demo/owner-claim-status.mjs": {
+      "sha256": "c44fa904f620e24b671c39d4e15d360751f91f552757aac5b440c8a88a3ef482",
       "executable": false
     },
     "src/base/modules/demo/README.md": {

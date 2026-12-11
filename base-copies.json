@@ -254,6 +254,20 @@
       ]
     },
     {
+      "path": "migrations/0108_business_retired.sql",
+      "originPath": "default-seed/migrations/core/0044_business_retired.sql",
+      "revision": "edcb4679ab7c0ab2de996ff973237689a8d6f9cc",
+      "files": {
+        "migrations/0108_business_retired.sql": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c"
+      },
+      "modes": {
+        "migrations/0108_business_retired.sql": "100644"
+      },
+      "originFiles": [
+        "default-seed/migrations/core/0044_business_retired.sql"
+      ]
+    },
+    {
       "path": "RUN-LOCALLY.md",
       "originPath": "export/RUN-LOCALLY.md",
       "revision": "e881e6f66ce7cd737d17dbeb945995aab83c30d8",
