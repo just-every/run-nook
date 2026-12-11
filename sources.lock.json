@@ -633,7 +633,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "27534b100d4f827d5a64e5e92c4ae49f5a4c348fbed636874c9387badcd3dc74",
+      "sha256": "f019d56a446081675dd5f3690950b526d22fa066b43a22e79f1f50f92934f4df",
       "executable": false
     },
     "base-copies.json": {
@@ -645,7 +645,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "4fab1deaa527cf24c408de43801df6662287dd2c52b540d70efaf96327eee7c6",
+      "sha256": "1cb4811362ea3da77d06be58917cc63883b7651c36d4a6d7f48f71e55b6e3d7a",
       "executable": false
     },
     "CLAUDE.md": {
@@ -745,7 +745,7 @@
       "executable": false
     },
     "docs/install.md": {
-      "sha256": "eaed8898a5659b04e5419412267413cdc46bb0e44f1222f544f57eb336a5448a",
+      "sha256": "142e05fd63386677e4a44e39375bbe11e4511c49c464ba6d82fb337598acde43",
       "executable": false
     },
     "docs/integration-tokens.md": {
@@ -1633,7 +1633,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "3e440be0b341b7b9195c8b5cc3af8a6d0ad9e5b39471ee61accdac76edbe6006",
+      "sha256": "1e477d34fc668bf251a13dc4b9afe1472cdf31caff000192dc5b3e59217f089a",
       "executable": false
     },
     "owner-deployment.json": {
@@ -1641,7 +1641,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "e8d7acdb9209ef6ace206f510aead4f25aab9edd76165a8c5d348fffe3003cc3",
+      "sha256": "d7a0ffbf100b8d0fcbb019f23fadc2556225b6e430722b5686e750b7f8f57196",
       "executable": false
     },
     "pnpm-lock.yaml": {
@@ -1705,7 +1705,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "fcf25ce202d969067001a679a164951bc991afca19273cb8aa8fe1691119db61",
+      "sha256": "1946769dd55fe7653cc969e1eb208f52752fc4f18c716c4e828a824775018ad2",
       "executable": false
     },
     "release-history/0.4.0.json": {
@@ -1725,7 +1725,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "d0e301f96f7b0534061f908b90758837e8ef1628bf487ed1919a9f87d3b4282e",
+      "sha256": "c0bed5d71f0b780101c15754887572330ab8f0085679319abcd4574092139c28",
       "executable": false
     },
     "rer-project.json": {
@@ -2677,7 +2677,7 @@
       "executable": false
     },
     "seed.json": {
-      "sha256": "1acae1d159511baab0110e03624a3846f003d5f5a5cbb0aa4a8b64868fa6a335",
+      "sha256": "71f99fc9f1f5492eff303fccb13a6fcf8ac11961bbf6b12bb54d0751a45e620f",
       "executable": false
     },
     "SLACK-IMPORT.md": {
@@ -8517,7 +8517,7 @@
       "executable": false
     },
     "tests/pilot-journey.mjs": {
-      "sha256": "8e4c0865e914ff317f8803f32d6cf7da064a59f1b123cab0cc6649fbd3cf2b93",
+      "sha256": "77fea0e2e6fa1a5843542735c3469b77a310461abe60f48a24f50ffea59214c0",
       "executable": false
     },
     "tests/pilot/browser.mjs": {
@@ -8541,7 +8541,7 @@
       "executable": false
     },
     "tests/pilot/runtime.mjs": {
-      "sha256": "fd83b68f0f1a21ea013fc8175baca8eea4ae48e11a97c63067b3ba49e33602be",
+      "sha256": "ecdd71e6f0c87ed5a723ecb886a9e36035109364f9190a0ee99d08048f55438e",
       "executable": false
     },
     "tests/polls-browser.mjs": {

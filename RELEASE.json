@@ -1,12 +1,12 @@
 {
-  "version": "0.6.5",
-  "previousVersion": "0.6.4",
+  "version": "0.6.6",
+  "previousVersion": "0.6.5",
   "date": "2026-12-11",
-  "publicReleaseNotes": "Run Edit Run can verify Nook’s active owner without a browser session after a signed claim. The confirmation page leaves import access alone. Only a successful first claim with imports explicitly enabled opens the import door. Nook accepts setup answers during deployment and uses rer 0.2.223 to carry Business pairing settings.",
+  "publicReleaseNotes": "The fresh-install pilot now opens the local owner session with rer dev --foreground. It no longer passes the retired --login flag to rer 0.2.223. Hosted owner verification, deployment answers and import settings are unchanged.",
   "contractChanges": {},
   "proseChanges": {},
   "extensionPointChanges": [],
   "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Back up the installation and merge v0.6.5. Run rer install and redeploy to the same environment with the existing owner, pairing, import and mail settings. Verify the owner again. No migration or new claim is needed for a claimed installation."
+  "agentUpdateInstructions": "Back up the workspace and merge v0.6.6. Run rer install. Use rer dev for local owner entry. This patch needs no migration, new claim or settings change."
 }

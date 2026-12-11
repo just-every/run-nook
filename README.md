@@ -31,7 +31,7 @@
 
 # Nook
 
-The current release is **0.6.5**. See the [release notes](CHANGELOG.md#065--2026-12-11)
+The current release is **0.6.6**. See the [release notes](CHANGELOG.md#066--2026-12-11)
 and [updating guide](docs/updating.md) before upgrading an existing Nook.
 
 Nook is a team workspace with private channels, fixed-participant DMs, threads,
@@ -103,8 +103,7 @@ The `admin` and `guest` personas are also available at the same entry route.
 A fresh browser must open `RER_OPEN` before any local persona route works.
 These local personas do not accept invitations to arbitrary email addresses.
 Local development sends and stores no email and has no mail viewer; no mail
-provider account is needed. `rer dev --login` uses the same automatic owner
-entry as `rer dev`.
+provider account is needed.
 
 ```sh
 rer dev --stop

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.6 — 2026-12-11
+
+The fresh-install pilot now opens the local owner session with `rer dev --foreground`. It no longer passes the retired `--login` flag to rer 0.2.223. Hosted owner verification, deployment answers and import settings are unchanged.
+
 ## 0.6.5 — 2026-12-11
 
 Run Edit Run can verify Nook’s active owner without a browser session after a signed claim. The confirmation page leaves import access alone. Only a successful first claim with imports explicitly enabled opens the import door. Nook accepts setup answers during deployment and uses rer 0.2.223 to carry Business pairing settings. No migrations.
