@@ -32,6 +32,7 @@ import { Repository, type Bindings } from './platform/repository.server'
 import {ownerClaim} from './platform/owner-claim.server'
 import {editorRoute,editorDocument} from './platform/editor.server'
 import {importDoor} from './imports/door'
+import {doorKey} from './imports/door-source'
 import {portabilityRoute} from './platform/portability.server'
 import {signInRoute} from './platform/signin.server'
 import {teamRoute} from './team/routes.server'
@@ -194,4 +195,4 @@ export default withDemo({
   const document=new Response(response.body,{status:response.status,statusText:response.statusText,headers})
   return isDocument?await editorDocument(document,env,request,application?repository.nativeSession(request.headers):undefined):document
  },
-} satisfies ExportedHandler<Bindings>, {seed:seedDemo})
+} satisfies ExportedHandler<Bindings>, {seed:seedDemo,importDoor:()=>({key:doorKey})})

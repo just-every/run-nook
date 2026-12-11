@@ -1,17 +1,12 @@
 {
-  "version": "0.6.4",
-  "previousVersion": "0.6.3",
-  "date": "2026-12-02",
-  "publicReleaseNotes": "## 0.6.4 — 2026-12-02\n\nA first rer deploy with no mail settings no longer stops at \"Production sign-in is not configured\": from a computer connected to a Run Edit Run Business it asks the Business for its relay sender, and sign-in and notification mail go through the relay to the Business owner; from any other computer it deploys with mail off and prints the rer signin command. Mail settings given in the environment or --env-file are bound as before. Channel app commands: the workspace owner can register a slash command for an approved notification app under Team > Notification apps (name, receiver URL and signing secret); members of that channel type it after the built-ins and the reply appears privately above the conversation. Revoking or reissuing the approval removes its commands. Migration 0109_app_commands adds the nook_app_commands table.",
+  "version": "0.6.5",
+  "previousVersion": "0.6.4",
+  "date": "2026-12-11",
+  "publicReleaseNotes": "Run Edit Run can verify Nook’s active owner without a browser session after a signed claim. The confirmation page leaves import access alone. Only a successful first claim with imports explicitly enabled opens the import door. Nook accepts setup answers during deployment and uses rer 0.2.223 to carry Business pairing settings.",
   "contractChanges": {},
   "proseChanges": {},
   "extensionPointChanges": [],
-  "migrations": [
-    {
-      "id": "0109_app_commands.sql",
-      "buyerSteps": "Apply through rer setup locally or rer deploy against the same hosted environment. Preserve populated data and all applied migration bytes; do not reset."
-    }
-  ],
+  "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Upgrade in place from 0.6.3 with the normal rer upgrade; it applies migration 0109_app_commands (a new table). A Worker an earlier Nook deployed keeps its D1 database, owner and mail. Keep existing deployment identities and backups."
+  "agentUpdateInstructions": "Back up the installation and merge v0.6.5. Run rer install and redeploy to the same environment with the existing owner, pairing, import and mail settings. Verify the owner again. No migration or new claim is needed for a claimed installation."
 }

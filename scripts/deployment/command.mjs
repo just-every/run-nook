@@ -36,5 +36,5 @@ export function deployment(lifecycle){
   await writePrivateFile(path,JSON.stringify({...declaration,productDirectory:ownerProduct})+'\n');
   try{return await ownerDeploy(relative(root,path),staged)(context);}
   finally{await rm(path,{force:true});}
- },{declaration:'owner-deployment.json',managesHostedOwner:true});
+ },{declaration:'owner-deployment.json',managesHostedOwner:true,acceptsDeployAnswers:true});
 }

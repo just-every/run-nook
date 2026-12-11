@@ -31,7 +31,9 @@ export async function ownerClaim(bindings: OwnerClaimBindings, request: Request)
    appOrigin:env.AUTH_ORIGIN,expectedEmail:env.OWNER_EMAIL,
    publicKeys:JSON.parse(env.RER_OWNER_CLAIM_PUBLIC_KEYS??'null'),
   })(request)
-  if(env.RER_IMPORT_DOOR==='on'&&response?.ok)await enableDoorAtFirstClaim(env.DB as any,doorKey,{sql:"EXISTS(SELECT 1 FROM oc_owner_claims WHERE singleton=1) AND EXISTS(SELECT 1 FROM oa_operators WHERE lower(email)=lower(?) AND role='owner' AND status='active')",params:[env.OWNER_EMAIL]})
+  // Business-paired installs turn the import door on from the path that completed the first claim (its 303).
+  // The confirmation page and refused claims have no owner yet, so they never touch the door.
+  if(env.RER_IMPORT_DOOR==='on'&&request.method==='POST'&&response?.status===303)await enableDoorAtFirstClaim(env.DB as any,doorKey,{sql:"EXISTS(SELECT 1 FROM oc_owner_claims WHERE singleton=1) AND EXISTS(SELECT 1 FROM oa_operators WHERE lower(email)=lower(?) AND role='owner' AND status='active')",params:[env.OWNER_EMAIL]})
   return response
  } catch(error) {
   const known=error instanceof OwnerClaimError || error instanceof AuthError
