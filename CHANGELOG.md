@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.8 — 2026-12-14
+
+When you snooze a mention, Attention shows the message with its conversation and reminder time. You can tell which message you saved even when several mentions came from the same conversation.
+
 ## 0.6.7 — 2026-12-14
 
 On narrow screens, you can open a thread, go back to the conversation, then tap or click the next reply count once to open that thread. Previously the button could move during the click.

@@ -1,12 +1,12 @@
 {
-  "version": "0.6.7",
-  "previousVersion": "0.6.6",
+  "version": "0.6.8",
+  "previousVersion": "0.6.7",
   "date": "2026-12-14",
-  "publicReleaseNotes": "On narrow screens, you can open a thread, go back to the conversation, then tap or click the next reply count once to open that thread. Previously the button could move during the click.",
+  "publicReleaseNotes": "When you snooze a mention, Attention shows the message with its conversation and reminder time. You can tell which message you saved even when several mentions came from the same conversation.",
   "contractChanges": {},
   "proseChanges": {},
   "extensionPointChanges": [],
   "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Back up the workspace and merge v0.6.7. Run rer install. This patch needs no migration, new claim or settings change."
+  "agentUpdateInstructions": "Back up the workspace and merge v0.6.8. Run rer install. This patch needs no migration, new claim or settings change."
 }
