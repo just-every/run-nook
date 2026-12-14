@@ -5705,7 +5705,7 @@
       "executable": false
     },
     "src/chat/MessageRow.tsx": {
-      "sha256": "fcae24108acb9a44d8b415f983a7c52b1dbee512ed3946fb44809711af569897",
+      "sha256": "507711249b4e7199b3b815ec2b1a49d120e858b2b7a096470f2ed76353536721",
       "executable": false
     },
     "src/chat/Navigation.tsx": {

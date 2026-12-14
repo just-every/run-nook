@@ -37,6 +37,11 @@ const focusRow=(event:MouseEvent<HTMLElement>)=>{
  const selection=window.getSelection();if(selection&&!selection.isCollapsed)return
  event.currentTarget.focus({preventScroll:true})
 }
+// On narrow screens, blurring the previous message collapses its action tray
+// and moves the reply button before mouseup. Let the click focus the thread.
+function keepReplyTarget(event:MouseEvent<HTMLButtonElement>){
+ if(event.button===0&&window.matchMedia('(max-width: 850px)').matches)event.preventDefault()
+}
 export function MessageRow({message:m,user,onThread,onAsk,onDecision,onEdit,onDelete,onRemove,thread=false,canErase=false,continued=false,outcomes=[],onOutcome}:Props) {
  const team=useTeamBindings(),[erasing,setErasing]=useState(false),[forwarding,setForwarding]=useState(false),eraseTrigger=useRef<HTMLButtonElement|null>(null)
  const reactions=useReactions(m.id,team.request,team.revision,team.accessEpoch,!m.immutable&&!m.deleted,m.reactions)
@@ -60,7 +65,7 @@ export function MessageRow({message:m,user,onThread,onAsk,onDecision,onEdit,onDe
     {!!m.immutable&&<SlackHistory history={m.slack} messageId={m.id} accessEpoch={team.accessEpoch} onDenied={team.onDenied}/>}
     {!m.immutable&&<ReactionChips reactions={reactions}/>}
    </>}
-   {!m.parent&&!thread&&(m.replyCount??0)>0&&<button type="button" className="reply-button text-button" onClick={()=>onThread(m)}><IconReply/>{`${m.replyCount} ${m.replyCount===1?'reply':'replies'}`}</button>}
+   {!m.parent&&!thread&&(m.replyCount??0)>0&&<button type="button" className="reply-button text-button" onMouseDown={keepReplyTarget} onClick={()=>onThread(m)}><IconReply/>{`${m.replyCount} ${m.replyCount===1?'reply':'replies'}`}</button>}
   </div>
   {!m.deleted&&<div className="message-tools reveal reveal-tap" role="group" aria-label="Message actions">
    {!m.immutable&&<ReactionPicker reactions={reactions}/>}
