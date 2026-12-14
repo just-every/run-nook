@@ -5597,7 +5597,7 @@
       "executable": false
     },
     "src/chat/AttentionView.tsx": {
-      "sha256": "eeb533e6bb87f3efed6b209d5ca88bbe5798e5fdc0240baf44c5bf6a70c04d06",
+      "sha256": "848f2968ef73348995b5c44d0266dd6435fa97a31f383aebebc160eea3c8e5b0",
       "executable": false
     },
     "src/chat/Avatar.tsx": {
@@ -5801,7 +5801,7 @@
       "executable": false
     },
     "src/chat/types.ts": {
-      "sha256": "49a2d864d918799418328d1caea12e5ddd50af337b03f58ca18f83c81ac7568f",
+      "sha256": "f1d10dcea4bbee15719757c2c684bf566aa8edb2cfd54bf3fd67351b4484a08d",
       "executable": false
     },
     "src/chat/useAttachmentUpload.ts": {
@@ -7265,7 +7265,7 @@
       "executable": false
     },
     "src/platform/storage/read.ts": {
-      "sha256": "cd5cf6a3c3fa205759b28085d8f02a2b964e1f7dd4a82acb5a08bcba4e52d7dd",
+      "sha256": "332e2538655f83e78fbc19d9936f2b6e75ab0fd013f2cf50d69fce832f74abd1",
       "executable": false
     },
     "src/platform/storage/thread-badge.ts": {

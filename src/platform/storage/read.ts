@@ -86,12 +86,16 @@ async function attention(c:Context,input:Record<string,any>){
  ])
  const vacationUntil=settings?.vacation_until??0,scheduleUntil=settings?.schedule_until??0,manualUntil=settings?.dnd_until??0,dndUntil=Math.max(scheduleUntil,manualUntil)||null;let deferredCount=0;const items=[];
  const visible=rows.filter(a=>!(a.state==='snoozed'&&a.snooze_until>now||(dndUntil??0)>now&&a.reason!=='urgent-request'))
- deferredCount=rows.length-visible.length
+ const held=rows.filter(a=>!visible.includes(a))
+ deferredCount=held.length
+ // Only an item snooze needs the mention text. Quiet time alone keeps it hidden.
+ const snoozedMentions=held.filter(a=>a.reason==='mention'&&a.state==='snoozed'&&a.snooze_until>now)
+ const withContext=visible.concat(snoozedMentions)
  const messages=new Map<string,any>(),outcomes=new Map<string,any>()
- await Promise.all([...new Set<string>(visible.map(a=>a.conversation))].map(async conversation=>{
-  const scoped=visible.filter(a=>a.conversation===conversation)
+ await Promise.all([...new Set<string>(withContext.map(a=>a.conversation))].map(async conversation=>{
+  const scoped=withContext.filter(a=>a.conversation===conversation)
   const [messageRows,outcomeRows]=await Promise.all([
-   c.rows(`SELECT m.id,m.body,m.deleted,m.parent,m.author,CASE WHEN m.retained_body=1 THEN 'Former member' ELSE o.name END AS authorName,m.payload FROM nook_message_history m JOIN nook_actor_history o ON o.id=m.author WHERE m.id IN (SELECT value FROM json_each(?))`,[JSON.stringify(scoped.flatMap(a=>a.message?[a.message]:[]))],conversation),
+   c.rows(`SELECT m.id,m.body,m.deleted,m.parent,m.author,CASE WHEN m.retained_body=1 THEN 'Former member' ELSE o.name END AS authorName,m.payload FROM nook_message_history m JOIN nook_actor_history o ON o.id=m.author WHERE m.conversation=? AND m.id IN (SELECT value FROM json_each(?))`,[conversation,JSON.stringify(scoped.flatMap(a=>a.message?[a.message]:[]))],conversation),
    c.rows(`${outcomeSelect} WHERE o.id IN (SELECT value FROM json_each(?))`,[JSON.stringify(scoped.flatMap(a=>a.outcome?[a.outcome]:[]))],conversation),
   ])
   for(const {payload,...m} of messageRows)messages.set(m.id,{...m,urgentReason:m.deleted?null:JSON.parse(payload).urgentReason??null})
@@ -99,7 +103,11 @@ async function attention(c:Context,input:Record<string,any>){
  }))
  for(const a of visible){if(a.outcome&&!outcomes.has(a.outcome))fail(404,'Outcome unavailable');items.push({...a,explanation:a.notificationLevel==='nothing'?'Device and email alerts suppressed by your level':'',message:messages.get(a.message)??null,outcome:outcomes.get(a.outcome)??null})}
 
- const heldItems=rows.filter(a=>!visible.includes(a)).map(a=>({id:a.id,conversation:a.conversation,explanation:vacationUntil>now&&a.reason!=='urgent-request'?'Held until '+new Date(vacationUntil).toISOString()+' by your vacation':scheduleUntil>now&&a.reason!=='urgent-request'?'Held until '+new Date(scheduleUntil).toISOString()+' by your quiet schedule':a.state==='snoozed'&&a.snooze_until>now?'Held until '+new Date(a.snooze_until).toISOString()+' by your item snooze':'Held until '+new Date(manualUntil).toISOString()+' by your quiet snooze'}))
+ const heldItems=held.map(a=>{
+  const mention=snoozedMentions.includes(a)?messages.get(a.message):null
+  const explanation=vacationUntil>now&&a.reason!=='urgent-request'?'Held until '+new Date(vacationUntil).toISOString()+' by your vacation':scheduleUntil>now&&a.reason!=='urgent-request'?'Held until '+new Date(scheduleUntil).toISOString()+' by your quiet schedule':a.state==='snoozed'&&a.snooze_until>now?'Held until '+new Date(a.snooze_until).toISOString()+' by your item snooze':'Held until '+new Date(manualUntil).toISOString()+' by your quiet snooze'
+  return {id:a.id,conversation:a.conversation,explanation,...(mention&&!mention.deleted?{mentionBody:mention.body}:{})}
+ })
  const deadlines=[settings?.next_change,wake?.deadline,dndUntil,reminders.nextWakeAt].filter((value):value is number=>typeof value==='number'&&value>now);
  return {items,heldItems,vacationUntil,scheduleUntil,manualUntil,personalReminders:(dndUntil??0)>now?[]:personal,reminders:{items:reminders.items,hasMore:reminders.hasMore},deferredCount:deferredCount+reminders.deferredCount+((dndUntil??0)>now?personal.length:0),dndUntil,observedAt:now,nextWakeAt:deadlines.length?Math.min(...deadlines):null,cursor:rows.at(-1)?.id??input.after??'',hasMore:rows.length===100,deferredCountScope:'this page'}
 }

@@ -17,7 +17,11 @@ export function AttentionView({attention,user,conversations,onOpen,onAction,onDi
   </div>
   {!!attention.vacationUntil&&attention.vacationUntil>Date.now()&&<p>Vacation holds alerts until {formatTime(attention.vacationUntil)}.</p>}
   {!attention.vacationUntil&&!!attention.scheduleUntil&&attention.scheduleUntil>Date.now()&&<p className="muted">Quiet schedule active. <a href="/app?view=you">Change schedule</a></p>}
-  {attention.heldItems?.map(item=><article className="attention-card" key={'held-'+item.id}><strong>{conversations.find(c=>c.id===item.conversation)?.name??'Conversation'}</strong><p>{formatTimeText(item.explanation)}</p></article>)}
+  {attention.heldItems?.map(item=><article className="attention-card" key={'held-'+item.id}>
+   <strong>{conversations.find(c=>c.id===item.conversation)?.name??'Conversation'}</strong>
+   {item.mentionBody&&<p className="message-body">{item.mentionBody}</p>}
+   <p className="muted">{formatTimeText(item.explanation)}</p>
+  </article>)}
   {attention.deferredCount>0&&<p className="muted">{attention.deferredCount} saved for later.</p>}
   <ReminderCards items={attention.reminders?.items??[]} hasMore={!!attention.reminders?.hasMore} onOpen={onOpen} mutate={mutate}/>
   {attention.personalReminders?.map(r=><article className="attention-card" key={r.id} aria-label="Personal reminder"><div className="attention-context">Reminder · {formatTime(r.next_due,{timeZone:r.zone})} · {r.zone}</div><p className="message-body">{r.text}</p><div className="card-actions"><button className="soft-button" onClick={()=>act('reminders/'+r.id,{version:r.version,action:'complete'},'PATCH')}>Complete reminder</button><button className="soft-button" onClick={()=>act('reminders/'+r.id,{version:r.version,action:'snooze',until:Date.now()+20*60000},'PATCH')}>Snooze 20 minutes</button>{r.conversation&&r.source&&r.source_kind==='message'&&<button className="soft-button" onClick={()=>onOpen(r.conversation!,r.source)}>Open source</button>}</div></article>)}
