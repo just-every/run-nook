@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.7 — 2026-12-14
+
+On narrow screens, you can open a thread, go back to the conversation, then tap or click the next reply count once to open that thread. Previously the button could move during the click.
+
 ## 0.6.6 — 2026-12-11
 
 The fresh-install pilot now opens the local owner session with `rer dev --foreground`. It no longer passes the retired `--login` flag to rer 0.2.223. Hosted owner verification, deployment answers and import settings are unchanged.

@@ -1,12 +1,12 @@
 {
-  "version": "0.6.6",
-  "previousVersion": "0.6.5",
-  "date": "2026-12-11",
-  "publicReleaseNotes": "The fresh-install pilot now opens the local owner session with rer dev --foreground. It no longer passes the retired --login flag to rer 0.2.223. Hosted owner verification, deployment answers and import settings are unchanged.",
+  "version": "0.6.7",
+  "previousVersion": "0.6.6",
+  "date": "2026-12-14",
+  "publicReleaseNotes": "On narrow screens, you can open a thread, go back to the conversation, then tap or click the next reply count once to open that thread. Previously the button could move during the click.",
   "contractChanges": {},
   "proseChanges": {},
   "extensionPointChanges": [],
   "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Back up the workspace and merge v0.6.6. Run rer install. Use rer dev for local owner entry. This patch needs no migration, new claim or settings change."
+  "agentUpdateInstructions": "Back up the workspace and merge v0.6.7. Run rer install. This patch needs no migration, new claim or settings change."
 }
