@@ -31,7 +31,7 @@
 
 # Nook
 
-The current release is **0.6.8**. See the [release notes](CHANGELOG.md#068--2026-12-14)
+The current release is **0.6.9**. See the [release notes](CHANGELOG.md#069--2026-12-14)
 and [updating guide](docs/updating.md) before upgrading an existing Nook.
 
 Nook is a team workspace with private channels, fixed-participant DMs, threads,

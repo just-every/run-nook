@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.9 — 2026-12-14
+
+Workspace reports now label the message count and active conversation count for each day. The Activity section also identifies the active conversation count for the whole range.
+
 ## 0.6.8 — 2026-12-14
 
 When you snooze a mention, Attention shows the message with its conversation and reminder time. You can tell which message you saved even when several mentions came from the same conversation.

@@ -1,12 +1,12 @@
 {
-  "version": "0.6.8",
-  "previousVersion": "0.6.7",
+  "version": "0.6.9",
+  "previousVersion": "0.6.8",
   "date": "2026-12-14",
-  "publicReleaseNotes": "When you snooze a mention, Attention shows the message with its conversation and reminder time. You can tell which message you saved even when several mentions came from the same conversation.",
+  "publicReleaseNotes": "Workspace reports now label the message count and active conversation count for each day. The Activity section also identifies the active conversation count for the whole range.",
   "contractChanges": {},
   "proseChanges": {},
   "extensionPointChanges": [],
   "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Back up the workspace and merge v0.6.8. Run rer install. This patch needs no migration, new claim or settings change."
+  "agentUpdateInstructions": "Back up the workspace and merge v0.6.9. Run rer install. This patch needs no migration, new claim or settings change."
 }
