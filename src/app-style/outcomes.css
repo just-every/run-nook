@@ -5,10 +5,10 @@
 .nook-app .outcome-card { margin: 0 -8px; padding: 12px 8px; border-bottom: 1px solid var(--line); }
 .nook-app .outcome-card.compact { padding-block: 8px; }
 .nook-app .outcome-card:focus { border-radius: var(--r-control); background: var(--wash-select); outline: none; }
-.nook-app .outcome-card h3 { display: -webkit-box; margin: 4px 0 2px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: var(--fs-body); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.nook-app .outcome-card h3 { margin: 4px 0 2px; white-space: pre-wrap; font-size: var(--fs-body); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .nook-app .outcome-card.compact h3 { font-size: var(--fs-ui); }
 .nook-app .outcome-card > p:last-child { margin-bottom: 0; }
-.nook-app .outcome-meta { margin: 0; color: var(--ink-soft); font-size: 13px; }
+.nook-app .outcome-meta { margin: 0; color: var(--ink-soft); font-size: 13px; overflow-wrap: anywhere; }
 
 /* Status: a quiet line with a dot (hollow while awaiting agreement, solid once agreed or decided) */
 .nook-app .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: var(--fs-meta); font-weight: 500; line-height: 1.4; }

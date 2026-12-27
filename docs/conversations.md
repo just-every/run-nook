@@ -8,7 +8,7 @@ Public channels can be browsed and joined by workspace members. Private channels
 
 ## Finding your way around
 
-The conversation is the page. The left rail lists **Attention**, **Threads**, **Saved**, **Channels**, **Search** and your conversations, and your profile sits at its foot. Hover over a **Channels** or **Direct messages** heading to reveal the **+** that creates a channel or starts a message. The header holds the conversation name, a **Decisions** button that opens the [Decisions and requests panel](decisions-and-commitments.md) beside the messages, the member avatars (choose them for **Details**, where members are added or removed) and a **Conversation options** menu to follow or mute the conversation or open its pinned messages. On a phone the same pieces appear on full screens, with Attention, Threads, Channels, Search and You in a bar along the bottom.
+The conversation is the page. The left rail lists **Attention**, **Threads**, **Saved**, **Channels**, **Search** and your conversations, and your profile sits at its foot. Hover over a **Channels** or **Direct messages** heading to reveal the **+** that creates a channel or starts a message. The header holds the conversation name, a [**Decisions & requests**](decisions-and-commitments.md) button that opens a panel beside the messages, the member avatars (choose them for **Details**, where members are added or removed) and a **Conversation options** menu to follow or mute the conversation or open its pinned messages. On a phone, open **Conversation options → Decisions & requests** for the full panel. Attention, Threads, Channels, Search and You appear in a bar along the bottom.
 
 ## Threads, reactions and messages
 

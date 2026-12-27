@@ -25,9 +25,23 @@ export const auth = (s: State, hash: string, now: number): Identity => {
 }
 export const acl = (s: State, u: Identity, id: string): Conversation => s.conversations.find(c => c.id === id && c.members.includes(u.id)) ?? fail(403, 'Conversation access denied')
 const visibleMessage = (s:State,{ payload, ...m }: Message) => ({...m,attachments:s.attachments.filter(a=>a.message===m.id).map(metadata)})
-const deadlineValue = (value: unknown): string | null => {
- if (!value) return null
- return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) ? value : fail(400, 'Invalid deadline')
+// A deadline is a calendar day. Date.parse alone also accepts February 30.
+export function isCalendarDay(value:unknown):value is string {
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith('0000'))return false
+ const date=new Date(value)
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value
+}
+export function deadlineValue(value:unknown):string|null {
+ if(value==null||value==='')return null
+ return isCalendarDay(value)?value:fail(400,'Invalid deadline')
+}
+// Compare the normalized terms before advancing history or renewing agreement.
+// An omitted deadline preserves the original value, including on older records.
+export function outcomeRevision(o:Pick<Outcome,'kind'|'body'|'deadline'>,input:Record<string,unknown>){
+ const body=text(input.body)
+ const deadline=input.deadline===undefined||input.deadline===o.deadline?o.deadline:deadlineValue(input.deadline)
+ if(body===o.body&&deadline===o.deadline)return null
+ return {body,deadline,status:o.kind==='commitment'?'proposed':'recorded'}
 }
 export function query(s: State, u: Identity, action: string, id = '', input: Record<string, any> = {}): any {
  if(action==='settings')return settings(s,u)
@@ -41,7 +55,11 @@ export function query(s: State, u: Identity, action: string, id = '', input: Rec
  if (action === 'members') return c.members.map(uid => { const u = s.users.find(x => x.id === uid)!; return { id: u.id, name: u.name } })
  if (action === 'replay') { const after = input.after ?? 0; if (!Number.isSafeInteger(after) || after < 0 || after > c.seq) fail(400,'Invalid cursor'); const events = s.events.filter(e => e.conversation === id && e.seq > after).slice(0,100); return { events, cursor: events.at(-1)?.seq ?? after, frontier: c.seq, hasMore: events.length === 100 } }
  if (action === 'messages') { const after = input.after ?? '', limit = input.limit ?? 100; if (typeof after !== 'string' || !Number.isSafeInteger(limit) || limit < 1 || limit > 1000) fail(400,'Invalid history page'); let cursor = 0; if (after) { const m = s.messages.find(m => m.conversation === id && m.created + m.id === after) ?? fail(400,'History cursor unavailable'); cursor = m.sequence } return s.messages.filter(m => m.conversation === id && m.sequence > cursor).slice(0,limit).map(m => ({ ...visibleMessage(s,m), authorName: s.users.find(u => u.id === m.author)?.name })) }
- if (action === 'outcomes') return s.outcomes.filter(o => o.conversation === id).map(o => ({ ...o, authorName: s.users.find(u => u.id === o.author)?.name, assigneeName: s.users.find(u => u.id === o.assignee)?.name ?? null, sourceState: !o.source ? o.source_version !== null ? 'deleted' : 'none' : s.messages.find(m => m.id === o.source)?.version !== o.source_version ? 'changed' : 'current' }))
+ if (action === 'outcomes') return s.outcomes.filter(o => o.conversation === id).map(o => {
+  const source=o.source?s.messages.find(m=>m.id===o.source):null
+  return {...o,authorName:s.users.find(u=>u.id===o.author)?.name,assigneeName:s.users.find(u=>u.id===o.assignee)?.name??null,
+   sourceParent:source?.parent??null,sourceState:!o.source?o.source_version!==null?'deleted':'none':source?.version!==o.source_version?'changed':'current'}
+ })
  return fail(404,'Not found')
 }
 export function mutate(s: State, u: Identity, action: string, id: string, input: Record<string, any>, newId: string, now: string): any {
@@ -66,11 +84,17 @@ export function mutate(s: State, u: Identity, action: string, id: string, input:
  if (action === 'reviseOutcome') {
   if (input.assignee !== undefined || input.conversation !== undefined) fail(400,'Assignee and conversation scope are immutable; cancel and propose a new commitment')
   const o = s.outcomes.find(o => o.id === id) ?? fail(404,'Outcome missing'), c = acl(s,u,o.conversation)
-  if (input.version !== o.version) fail(409,'Outcome changed; reload')
+  if (input.version !== o.version) fail(409,`This ${o.kind==='decision'?'decision':'request'} changed. Review version ${o.version} before trying again.`)
   if (input.action === 'cancel') { if (o.author !== u.id || ['cancelled','reported-complete'].includes(o.status)) fail(403,'Only author may cancel unfinished outcome'); o.status = 'cancelled' }
   else if (input.action === 'accept') { if (o.kind !== 'commitment' || o.assignee !== u.id || o.status !== 'proposed') fail(403,'Only assignee may accept a proposal'); o.status = 'accepted' }
   else if (input.action === 'complete') { if (o.assignee !== u.id || o.status !== 'accepted') fail(403,'Only accepted assignee may report completion'); o.status = 'reported-complete' }
-  else { if (o.author !== u.id) fail(403,'Only author may revise'); if (['cancelled','reported-complete'].includes(o.status)) fail(409,'Outcome is terminal'); o.body = text(input.body); if (input.deadline !== undefined) o.deadline = deadlineValue(input.deadline); o.status = o.kind === 'commitment' ? 'proposed' : 'recorded' }
+  else {
+   if (o.author !== u.id) fail(403,'Only author may revise')
+   if (['cancelled','reported-complete'].includes(o.status)) fail(409,'Outcome is terminal')
+   const revision=outcomeRevision(o,input)
+   if(!revision)return o
+   Object.assign(o,revision)
+  }
   o.version++; s.outcome_versions.push({ outcome: id, version: o.version, actor: u.id, body: o.body, status: o.status, deadline: o.deadline }); const seq=event(c,'outcome',id);routeOutcome(s,u,o,seq,newId,now); return o
  }
  const c = acl(s,u,id)

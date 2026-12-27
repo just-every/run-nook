@@ -12,6 +12,8 @@ Every current channel member can see the message's **Notified** names, **Urgent*
 
 ## Manage an attention item
 
+For a request, check the person named on the card, the due date and **Version history** before acting. **Awaiting new agreement** means the current terms still need acceptance. Choose **Discuss** to return to the source, or **View in conversation** for a request without a linked message. See [Decisions and commitments](decisions-and-commitments.md) to compare versions and find closed work.
+
 Attention is a flat list of what needs you, each item with the conversation and the reason it reached you. Hover over an item (they are always shown on a phone) and choose **Dismiss** to clear it from your open list, or **Remind me in an hour** to snooze it for one hour. **Quiet for one hour** at the top of the page starts quiet time; **End quiet time** stops it. Nook records these states as done and snoozed. These actions change attention only; dismissing an item does not accept or complete a commitment.
 
 In **You**, enable push on this device to receive alerts while away. Choose mentions and commitments, urgent requests, direct messages and replies to threads you follow separately. Email has its own controls. Push permission is requested only when you press Enable.

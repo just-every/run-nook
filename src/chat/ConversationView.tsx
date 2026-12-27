@@ -6,24 +6,39 @@ import {BookmarksBar} from '../team/BookmarksBar'
 import type {TeamRequest} from '../team/types'
 import {canEraseChannelMessage} from '../team/erasure/policy'
 import {NookMark} from '../brand/NookMark'
-import {Fragment,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {Fragment,useEffect,useLayoutEffect,useRef} from 'react'
 import type {Conversation,DialogState,LocationState,Message,Outcome,Person,Projection,ReadAcknowledgement} from './types'
 import {Composer} from './Composer'
 import {MessageRow} from './MessageRow'
 import {OutcomeCard} from './OutcomeCard'
+import {closedOutcome,linkedOutcomes,openRequest,orderedOutcomes,waitingFor} from './outcomes'
 import {useReadVisibility} from './useReadVisibility'
 import {conversationName} from './Navigation'
 import {dayKey,dayLabel} from './day'
 import {IconBack,IconBell,IconClose,IconPlus} from './icons'
-type Props={users:Person[];conversations:Conversation[];filesRevision:number;recapOpened:boolean;closeRecap:()=>void;request:TeamRequest;user:Person;conversation:Conversation;data:Projection;route:LocationState;privateSignal:AbortSignal;conversationCurrent:()=>boolean;threadCurrent:()=>boolean;navigate:(next:Partial<LocationState>,replace?:boolean)=>void;openDialog:(d:DialogState)=>void;refresh:()=>Promise<void>;beginWrite:()=>()=>void;sendMessage:(input:unknown)=>Promise<void>;onRead:(ack:ReadAcknowledgement)=>Promise<void>;mutate:(path:string,input:unknown,method?:string)=>Promise<unknown>;onError:(e:unknown)=>void;onAction:(o:Outcome,action:string)=>Promise<unknown>;onDiscuss:(o:Outcome)=>void}
+
+function focusOutcome(id:string){
+ const card=document.getElementById('outcome-'+id)
+ const closed=card?.closest('details')
+ if(closed)closed.open=true
+ card?.scrollIntoView({block:'start'})
+ card?.focus({preventScroll:true})
+}
+type Props={users:Person[];conversations:Conversation[];filesRevision:number;recapOpened:boolean;closeRecap:()=>void;request:TeamRequest;user:Person;conversation:Conversation;data:Projection;route:LocationState;privateSignal:AbortSignal;conversationCurrent:()=>boolean;threadCurrent:()=>boolean;navigate:(next:Partial<LocationState>,replace?:boolean)=>void;openDialog:(d:DialogState)=>void;refresh:(retry?:boolean)=>Promise<void>;beginWrite:()=>()=>void;sendMessage:(input:unknown)=>Promise<void>;onRead:(ack:ReadAcknowledgement)=>Promise<void>;mutate:(path:string,input:unknown,method?:string)=>Promise<unknown>;onError:(e:unknown)=>void;onAction:(o:Outcome,action:string)=>Promise<unknown>;onDiscuss:(o:Outcome)=>void}
 export function ConversationView({users,conversations,filesRevision,recapOpened,closeRecap,request,user,conversation:c,data,route,privateSignal,conversationCurrent,threadCurrent,navigate,openDialog,refresh,beginWrite,sendMessage,onRead,mutate,onError,onAction,onDiscuss}:Props) {
  const log=useRef<HTMLDivElement>(null),threadLog=useRef<HTMLDivElement>(null)
- const showFiles=route.panel==='files',showNotes=route.panel==='notes',showOutcomes=route.panel==='outcomes',[peek,setPeek]=useState<string|null>(null)
- useEffect(()=>{if(!showOutcomes)setPeek(null)},[showOutcomes])
- useEffect(()=>{if(!peek||!showOutcomes)return;const frame=requestAnimationFrame(()=>{const card=document.getElementById('outcome-'+peek);card?.scrollIntoView({block:'start'});card?.focus({preventScroll:true})});return()=>cancelAnimationFrame(frame)},[peek,showOutcomes])
+ const showFiles=route.panel==='files',showNotes=route.panel==='notes',showOutcomes=route.panel==='outcomes'
+ const focusedCard=data.outcomes.find(o=>o.id===route.focus)
+ const selected=data.outcomes.find(o=>o.id===route.outcome)??focusedCard
+ const selectedClosed=!!selected&&closedOutcome(selected)
+ useEffect(()=>{
+  if(!selected||!showOutcomes)return
+  const frame=requestAnimationFrame(()=>focusOutcome(selected.id))
+  return ()=>cancelAnimationFrame(frame)
+ },[selected?.id,selectedClosed,showOutcomes])
  // A conversation opened at its landing keeps that landing while the panel opens and closes: changing it would reset the window and blank the chat.
  const keepLanding=route.landing?{landing:true}:{}
- const setShowOutcomes=(value:boolean)=>navigate({panel:value?'outcomes':null,...(!value?{focus:null}:{}),...keepLanding})
+ const closeOutcomes=()=>navigate({panel:null,...(focusedCard?{focus:null}:{}),...keepLanding})
  const name=conversationName(c,user),roots=data.rootWindow.items.filter(m=>(!m.parent||m.channelBroadcast)&&!(m.deleted&&!m.parent&&!m.replyCount)),root=data.threadWindow?.root,replies=data.threadWindow?.items||[]
  const activeLog=route.thread?threadLog:log
  const activeWindow=data.threadWindow||data.rootWindow
@@ -86,7 +101,7 @@ export function ConversationView({users,conversations,filesRevision,recapOpened,
   if(!route.landing&&target?.parent&&!route.thread)navigate({thread:target.root,focus:target.id},true)
   else if(route.landing&&route.thread)navigate({thread:null,focus:null,landing:true},true)
  },[route.thread,route.focus,route.landing,data.rootWindow.target,navigate])
- useEffect(()=>{if(route.focus&&data.outcomes.some(o=>o.id===route.focus)){if(route.panel!=='outcomes')navigate({panel:'outcomes'},true);requestAnimationFrame(()=>{const card=document.getElementById('outcome-'+route.focus);card?.scrollIntoView({block:'start'});card?.focus({preventScroll:true})})}},[route.focus,data.outcomes])
+ useEffect(()=>{if(focusedCard&&!showOutcomes)navigate({panel:'outcomes'},true)},[focusedCard?.id,showOutcomes])
  const sent=async()=>{if(!isCurrent())return;requestAnimationFrame(()=>{const container=activeLog.current;if(isCurrent()&&container)container.scrollTop=container.scrollHeight})}
  const latest=(inThread=false)=>{
   const current=inThread?threadCurrent:conversationCurrent
@@ -100,31 +115,33 @@ export function ConversationView({users,conversations,filesRevision,recapOpened,
  const back=()=>{const id=route.thread;navigate({thread:null,focus:id,panel:null,threadBefore:null,before:null})}
  const dayChanged=(m:Message,before?:Message)=>!before||dayKey(m.created)!==dayKey(before.created)
  const dayLine=(m:Message,before?:Message)=>dayChanged(m,before)&&<div className="day-line">{dayLabel(m.created)}</div>
- const stitched=(m:Message)=>data.outcomes.filter(o=>o.source===m.id)
+ const stitched=(m:Message,inThread=false)=>linkedOutcomes(data.outcomes,m.id,inThread)
  // A row continues the previous author's run when the same person wrote it within five minutes and nothing sits between them.
- const continues=(m:Message,before:Message|undefined,dividerBetween=false,inThread=false)=>Boolean(before&&!dividerBetween&&!m.deleted&&!before.deleted&&m.author===before.author&&m.authorName===before.authorName&&!!m.immutable===!!before.immutable&&Math.abs(new Date(m.created).getTime()-new Date(before.created).getTime())<=300000&&!stitched(before).length)
+ const continues=(m:Message,before:Message|undefined,dividerBetween=false,inThread=false)=>Boolean(before&&!dividerBetween&&!m.deleted&&!before.deleted&&m.author===before.author&&m.authorName===before.authorName&&!!m.immutable===!!before.immutable&&Math.abs(new Date(m.created).getTime()-new Date(before.created).getTime())<=300000&&!stitched(before,inThread).length)
  // A stitch line opens the panel on its item without changing the URL's message window, so the conversation stays mounted.
- const openOutcome=(o:Outcome)=>{setPeek(o.id);navigate({panel:'outcomes',...keepLanding})}
- const row=(m:Message,inThread=false,before?:Message,dividerBetween=false)=><MessageRow canErase={canEraseChannelMessage(c.kind,user.mode,user.role)} key={(inThread?'thread-':'')+m.id} message={m} user={user} thread={inThread} continued={continues(m,before,dividerBetween,inThread)} outcomes={inThread&&m.id===root?.id?undefined:stitched(m)} onOutcome={inThread&&m.id===root?.id?undefined:openOutcome} onThread={thread} onAsk={m=>openDialog({kind:'outcome',source:m.id,outcomeKind:'commitment'})} onDecision={m=>openDialog({kind:'outcome',source:m.id,outcomeKind:'decision'})} onEdit={message=>openDialog({kind:'edit',message})} onDelete={message=>openDialog({kind:'delete',message})} onRemove={id=>{void mutate(`attachments/${id}`,{delete:true},'PATCH').catch(()=>{})}}/>
- const waiting=(o:Outcome)=>o.assignee===user.id&&(o.status==='proposed'||o.status==='accepted')
- const finished=(o:Outcome)=>o.status==='reported-complete'||o.status==='cancelled'
+ const openOutcome=(o:Outcome)=>{
+  if(showOutcomes&&selected?.id===o.id)focusOutcome(o.id)
+  else navigate({panel:'outcomes',outcome:o.id,...keepLanding})
+ }
+ const row=(m:Message,inThread=false,before?:Message,dividerBetween=false)=><MessageRow canErase={canEraseChannelMessage(c.kind,user.mode,user.role)} key={(inThread?'thread-':'')+m.id} message={m} user={user} thread={inThread} continued={continues(m,before,dividerBetween,inThread)} outcomes={inThread&&m.id===root?.id?undefined:stitched(m,inThread)} onOutcome={inThread&&m.id===root?.id?undefined:openOutcome} onThread={thread} onAsk={m=>openDialog({kind:'outcome',source:m.id,outcomeKind:'commitment'})} onDecision={m=>openDialog({kind:'outcome',source:m.id,outcomeKind:'decision'})} onEdit={message=>openDialog({kind:'edit',message})} onDelete={message=>openDialog({kind:'delete',message})} onRemove={id=>{void mutate(`attachments/${id}`,{delete:true},'PATCH').catch(()=>{})}}/>
+ const waiting=(o:Outcome)=>waitingFor(o,user.id)
  const groups=[
   {title:'Waiting on you',items:data.outcomes.filter(waiting)},
-  {title:'Open',items:data.outcomes.filter(o=>!waiting(o)&&!finished(o)&&o.status!=='recorded')},
+  {title:'Open',items:data.outcomes.filter(o=>openRequest(o)&&!waiting(o))},
   {title:'Decided',items:data.outcomes.filter(o=>o.status==='recorded')},
  ]
- const closed=data.outcomes.filter(finished)
- const card=(o:Outcome,compact=false)=><OutcomeCard key={o.id} outcome={o} user={user} onAction={onAction} onDiscuss={onDiscuss} onRevise={outcome=>openDialog({kind:'revise',outcome})} compact={compact}/>
+ const closed=data.outcomes.filter(closedOutcome)
+ const card=(o:Outcome,compact=false)=><OutcomeCard refresh={refresh} key={o.id} outcome={o} user={user} onAction={onAction} onDiscuss={onDiscuss} onRevise={outcome=>openDialog({kind:'revise',outcome})} compact={compact}/>
  const outcomesPanel=<>
   <div className="panel-bar">
-   {route.thread&&<button className="soft-button" onClick={()=>navigate({panel:null})}>Back to thread</button>}
+   {route.thread&&<button className="soft-button" onClick={closeOutcomes}>Back to thread</button>}
    <h2>Decisions & requests</h2>
-   <button className="panel-close icon-button" data-tooltip="Back to messages" aria-label="Back to messages" onClick={()=>setShowOutcomes(false)}><span className="icon-close"><IconClose/></span><span className="icon-chevron"><IconBack/></span><span className="sr-only">Back to messages</span></button>
+   <button className="panel-close icon-button" data-tooltip="Back to messages" aria-label="Back to messages" onClick={closeOutcomes}><span className="icon-close"><IconClose/></span><span className="icon-chevron"><IconBack/></span><span className="sr-only">Back to messages</span></button>
    <div className="panel-actions"><button className="soft-button" onClick={()=>openDialog({kind:'outcome',source:null,outcomeKind:'decision'})}><IconPlus/>Record decision</button><button className="soft-button" onClick={()=>openDialog({kind:'outcome',source:null,outcomeKind:'commitment'})}><IconPlus/>Ask someone</button></div>
   </div>
-  <div className="panel-scroll">
+  <div className="panel-scroll outcomes-scroll">
    {groups.map(g=>g.items.length>0&&<section key={g.title}><h3 className="panel-group">{g.title}</h3>{g.items.map(o=>card(o))}</section>)}
-   {closed.length>0&&<details className="panel-closed" open={closed.some(o=>o.id===(route.focus||peek))||undefined}><summary>Closed ({closed.length})</summary>{closed.map(o=>card(o))}</details>}
+   {closed.length>0&&<details className="panel-closed"><summary>Closed ({closed.length})</summary>{closed.map(o=>card(o))}</details>}
    {!data.outcomes.length&&<p className="empty-state">No decisions or requests yet.</p>}
   </div>
  </>
@@ -146,15 +163,16 @@ export function ConversationView({users,conversations,filesRevision,recapOpened,
    </div>
    {c.convertedTo?<p className="archived-notice">This group DM moved to a private channel and is read-only. <button className="text-button" onClick={()=>navigate({view:'chat',conversation:c.convertedTo!,thread:null,focus:null,before:null,threadBefore:null,panel:null})}>Open private channel</button></p>:c.archived?<p className="archived-notice">This channel is archived. Its history is available; a manager can restore it from Details.</p>:<><Composer onEditLast={message=>openDialog({kind:'edit',message})} onSchedule={(draft,onScheduled)=>openDialog({kind:'schedule',draft,onScheduled})} restricted={c.canPost===false||c.canPost===0} key={user.id+':'+c.id+':root'} user={user} conversation={c.id} name={name} parent={null} members={data.members} privateSignal={privateSignal} viewCurrent={conversationCurrent} beginWrite={beginWrite} sendMessage={sendMessage} onSent={sent} onError={onError}/></>}
   </section>
-  <aside className="decisions" id="decisions-panel" aria-label={route.thread?'Thread':'Decisions and requests'}>
+  <aside className="decisions" id="decisions-panel" aria-label={route.thread&&!showOutcomes?'Thread':'Decisions and requests'}>
    {route.thread&&recap}
    {showFiles?<section className="conversation-files-panel" aria-label="Conversation files"><div className="panel-bar"><h2>Files</h2><button className="text-button" onClick={()=>navigate({panel:null})}>Close files</button></div><FilesView conversations={conversations} users={users} user={user} conversation={c.id} revision={filesRevision} privateSignal={privateSignal} onError={onError} onOpen={(conversation,focus,thread)=>navigate({view:'chat',conversation,focus:focus||null,thread:thread||focus||null,panel:null,before:null,threadBefore:null})}/></section>:showNotes?<NotesPanel conversation={c.id} thread={route.thread} request={request} people={data.members} onClose={()=>navigate({panel:null})}/>:route.thread&&root&&!showOutcomes?<>
     <div className="panel-bar thread-bar"><button className="icon-button" data-tooltip="Back to conversation" aria-label="Back to conversation" onClick={back}><IconBack/><span className="sr-only">Back</span></button><h2>Thread</h2>{(!root.immutable||Boolean(root.provenance))&&<button className="soft-button" onClick={()=>void mutate(`messages/${root.id}/follow`,{follow:!followed}).catch(()=>{})}><IconBell/>{followed?'Unfollow thread':'Follow thread'}</button>}</div>
     <div className="log-frame">
      <div className="message-log thread-log" ref={threadLog} role="region" aria-label="Thread messages" tabIndex={0}>
       <div className="history-controls">{data.threadWindow?.hasMore&&data.threadWindow.cursor&&<button className="text-button" onClick={()=>navigate({threadBefore:data.threadWindow!.cursor,focus:null})}>Load earlier replies</button>}</div>
-      {dayLine(root)}{row(root,true)}<hr className="thread-sep"/>{replies.map((m,index)=><Fragment key={m.id}>{dayLine(m,replies[index-1]??root)}{row(m,true,replies[index-1],dayChanged(m,replies[index-1]??root))}</Fragment>)}
-      {data.outcomes.filter(o=>o.source===root.id).map(o=>card(o,true))}
+      {dayLine(root)}{row(root,true)}
+      {orderedOutcomes(stitched(root,true)).map(o=>card(o,true))}
+      <hr className="thread-sep"/>{replies.map((m,index)=><Fragment key={m.id}>{dayLine(m,replies[index-1]??root)}{row(m,true,replies[index-1],dayChanged(m,replies[index-1]??root))}</Fragment>)}
      </div>
      {showLatestReplies&&<button className="jump-latest soft-button" onClick={()=>latest(true)}>Latest replies</button>}
     </div>

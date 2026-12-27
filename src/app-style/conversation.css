@@ -4,7 +4,6 @@
 .nook-app .chat { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0 0 var(--s4); }
 .nook-app .log-frame { position: relative; display: flex; flex: 1; min-height: 0; }
 .nook-app .message-log { position: relative; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; padding: 20px max(24px, calc((100% - var(--column)) / 2)) 16px; scrollbar-width: thin; }
-.nook-app .message-log.thread-log { padding-inline: 0; }
 .nook-app .history-controls { display: flex; justify-content: center; margin: 0 0 var(--s1); }
 .nook-app .history-controls:empty { display: none; }
 .nook-app .history-controls .text-button { font-size: 13px; }
@@ -52,7 +51,8 @@
 .nook-app .outcome-lines { display: flex; flex-direction: column; align-items: flex-start; margin-top: var(--s1); }
 .nook-app .outcome-line { display: flex; max-width: 100%; min-height: 24px; align-items: center; gap: var(--s2); padding: 2px 10px; border-left: 3px solid var(--brand-rose); color: var(--ink); font-size: 13px; text-align: left; }
 .nook-app .outcome-line:hover .outcome-text { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.nook-app .outcome-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nook-app .outcome-summary { min-width: 0; overflow-wrap: anywhere; }
+.nook-app .outcome-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nook-app .outcome-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--brand-rose); }
 .nook-app .outcome-line[data-state=proposed] .outcome-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--brand-rose); }
 .nook-app .outcome-line[data-state=reported-complete] .outcome-dot { background: var(--ink); }
@@ -139,6 +139,9 @@
 .nook-app .panel-close .icon-chevron { display: none; }
 .nook-app .thread-bar .icon-button { margin-left: -8px; }
 .nook-app .panel-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+/* Message and outcome focus backgrounds extend 8px past their text. Keep
+   that space inside the scroll area when jumping to a linked card. */
+.nook-app .decisions :is(.thread-log, .outcomes-scroll) { margin-inline: -8px; padding-inline: 8px; }
 .nook-app .panel-group { margin: var(--s4) 0 var(--s1); color: var(--ink-soft); font-size: var(--fs-meta); font-weight: 500; }
 .nook-app .panel-closed { margin-top: var(--s4); }
 .nook-app .panel-closed > summary { cursor: pointer; padding: var(--s1) 0; color: var(--ink-soft); font-size: var(--fs-meta); font-weight: 500; }
@@ -149,7 +152,6 @@
 @media (max-width: 850px) {
   .nook-app .chat { padding-bottom: var(--s2); }
   .nook-app .message-log { padding: var(--s4) var(--s4) var(--s3); }
-  .nook-app .message-log.thread-log { padding-inline: 0; }
   .nook-app .message > .avatar, .nook-app .avatar-gutter { width: 30px; height: 30px; }
   .nook-app .composer { width: calc(100% - 32px); }
   .nook-app .composer textarea { font-size: 16px; }

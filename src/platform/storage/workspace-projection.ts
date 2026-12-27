@@ -3,10 +3,14 @@ import {read} from './read'
 
 export async function conversationProjection(c:Context,q:URLSearchParams){
  const id=q.get('conversation')!,landing=q.get('landing')==='1'
- const thread=q.get('thread'),focus=q.get('focus'),before=q.get('before'),threadBefore=q.get('threadBefore')
+ const thread=q.get('thread'),target=q.get('focus'),before=q.get('before'),threadBefore=q.get('threadBefore')
+ // A legacy card link and a panel opened over a message both use focus.
+ // Only the former should omit that target from the message window.
+ const legacyCard=target&&q.get('panel')==='outcomes'&&!q.get('outcome')&&await c.one('SELECT 1 FROM nook_outcome_history WHERE conversation=? AND id=?',[id,target],id)
+ const focus=legacyCard?null:target
  const explicit=!landing&&Boolean(thread||focus||Boolean(q.get('panel'))||before||threadBefore)
  const retained=landing&&!explicit?q.get('target'):null
- const options=before?{before}:explicit&&focus&&!thread&&q.get('panel')!=='outcomes'?{around:focus}:retained?{around:retained}:landing&&q.get('mobile')==='1'?{firstUnread:true}:{}
+ const options=before?{before}:explicit&&focus&&!thread?{around:focus}:retained?{around:retained}:landing&&q.get('mobile')==='1'?{firstUnread:true}:{}
  const [rootWindow,outcomes,members,roster,preferences]=await Promise.all([
   read(c,'historyWindow',id,{limit:50,...options}),read(c,'outcomes',id),
   read(c,'members',id),read(c,'roster',id),read(c,'preferences',id),
