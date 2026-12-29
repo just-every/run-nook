@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {chromium} from '@playwright/test'
 import {readmeTeamFlow} from './readme-team-flow.mjs'
+import {firstSavedLink,guestSavedList} from './saved-link-browser.mjs'
 import {copyWorkingTree} from './working-tree-copy.mjs'
 import {assertContentRoundTrip} from './archive-content.mjs'
 
@@ -116,12 +117,14 @@ async function firstRun(origin,open){
  await phone.getByRole('button',{name:'Finish setup'}).click()
  await phone.waitForURL(origin+'/app')
  await desktop.goto(origin+'/setup');await desktop.waitForURL(origin+'/app')
+ await firstSavedLink(desktop,phone)
  await readmeTeamFlow(desktop,origin,1440);await readmeTeamFlow(phone,origin,390)
  // The personas are real operators admitted to the product with their own role.
  for(const [as,role,mode] of [['admin','admin','member'],['member','member','member'],['guest','member','guest']]){
   await desktop.goto(`${origin}/auth/dev/enter?as=${as}&returnTo=/app`);await desktop.waitForURL(origin+'/app')
   const me=await desktop.evaluate(async()=>(await fetch('/api/me')).json())
   assert.deepEqual({name:me.name,role:me.role,mode:me.mode},{name:'Dev '+as,role,mode},`${as} persona is admitted with its own role and mode`)
+  if(as==='guest')await guestSavedList(desktop)
  }
  await desktop.goto(`${origin}/auth/dev/enter?as=owner&returnTo=/app`);await desktop.waitForURL(origin+'/app')
  await desktopContext.close();await phoneContext.close()

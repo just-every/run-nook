@@ -8,7 +8,7 @@ Public channels can be browsed and joined by workspace members. Private channels
 
 ## Finding your way around
 
-The conversation is the page. The left rail lists **Attention**, **Threads**, **Saved**, **Channels**, **Search** and your conversations, and your profile sits at its foot. Hover over a **Channels** or **Direct messages** heading to reveal the **+** that creates a channel or starts a message. The header holds the conversation name, a **Decisions** button that opens the [Decisions and requests panel](decisions-and-commitments.md) beside the messages, the member avatars (choose them for **Details**, where members are added or removed) and a **Conversation options** menu to follow or mute the conversation or open its pinned messages. On a phone the same pieces appear on full screens, with Attention, Threads, Channels, Search and You in a bar along the bottom.
+The conversation is the page. The left rail lists **Attention**, **Threads**, **Search**, **Channels** and your conversations, and your profile sits at its foot. Choose the **+** beside **Channels** or **Direct messages** to create a channel or start a message. The header holds the conversation name, a **Decisions** button that opens the [Decisions and requests panel](decisions-and-commitments.md) beside the messages, the member avatars (choose them for **Details**, where members are added or removed) and a **Conversation options** menu to follow or mute the conversation or open its pinned messages. On a phone the same pieces appear on full screens, with Attention, Threads, Channels, Search and You in a bar along the bottom.
 
 ## Threads, reactions and messages
 
@@ -32,11 +32,17 @@ Archiving keeps history available and stops new posts, replies, edits, reactions
 
 ## Saved context and pins
 
-Choose **More → Save for later** on a message or **Save file** on an attachment. **Saved** is a private, ordered list under **Search → Saved** on desktop and on a phone. You can also save an HTTP or HTTPS link associated with a conversation; Nook does not fetch it. Saves survive sign-in on another device and duplicate saves retain their original order. Choose **Remind me** on a saved item to pick a future date and time in the time zone shown. Edit or cancel it from Saved. When due, it appears privately in **Attention**, where you can dismiss it or snooze it for an hour; quiet time holds it. Reminders survive restart and never change unread messages or accepted work. If the source is erased or you lose access before it is due, the reminder is canceled.
+Choose **More → Save for later** on a message or **Save file** on an attachment. **Saved** is a private, ordered list under **Search → Saved** on desktop and on a phone. Saves survive sign-in on another device and duplicate saves retain their original order.
+
+To save a link, you need a channel or direct message you belong to. If you don’t have one yet, create or join a channel, then return to **Search → Saved**. Guests need a workspace owner or admin to give them channel access.
+
+Choose **Save a link** if the form isn’t already open. Select the conversation, enter an HTTP or HTTPS link and choose **Save link**. Use an address without embedded credentials, up to 2,048 characters including URL encoding. Nook keeps the link private without fetching it or posting it to the conversation. Find it again in **Search → Saved**.
+
+Choose **Remind me** on a saved item to pick a future date and time in the time zone shown. Edit or cancel it from Saved. When due, it appears privately in **Attention**, where you can dismiss it or snooze it for an hour; quiet time holds it. Reminders survive restart and never change unread messages or accepted work. If the source is erased or you lose access before it is due, the reminder is canceled.
 
 Channel members can choose **More → Pin to channel** and retrieve shared context from **Conversation options → Pinned messages**, with who pinned it and when. Direct conversations do not have shared pins. Archived channels keep pins readable but cannot change them.
 
-Every list reload checks current access and source availability. Losing membership or erasing a source removes its excerpt and leaves an unavailable item; no saved body copy is kept. You can remove your own unavailable save. Pin and save links open their original context under the same access checks.
+Every list reload checks current access and source availability. Losing membership or erasing a source removes its excerpt and leaves an unavailable item. Nook keeps no saved copy of the message body. You can remove your own unavailable save. Pinned and saved messages open in their original conversation. Saved web addresses open in a new tab.
 
 ## Polls and channel bookmarks
 
