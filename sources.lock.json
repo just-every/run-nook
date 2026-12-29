@@ -2705,7 +2705,7 @@
       "executable": false
     },
     "src/agent-door/registry.server.ts": {
-      "sha256": "46fc50c3a0530ad78aa257d50db547206311b818c50e491acafe37f14abb1603",
+      "sha256": "a7dd5f0316223213747a2eaf4ee7f6092916c17708cdf2c847b57319a8340f98",
       "executable": false
     },
     "src/agent-door/resources.server.ts": {
@@ -8081,7 +8081,7 @@
       "executable": false
     },
     "tests/agent-native-journey.mjs": {
-      "sha256": "f2792bc71e104322b79183930dc00ee2343d0e931300ef79c3acda55190e3783",
+      "sha256": "b13f57f8c4f410226862d94e2d8b58dd5d9f30a6a5a34f32ca446fc552916ef6",
       "executable": false
     },
     "tests/agent-phase-fixtures.mjs": {
@@ -8089,7 +8089,7 @@
       "executable": false
     },
     "tests/agent-resource-evidence.mjs": {
-      "sha256": "ec27bd88127c5d5bef73495ae106234fc23c64b0865f676469d132d252ac0144",
+      "sha256": "4b06c0ff8674c9d4d745a06c8ec23f177fcd0e075c9e4ae3c8224a8b0018bee2",
       "executable": false
     },
     "tests/app-commands-browser.mjs": {

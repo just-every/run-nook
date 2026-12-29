@@ -1,3 +1,7 @@
+import assert from 'node:assert/strict'
+import {mkdir,writeFile} from 'node:fs/promises'
+import {join} from 'node:path'
+
 /** Conformance-only native read witnesses; every mutation remains in the real service. */
 export async function afterStep({phase,step,result,request,origin,cookie,database}){
  if(['decision','revise-decision'].includes(step.id)){
@@ -22,8 +26,90 @@ export async function afterStep({phase,step,result,request,origin,cookie,databas
  if(!versions.items.some(version=>version.version===record.version&&version.actorName===native.preparedBy))throw Error('Native history attribution differs')
  if(phase==='held'&&JSON.parse(activity.approvers).length)throw Error('Review must not invent a prior human approval')
 }
+
+// Each NOOK-053 visit starts with only the channel name and checklist title.
+async function openChecklist(mcp,channel,title){
+ const scope='conversations:read notes:read'
+ const {body:discovery}=await mcp('server/discover',{},scope)
+ assert.ok(discovery.result.capabilities.tools)
+ const {body:catalog}=await mcp('tools/list',{},scope)
+ const tools=new Map(catalog.result.tools.map(tool=>[tool.name,tool]))
+ const schema=tools.get('nook.notes.list').inputSchema
+ assert.deepEqual(schema.required,['conversation'])
+ assert.deepEqual(Object.keys(schema.properties).sort(),['after','conversation'])
+ assert.equal(schema.additionalProperties,false)
+ assert.equal(schema.properties.after.type,'string')
+ async function read(name,args){
+  assert.ok(tools.has(name),name)
+  const {body}=await mcp('tools/call',{name,arguments:args},scope)
+  assert.equal(body.result?.isError,false,name)
+  return body.result.structuredContent.record
+ }
+ const rooms=await read('nook.conversations.list',{})
+ const {id:conversation}=rooms.items.find(room=>room.name===channel)
+ const pages=[]
+ let after
+ do{
+  const page=await read('nook.notes.list',after===undefined?{conversation}:{conversation,after})
+  assert.ok(!pages.some(previous=>previous.cursor===page.cursor),'note cursor must advance')
+  pages.push(page)
+  after=page.cursor
+ }while(after!==null)
+ const matches=pages.flatMap(page=>page.items).filter(note=>note.title===title)
+ assert.equal(matches.length,1)
+ const note=await read('nook.notes.read',{conversation,id:matches[0].id})
+ assert.equal(note.version,matches[0].version)
+ return {pages,note}
+}
+
+async function checklistJourney({mcp,native}){
+ const channel='Lighthouse operations',title='North pier closing checklist'
+ const room=await native('/api/conversations','POST',{name:channel,kind:'private'})
+ const path=`/api/conversations/${room.id}/notes`,blank={body:'',items:[],links:[],pinned:false}
+ const created=[]
+ for(let i=1;i<=53;i++)created.push((await native(path,'POST',{...blank,title:'Shift log '+i})).id)
+ created.sort()
+ async function channelPages(){
+  const first=await native(path)
+  assert.equal(first.items.length,50)
+  assert.equal(first.cursor,first.items.at(-1).id)
+  const second=await native(path+'?after='+encodeURIComponent(first.cursor))
+  assert.equal(second.items.length,3)
+  assert.equal(second.cursor,null)
+  assert.deepEqual([...first.items,...second.items].map(note=>note.id),created)
+  return [first,second]
+ }
+ // IDs are random. Turn the middle note on page two into the checklist.
+ const target=(await channelPages())[1].items[1]
+ const items=[
+  {id:'radio',text:'Return the radio',checked:false},
+  {id:'gate',text:'Lock the pier gate',checked:false},
+ ]
+ const saved=await native(path+'/'+target.id,'PATCH',{...blank,title,items,version:target.version})
+ const visits=[]
+ async function checkVisit(expected,next){
+  const nativePages=await channelPages()
+  assert.equal(nativePages[1].items[1].title,title)
+  const {pages,note}=await openChecklist(mcp,channel,title)
+  const pageIds=({cursor,items})=>({cursor,ids:items.map(item=>item.id)})
+  const listed=pages.map(pageIds)
+  assert.deepEqual(listed,nativePages.map(pageIds))
+  assert.deepEqual(note,expected)
+  assert.equal(note.items.find(item=>!item.checked).text,next)
+  visits.push({pages:listed,id:note.id,version:note.version,items:note.items,next})
+ }
+ await checkVisit(saved,items[0].text)
+ const revised=await native(path+'/'+saved.id,'PATCH',{...blank,title,version:saved.version,items:[{...items[0],checked:true},items[1]]})
+ assert.equal(revised.version,saved.version+1)
+ await checkVisit(revised,items[1].text)
+ if(process.env.NOOK_EVIDENCE_DIR){
+  await mkdir(process.env.NOOK_EVIDENCE_DIR,{recursive:true})
+  await writeFile(join(process.env.NOOK_EVIDENCE_DIR,'agent-note-cursor.json'),JSON.stringify({channel,conversation:room.id,title,visits},null,2)+'\n')
+ }
+}
+
 export default async function({database}){
- await (await import('./agent-resource-evidence.mjs')).resourceEvidence()
+ await (await import('./agent-resource-evidence.mjs')).resourceEvidence(checklistJourney)
  const db=await database('DB')
  const binding=await db.prepare('SELECT b.claim_id,s.owner_id FROM oa_bootstrap b JOIN bs_settings s ON s.singleton=b.singleton WHERE b.singleton=1').first()
  if(!binding?.owner_id)throw Error('Signed owner binding missing')

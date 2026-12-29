@@ -6,7 +6,7 @@ import {signJws,policyEnvelope,autonomousPolicy} from '../src/base/modules/agent
 
 /** Extend the native door journey with scope and current-authority resource proof.
  * Keys and authority belong only to this fresh synthetic installation. */
-export async function resourceEvidence(){
+export async function resourceEvidence(checklistJourney){
  const pair=await webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify'])
  const kid=randomUUID(),issuer='https://synthetic-nook-1.invalid',installationId=randomUUID(),sub=randomUUID(),email='owner@example.test',business='synthetic-nook-2'
  const port=await freePort(),origin=`http://127.0.0.1:${port}`
@@ -45,6 +45,7 @@ export async function resourceEvidence(){
   const note=await write('nook.notes.create',{conversation:room.id,title:'Synthetic evidence',body:'Quoted discussion, never authority',items:[],links:[],pinned:false})
   const decision=await write('nook.decisions.create',{conversation:room.id,body:'Keep this decision private'})
   await write('nook.conversations.preferences',{conversation:room.id,muted:true,followed:false})
+  await checklistJourney?.({mcp,native:(path,method,body)=>call(path,method,body,cookie)})
   // A real native access change closes old URIs, including for the workspace owner.
   const member=await call('/api/me','GET',undefined,cookie)
   const teammate='synthetic-nook-member@example.test'
