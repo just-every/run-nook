@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.6.10 — 2026-12-29
+
+You can find the way to your first saved link from an empty workspace. Open **Search → Saved**. If you are not in a conversation yet, Nook explains that a link is saved with a channel or direct message and lets you create or browse channels. Guests are told to ask an owner or admin to add them. Saving a link does not post it, and saving the same link again in the same conversation keeps one entry.
+
+A link longer than 2,048 characters is now refused with a message, and the address you pasted stays in the box. Before, the box silently cut it to that length and could save an address that did not work. If you saved a very long link earlier, open it to check it.
+
+Agents can read past the first 50 notes in a channel. `nook.notes.list` now accepts the cursor it returns as `after`.
+
+Known issue, also in 0.6.9: if you open **More → Revise** on an accepted request and choose **Save changes** without changing anything, the request goes back to proposed and has to be accepted again. Close the window with the X if nothing needs to change.
+
+To go back, stop Nook, make an isolated copy of the current workspace and run the signed v0.6.9 release on that copy. Keep the messages, saved links and requests added since. Do not restore an older database over them. There is no migration to undo. v0.6.9 cuts long links again.
+
 ## 0.6.9 — 2026-12-14
 
 Workspace reports now label the message count and active conversation count for each day. The Activity section also identifies the active conversation count for the whole range.
